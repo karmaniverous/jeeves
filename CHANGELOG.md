@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(mcp)* Add the /mcp entry point: an MCP endpoint generated from the catalog
+- *(catalog)* Binary request bodies, per-entry body limits, wildcard replies (#176)
+- *(mcp)* Build tool definitions once; fixed inputs
+- *(mcp)* Required authenticate, header-only credentials, body limit
+- *(mcp)* Image results (#175)
+
+### 🐛 Bug Fixes
+
+- *(check-packed)* /mcp probe passes the required authenticate
+- Review findings (empty binary body, malformed wildcard types, cookie never forwarded, maxImageBytes applied, client body check)
+- *(lint)* Use zod error param instead of deprecated message
+
+### 💼 Other
+
+- Updated dependencies
+
+### 🚜 Refactor
+
+- Split wildcard replies, binary routes, serializers and MCP tool preparation into modules; cover remaining branches
+
+### 📚 Documentation
+
+- Document the /mcp entry point and its optional peer
+- MCP duty split, authenticate, fixed, image results, binary bodies, confirmation; check:packed covers image and upload
+- *(catalog)* Document rawBody fields
+
+### 🧪 Testing
+
+- *(packed)* Prove /mcp from the tarball with its peer installed
+- Type the wildcard test handler's headers
 ## [0.11.1] - 2026-11-23
 
 ### 📚 Documentation
@@ -22,6 +56,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Update dev dependencies, basic-ftp override and esbuild install-script approval
+- Release v0.11.1
 ## [0.11.0] - 2026-11-11
 
 ### 🚀 Features
