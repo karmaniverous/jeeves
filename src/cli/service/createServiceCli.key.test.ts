@@ -125,6 +125,29 @@ describe('apiKey (Q25c)', () => {
     expect(config).toContain('--port');
   });
 
+  it('adds the extra options to config and config apply, not status', () => {
+    const options = {
+      catalog: catalogWith(BEARER),
+      apiKey: { options: [new Option('-c, --config <path>')] },
+    };
+    expect(longs(options, 'config')).toContain('--config');
+    expect(longs(options, 'config', 'apply')).toContain('--config');
+    expect(longs(options, 'status')).not.toContain('--config');
+  });
+
+  it.each([
+    ['flags', { flags: '-p, --pass <key>' }],
+    ['options', { options: [new Option('-f, --from <path>')] }],
+    ['options', { options: [new Option('--replace <x>')] }],
+  ] as const)(
+    'throws a TypeError for %s clashing with a command option',
+    (_, apiKey) => {
+      const create = () => program({ catalog: catalogWith(BEARER), apiKey });
+      expect(create).toThrow(TypeError);
+      expect(create).toThrow(/^createServiceCli: apiKey .*conflicting flag/);
+    },
+  );
+
   it('names its variable in the help', () => {
     const help = program({
       catalog: catalogWith(BEARER),

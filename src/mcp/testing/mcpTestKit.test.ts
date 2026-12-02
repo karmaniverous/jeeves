@@ -4,9 +4,21 @@
  * `registerMcpEndpoint` test.
  */
 import type { Client } from '@modelcontextprotocol/client';
+import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
-import { messageOf, resultOf, textOf } from './index.js';
+import { defineCatalog } from '../../catalog/defineCatalog.js';
+import { registerCatalogRoutes } from '../../fastify/registerCatalogRoutes.js';
+import { registerMcpEndpoint } from '../registerMcpEndpoint.js';
+import {
+  INITIALIZE,
+  mcpClient,
+  messageOf,
+  resultOf,
+  rpcTo,
+  textOf,
+} from './index.js';
 
 type ToolResult = Awaited<ReturnType<Client['callTool']>>;
 
@@ -32,6 +44,50 @@ describe('resultOf', () => {
   });
 });
 
+describe('INITIALIZE', () => {
+  it('is frozen, so no test can change it for the next', () => {
+    expect(Object.isFrozen(INITIALIZE)).toBe(true);
+    expect(Object.isFrozen(INITIALIZE.clientInfo)).toBe(true);
+    expect(Object.isFrozen(INITIALIZE.capabilities)).toBe(true);
+  });
+});
+
+describe('mcpClient', () => {
+  it('reaches an endpoint registered on another path', async () => {
+    const catalog = defineCatalog([
+      {
+        name: 'ping',
+        method: 'GET',
+        path: '/ping',
+        description: 'Ping.',
+        response: z.object({ ok: z.boolean() }),
+        auth: 'none',
+        kind: 'read',
+      },
+    ]);
+    const app = Fastify();
+    await registerCatalogRoutes(app, catalog, {
+      ping: () => Promise.resolve({ status: 200, body: { ok: true } }),
+    });
+    registerMcpEndpoint(app, {
+      name: 'probe',
+      version: '1.0.0',
+      catalog,
+      prefix: 'probe',
+      tools: { ping: true },
+      authenticate: () => undefined,
+      path: '/custom/mcp',
+    });
+    const init = await rpcTo(app, 'initialize', INITIALIZE, {}, '/custom/mcp');
+    expect(resultOf(init)).toHaveProperty('serverInfo');
+    const { mcp } = await mcpClient(app, { path: '/custom/mcp' });
+    const result = await mcp.callTool({ name: 'probe_ping', arguments: {} });
+    expect(JSON.parse(textOf(result))).toEqual({ ok: true });
+    await mcp.close();
+    await app.close();
+  });
+});
+
 describe('textOf', () => {
   it('gives the first text block', () => {
     const result = {
@@ -48,5 +104,9 @@ describe('textOf', () => {
       content: [{ type: 'image', data: 'AA==', mimeType: 'image/png' }],
     } as ToolResult;
     expect(() => textOf(result)).toThrow('no text content');
+  });
+
+  it('throws the same for an empty result', () => {
+    expect(() => textOf({ content: [] })).toThrow('no text content');
   });
 });

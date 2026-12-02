@@ -78,20 +78,20 @@ export function resultOf(res: { body: string }): Record<string, unknown> {
   return result;
 }
 
-/** A 2025-era `initialize`'s params. */
-export const INITIALIZE = {
+/** A 2025-era `initialize`'s params (frozen: shared by every test). */
+export const INITIALIZE = Object.freeze({
   /** The 2025-era revision. */
   protocolVersion: '2025-06-18',
   /** No client capabilities. */
-  capabilities: {},
+  capabilities: Object.freeze({}),
   /** The client's name and version. */
-  clientInfo: {
+  clientInfo: Object.freeze({
     /** Client name. */
     name: 'test',
     /** Client version. */
     version: '0',
-  },
-};
+  }),
+});
 
 /**
  * A `fetch` answered by `app.inject`, for the MCP client.
@@ -119,18 +119,26 @@ export function injectFetchFor(
   };
 }
 
+/** Options of {@link mcpClient}. */
+export interface McpClientOptions {
+  /** Headers sent with every request (e.g. `authorization`). */
+  headers?: Record<string, string>;
+  /** The endpoint's path, as registered (default `MCP_PATH`, `/mcp`). */
+  path?: string;
+  /** Pin the 2026-07-28 revision (default: 2025-era negotiation). */
+  modern?: boolean;
+}
+
 /**
  * A connected MCP client over the endpoint.
  *
  * @param app - The app serving `/mcp`.
- * @param headers - Headers sent with every request.
- * @param modern - Pin the 2026-07-28 revision (else 2025-era).
+ * @param options - Headers, the endpoint's path and the revision.
  * @returns The client and its transport.
  */
 export async function mcpClient(
   app: FastifyInstance,
-  headers: Record<string, string> = {},
-  modern = false,
+  { headers = {}, path = MCP_PATH, modern = false }: McpClientOptions = {},
 ): Promise<{
   /** The connected client; `close()` it when done. */
   mcp: Client;
@@ -142,7 +150,7 @@ export async function mcpClient(
     modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},
   );
   const transport = new StreamableHTTPClientTransport(
-    new URL(`http://localhost${MCP_PATH}`),
+    new URL(path, 'http://localhost'),
     { fetch: injectFetchFor(app), requestInit: { headers } },
   );
   await mcp.connect(transport);
@@ -158,7 +166,7 @@ export async function mcpClient(
 export function textOf(
   result: Awaited<ReturnType<Client['callTool']>>,
 ): string {
-  const [block] = result.content;
-  if (block.type !== 'text') throw new Error('no text content');
+  const block = result.content.at(0);
+  if (block?.type !== 'text') throw new Error('no text content');
   return block.text;
 }

@@ -210,7 +210,7 @@ const mcpTesting: Stage = {
   typeProbe: [
     `import { INITIALIZE, mcpClient, resultOf, rpcTo, textOf } from '${pkg.name}/mcp/testing';`,
     `export const probeInit = (app: FastifyInstance): Promise<Record<string, unknown>> => rpcTo(app, 'initialize', INITIALIZE).then(resultOf);`,
-    `export const probeCall = async (app: FastifyInstance): Promise<string> => { const { mcp } = await mcpClient(app, { authorization: 'Bearer k' }); return textOf(await mcp.callTool({ name: 'probe_ping', arguments: {} })); };`,
+    `export const probeCall = async (app: FastifyInstance): Promise<string> => { const { mcp } = await mcpClient(app, { headers: { authorization: 'Bearer k' }, path: '/mcp' }); return textOf(await mcp.callTool({ name: 'probe_ping', arguments: {} })); };`,
   ].join('\n'),
   probe: [
     `const { default: Fastify } = await import('fastify');`,

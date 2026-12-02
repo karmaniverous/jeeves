@@ -137,8 +137,10 @@ function isDirectory(dir: string): boolean {
 export interface GlobalRoots {
   /**
    * The candidates that resolve, in order, resolving lazily: `accept` is
-   * called with each until it returns `true`, so `npm root -g` only runs
-   * when the earlier candidates don't have what is looked for.
+   * called with each until it returns `true`. A setting (`setting`, else
+   * `JEEVES_GLOBAL_ROOT`) is the only candidate, so nothing else is tried;
+   * without one, `npm root -g` only runs when the Node prefix doesn't have
+   * what is looked for.
    *
    * @param setting - The `globalRoot` option, if given.
    * @param logger - Where the first use of each root is logged.

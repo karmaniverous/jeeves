@@ -63,7 +63,8 @@ export type {
  *   client, with an API key on each command whose entry declares auth;
  *   `apiKey`: that key's flag, variable, extra sources and refusal hint.
  * @returns A Commander program ready for custom commands and `.parse()`.
- * @throws TypeError when an option is invalid; Error when `catalog` lacks a
+ * @throws TypeError when an option is invalid (including `apiKey` flags or
+ *   options that clash with a command's own); Error when `catalog` lacks a
  *   standard entry.
  */
 export function createServiceCli(
@@ -80,7 +81,15 @@ export function createServiceCli(
     command: Parameters<typeof addKeyOptions>[0],
     entry: ServiceApiEntry,
   ): void => {
-    if (ctx.api.takesKey(entry)) addKeyOptions(command, ctx.key);
+    if (!ctx.api.takesKey(entry)) return;
+    try {
+      addKeyOptions(command, ctx.key);
+    } catch (err: unknown) {
+      // A key flag or extra option clashing with the command's own.
+      throw new TypeError(`createServiceCli: apiKey ${getErrorMessage(err)}`, {
+        cause: err,
+      });
+    }
   };
 
   const program = new Command()

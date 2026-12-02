@@ -306,7 +306,7 @@ const program = createServiceCli(descriptor, {
 });
 ```
 
-Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or `''` means no key). The extra `options` go on each keyed command. `hint(status)` is printed on stderr after a 401 or 403, below the failure line. The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
+Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or `''` means no key). The extra `options` go on each keyed command, after its own (flags that clash with `-p`, `-f` or `--replace` throw a `TypeError` at creation); put them after the subcommand (`config apply -c cfg.json`, not `config -c cfg.json apply`), as commander gives an option before a subcommand to the parent command. `hint(status)` is printed on stderr after a 401 or 403, below the failure line. The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
 
 ## 7. Plugin tools in `openclaw`
 
@@ -390,7 +390,9 @@ it('serves the guide raw, as the route does', async () => {
   const init = resultOf(await rpcTo(app, 'initialize', INITIALIZE));
   expect(init.instructions).toContain('# Acme');
 
-  const { mcp } = await mcpClient(app, { authorization: `Bearer ${KEY}` });
+  const { mcp } = await mcpClient(app, {
+    headers: { authorization: `Bearer ${KEY}` },
+  });
   const text = textOf(
     await mcp.callTool({ name: 'acme_guide', arguments: {} }),
   );

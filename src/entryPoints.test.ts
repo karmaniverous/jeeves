@@ -204,6 +204,7 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'INITIALIZE',
     'injectFetchFor',
     'mcpClient',
+    'McpClientOptions',
     'messageOf',
     'resultOf',
     'rpcTo',

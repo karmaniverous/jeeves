@@ -105,7 +105,7 @@ describe('function-valued instructions', () => {
 
   it('serves a 2026-07-28 client through server/discover', async () => {
     await build({ instructions: () => 'Modern.' });
-    const { mcp, transport } = await mcpClient(app, {}, true);
+    const { mcp, transport } = await mcpClient(app, { modern: true });
     expect(transport.protocolVersion).toBe('2026-07-28');
     expect(mcp.getInstructions()).toBe('Modern.');
     await mcp.close();

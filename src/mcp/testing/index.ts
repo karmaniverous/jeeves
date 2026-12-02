@@ -16,6 +16,7 @@ export {
   INITIALIZE,
   injectFetchFor,
   mcpClient,
+  type McpClientOptions,
   messageOf,
   resultOf,
   rpcTo,

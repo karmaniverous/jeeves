@@ -102,7 +102,7 @@ const rpc = (
 
 /** A connected MCP client over this test's app. */
 const client = (headers: Record<string, string> = {}, modern = false) =>
-  mcpClient(app, headers, modern);
+  mcpClient(app, { headers, modern });
 
 describe('registerMcpEndpoint', () => {
   it('answers a 2025-era initialize with the server info, instructions and resources', async () => {
