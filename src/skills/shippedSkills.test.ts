@@ -192,8 +192,11 @@ describe('shipped skills', () => {
   it('ships the jeeves-design references', () => {
     const refs = join(root, 'skills', 'jeeves-design', 'references');
     expect(readdirSync(refs).sort()).toEqual([
+      'decision-log.md',
+      'spec-index.md',
       'spec-to-code-guide.md',
       'spec.md',
+      'version.md',
     ]);
   });
 

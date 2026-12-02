@@ -38,6 +38,16 @@ Before creating a spec, state the trigger in one line (e.g. "Spec: this spans je
 - Retire a spec whose Next Version has shipped with an empty Backlog and no Open Questions; suggest folding what remains into the README or docs.
 - If a spec starts to feel like overhead, say so and propose trimming or retiring it.
 
+## Spec Layouts
+
+- **Single file** (`spec.md`) for small products: Current Version and Next Version are sections of one document. Template: [`references/spec.md`](references/spec.md).
+- **Split, versioned** once a single file passes about 600 lines:
+  - an **index** (`<product>-spec.md`): a map of the files, their states, and a locked Current Version that points to the shipped docs at the release tag ([`references/spec-index.md`](references/spec-index.md));
+  - a permanent **decision log** (`<product>-decisions.md`): spec discipline, context and design principles, overview, Decisions and Open Questions numbered across versions, the Lock Log ([`references/decision-log.md`](references/decision-log.md));
+  - one **version file** per version under development (`<product>-v<version>.md`): Theme, Scope, Design, Dev Plan, Release Sequence, Verification; moved to `archive/` unchanged at release ([`references/version.md`](references/version.md)).
+
+  The backlog is the repo's issues. Section states, edit discipline and the Lock Log carry over unchanged; a single file moves to the split layout at a release reconciliation. The guide's _Two Layouts_ has the detail.
+
 ## Section States
 
 Every governed section starts with a one-line banner stating its state:
@@ -80,7 +90,7 @@ The spec-to-code guide bundled with this skill is the governing development proc
 ## When to Use
 
 - **Creating a spec:** state the trigger, then start from the template [`references/spec.md`](references/spec.md), keeping only the sections you need.
-- **Planning a version:** Stages 1–2 of the guide. Converge on scope, architecture, and decisions, then produce a dependency-ordered dev plan.
+- **Planning a version:** Stages 1–2 of the guide. Converge on scope, architecture, and decisions, then produce a dependency-ordered dev plan. In a split spec, start a new version file first.
 - **Making a design or architecture decision:** append it as a numbered decision, with rationale.
 - **Onboarding to a project or starting a thread:** read the spec's section states, Next Version, and Open Questions before proposing changes.
 - **Asked about the development process:** answer from the guide.
