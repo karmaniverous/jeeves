@@ -78,7 +78,9 @@ describe('mcpClient', () => {
       authenticate: () => undefined,
       path: '/custom/mcp',
     });
-    const init = await rpcTo(app, 'initialize', INITIALIZE, {}, '/custom/mcp');
+    const init = await rpcTo(app, 'initialize', INITIALIZE, {
+      path: '/custom/mcp',
+    });
     expect(resultOf(init)).toHaveProperty('serverInfo');
     const { mcp } = await mcpClient(app, { path: '/custom/mcp' });
     const result = await mcp.callTool({ name: 'probe_ping', arguments: {} });

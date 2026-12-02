@@ -15,26 +15,32 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
 import { MCP_PATH } from '../mcpPath.js';
 
+/** Where and how {@link rpcTo} and {@link mcpClient} reach the endpoint. */
+export interface McpRequestOptions {
+  /** Headers sent with every request (e.g. `authorization`). */
+  headers?: Record<string, string>;
+  /** The endpoint's path, as registered (default `MCP_PATH`, `/mcp`). */
+  path?: string;
+}
+
 /**
  * One 2025-era JSON-RPC request (no envelope), as stateless clients send.
  *
- * @param app - The app serving `/mcp`.
+ * @param app - The app serving the MCP endpoint.
  * @param method - JSON-RPC method.
  * @param params - Its params.
- * @param headers - Extra request headers.
- * @param url - Endpoint path.
+ * @param options - Extra request headers and the endpoint's path.
  * @returns The injected response.
  */
 export function rpcTo(
   app: FastifyInstance,
   method: string,
   params: Record<string, unknown> = {},
-  headers: Record<string, string> = {},
-  url = MCP_PATH,
+  { headers = {}, path = MCP_PATH }: McpRequestOptions = {},
 ): Promise<LightMyRequestResponse> {
   return app.inject({
     method: 'POST',
-    url,
+    url: path,
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
@@ -119,12 +125,8 @@ export function injectFetchFor(
   };
 }
 
-/** Options of {@link mcpClient}. */
-export interface McpClientOptions {
-  /** Headers sent with every request (e.g. `authorization`). */
-  headers?: Record<string, string>;
-  /** The endpoint's path, as registered (default `MCP_PATH`, `/mcp`). */
-  path?: string;
+/** Options of {@link mcpClient}: {@link McpRequestOptions} and the revision. */
+export interface McpClientOptions extends McpRequestOptions {
   /** Pin the 2026-07-28 revision (default: 2025-era negotiation). */
   modern?: boolean;
 }
@@ -132,7 +134,7 @@ export interface McpClientOptions {
 /**
  * A connected MCP client over the endpoint.
  *
- * @param app - The app serving `/mcp`.
+ * @param app - The app serving the MCP endpoint.
  * @param options - Headers, the endpoint's path and the revision.
  * @returns The client and its transport.
  */

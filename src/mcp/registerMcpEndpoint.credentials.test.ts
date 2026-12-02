@@ -83,7 +83,7 @@ async function forwarded(): Promise<string[]> {
     app,
     'tools/call',
     { name: 'acme_whoami', arguments: {} },
-    SENT,
+    { headers: SENT },
   );
   expect(resultOf(res).isError).toBe(false);
   return Object.keys(SENT).filter((name) => name in (seen.at(-1) ?? {}));

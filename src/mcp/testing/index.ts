@@ -17,6 +17,7 @@ export {
   injectFetchFor,
   mcpClient,
   type McpClientOptions,
+  type McpRequestOptions,
   messageOf,
   resultOf,
   rpcTo,

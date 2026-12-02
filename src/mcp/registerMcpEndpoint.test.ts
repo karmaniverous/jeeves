@@ -98,7 +98,7 @@ const rpc = (
   params: Record<string, unknown> = {},
   headers: Record<string, string> = {},
   url = MCP_PATH,
-) => rpcTo(app, method, params, headers, url);
+) => rpcTo(app, method, params, { headers, path: url });
 
 /** A connected MCP client over this test's app. */
 const client = (headers: Record<string, string> = {}, modern = false) =>

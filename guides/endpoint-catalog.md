@@ -374,7 +374,7 @@ registerMcpEndpoint(app, {
 
 Install `@modelcontextprotocol/server` in `service`. Importing `/mcp` with `await import()` keeps it out of the startup path of a service that leaves it optional.
 
-**Testing `/mcp`** (from 0.13.0). `@karmaniverous/jeeves/mcp/testing` drives the endpoint on your app through `app.inject`, no socket: raw 2025-era JSON-RPC (`rpcTo`, `resultOf`, `messageOf`, `INITIALIZE`) and a real MCP client (`mcpClient`, `textOf`, `injectFetchFor`). It needs `@modelcontextprotocol/client` (an optional peer, the same major as the server; a dev dependency of `service`) and is not browser-safe.
+**Testing `/mcp`** (from 0.13.0). `@karmaniverous/jeeves/mcp/testing` drives the endpoint on your app through `app.inject`, no socket: raw 2025-era JSON-RPC (`rpcTo`, `resultOf`, `messageOf`, `INITIALIZE`) and a real MCP client (`mcpClient`, `textOf`, `injectFetchFor`). `rpcTo` and `mcpClient` take `{ headers, path }` (`mcpClient` also `modern`, to pin the 2026-07-28 revision); `path` defaults to `/mcp`. It needs `@modelcontextprotocol/client` (an optional peer, the same major as the server; a dev dependency of `service`) and is not browser-safe.
 
 ```ts
 import {
