@@ -27,7 +27,7 @@
 
 import { z } from 'zod';
 
-import { parseJson } from '../../../../utils.js';
+import { getErrorMessage, parseJson } from '../../../../utils.js';
 import { type CommandRunner, runChecked } from '../commandRunner.js';
 import { NPM_BIN, npmViewFieldArgs } from '../openclawCommands.js';
 import { ConsumerConfigError } from './consumerError.js';
@@ -105,7 +105,7 @@ export function compileDeclaration(
     };
   } catch (error) {
     throw new ConsumerConfigError(
-      `${label}: package.json ${CONSUMER_CONFIG_FIELD}.schema can't be compiled: ${error instanceof Error ? error.message : String(error)}`,
+      `${label}: package.json ${CONSUMER_CONFIG_FIELD}.schema can't be compiled: ${getErrorMessage(error)}`,
     );
   }
 }

@@ -180,8 +180,8 @@ export function buildInstallPlan(
   for (const check of consumers?.checks ?? []) {
     steps.push({ kind: 'consumerManifestCheck', ...check });
   }
-  if (secretOps.length > 0) {
-    steps.push(configBatch(secretOps, consumers?.secrets ?? []));
+  if (consumers && secretOps.length > 0) {
+    steps.push(configBatch(secretOps, consumers.secrets));
   }
   for (const t of targets) {
     if (t.legacyDir) steps.push({ kind: 'removeDir', path: t.legacyDir });

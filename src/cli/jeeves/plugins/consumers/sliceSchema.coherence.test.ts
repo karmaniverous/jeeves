@@ -97,6 +97,16 @@ describe('enum and const stand alone (review 1)', () => {
       'const value 0 is not of type "integer"',
     ],
     [
+      'a primitive enum value under type "array"',
+      { type: 'array', items: {}, enum: ['a'] },
+      'enum value 0 is not of type "array"',
+    ],
+    [
+      'a null const under type "object"',
+      { type: 'object', const: null },
+      'const value 0 is not of type "object"',
+    ],
+    [
       'an array enum value',
       { enum: [[1]] },
       'enum value 0 must be a string, number, boolean or null',

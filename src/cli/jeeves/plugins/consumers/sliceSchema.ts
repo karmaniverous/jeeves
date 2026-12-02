@@ -39,14 +39,17 @@ const KEYWORD_TYPES: Readonly<Record<string, readonly string[]>> = {
   additionalProperties: ['object'],
 };
 
-/** Whether a JSON value is of a JSON Schema `type`. */
+/**
+ * Whether an `enum`/`const` value, already known to be a primitive, is of a
+ * JSON Schema `type` (so no primitive is an array or an object).
+ */
 const TYPE_CHECKS: Readonly<Record<string, (value: unknown) => boolean>> = {
   string: (v) => typeof v === 'string',
   number: (v) => typeof v === 'number',
   integer: (v) => Number.isInteger(v),
   boolean: (v) => typeof v === 'boolean',
-  array: (v) => Array.isArray(v),
-  object: (v) => typeof v === 'object' && v !== null && !Array.isArray(v),
+  array: () => false,
+  object: () => false,
 };
 
 /** Values Zod's `enum`/`const` compare correctly (by identity). */
