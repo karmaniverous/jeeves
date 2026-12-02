@@ -116,7 +116,13 @@ describe('redactConfig', () => {
       JSON.stringify(value),
     );
     expect(redactConfig('text', { paths: [] })).toBe('text');
-    expect(redactConfig(undefined, { paths: ['a'] })).toBeUndefined();
+    expect(
+      redactConfig(undefined as unknown, { paths: ['a'] }),
+    ).toBeUndefined();
+    const gone = { toJSON: () => undefined, apiKey: 'SECRET' };
+    expect(
+      redactConfig(gone as unknown, { paths: ['apiKey'] }),
+    ).toBeUndefined();
     expect(redactConfig(Object.create(null) as object, { paths: [] })).toEqual(
       {},
     );

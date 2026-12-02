@@ -149,7 +149,9 @@ export function matchRedactedPaths(
  */
 function copy(value: unknown): unknown {
   if (!isContainer(value)) return value;
-  return JSON.parse(JSON.stringify(value)) as unknown;
+  // JSON.stringify gives undefined when toJSON does (then nothing is sent).
+  const json = JSON.stringify(value) as string | undefined;
+  return json === undefined ? undefined : (JSON.parse(json) as unknown);
 }
 
 /**
