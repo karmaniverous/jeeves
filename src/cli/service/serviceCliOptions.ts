@@ -10,6 +10,7 @@
 import { Option } from '@commander-js/extra-typings';
 import { z } from 'zod';
 
+import { isCatalog } from '../../catalog/isCatalog.js';
 import type { Catalog } from '../../catalog/types.js';
 
 /**
@@ -104,13 +105,7 @@ const serviceCliOptionsSchema = z
      * `JEEVES_<NAME>_API_KEY`. Without it, requests are bare JSON over HTTP.
      */
     catalog: z
-      .custom<Catalog>(
-        (v) =>
-          typeof v === 'object' &&
-          v !== null &&
-          Array.isArray((v as Catalog).entries),
-        { error: 'must come from defineCatalog' },
-      )
+      .custom<Catalog>(isCatalog, { error: 'must come from defineCatalog' })
       .optional(),
     /**
      * How the keyed commands take their key (needs `catalog`): the flag,
