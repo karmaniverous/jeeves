@@ -40,12 +40,19 @@ const rootAt070 = [
 
 /** `/content` (spec 5.3, 5.13), also re-exported from the root. */
 const CONTENT = [
+  'ContentPart',
+  'ContentRecipe',
   'JsonValue',
   'PlatformContentName',
   'RenderSkillInput',
   'composeMarkdown',
+  'fileSource',
+  'packageSource',
   'platformContent',
   'renderSkill',
+  // Named in the factories' signatures, so TypeDoc documents them (PR 2).
+  'FileSource',
+  'PackageSource',
 ];
 
 /** Spec 5.1, as amended 2026-10-28 and 2026-10-29 (#149, #151). */
@@ -69,8 +76,12 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'HandlerLogger',
     'JEEVES_CONFIG_READ_FAILED',
     'JEEVES_CONFIG_WRITE_FAILED',
-    // 0.13.0 (spec 5.13): the /content re-exports.
+    // 0.13.0 (spec 5.13): the /content re-exports, and composeContent with
+    // the types its signature names.
     ...CONTENT,
+    'ComposeContentOptions',
+    'ContentLogger',
+    'composeContent',
   ],
   catalog: [
     'AuthScheme',
