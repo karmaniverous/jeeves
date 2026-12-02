@@ -23,16 +23,16 @@ import {
 import { fileSource, packageSource } from '../content/sources.js';
 import { registerCatalogRoutes } from '../fastify/registerCatalogRoutes.js';
 import {
+  type McpEndpointOptions,
+  registerMcpEndpoint,
+} from './registerMcpEndpoint.js';
+import {
   INITIALIZE,
   mcpClient,
   messageOf,
   resultOf,
   rpcTo,
-} from './mcpTestKit.js';
-import {
-  type McpEndpointOptions,
-  registerMcpEndpoint,
-} from './registerMcpEndpoint.js';
+} from './testing/index.js';
 
 const CATALOG = defineCatalog([
   {
@@ -40,7 +40,8 @@ const CATALOG = defineCatalog([
     method: 'GET',
     path: '/guide',
     description: 'The guide.',
-    response: z.object({ text: z.string() }),
+    contentType: 'text/markdown',
+    response: z.string(),
     auth: 'none',
     kind: 'read',
   },
@@ -67,7 +68,7 @@ async function build(
     },
   );
   await registerCatalogRoutes(app, CATALOG, {
-    guide: async () => ({ status: 200, body: { text: await guide() } }),
+    guide: async () => ({ status: 200, body: await guide() }),
   });
   registerMcpEndpoint(app, {
     name: 'acme',
@@ -215,8 +216,8 @@ describe('one recipe, three deliveries (spec 5.5)', () => {
           await rpcTo(app, 'tools/call', { name: 'acme_guide', arguments: {} }),
         ).content as { text: string }[]
       )[0].text;
-    const route = async () =>
-      (JSON.parse(await guide()) as { text: string }).text;
+    // A text/markdown tool result is raw: no decoding (spec 5.16, Q22).
+    const route = guide;
 
     const built = await composeContent(recipe, {
       context: 'build',

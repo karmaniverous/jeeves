@@ -5,6 +5,7 @@
     "./src/openapi/index.ts",
     "./src/fastify/index.ts",
     "./src/mcp/index.ts",
+    "./src/mcp/testing/index.ts",
     "./src/build/index.ts",
     "./src/content/index.ts"
   ],

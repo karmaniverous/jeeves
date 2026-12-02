@@ -9,12 +9,12 @@ import { defineCatalog } from '../catalog/defineCatalog.js';
 import { defineError } from '../fastify/defineError.js';
 import { registerErrorHandlers } from '../fastify/errorHandler.js';
 import { registerCatalogRoutes } from '../fastify/registerCatalogRoutes.js';
-import { mcpClient, resultOf, rpcTo, textOf } from './mcpTestKit.js';
+import { MCP_PATH } from './mcpPath.js';
 import {
-  MCP_PATH,
   type McpEndpointOptions,
   registerMcpEndpoint,
 } from './registerMcpEndpoint.js';
+import { mcpClient, resultOf, rpcTo, textOf } from './testing/index.js';
 
 const KEY = 'test-key';
 /** Bearer, or a session cookie (a browser's way in, never MCP's). */

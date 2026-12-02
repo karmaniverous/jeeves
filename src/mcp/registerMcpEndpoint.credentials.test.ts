@@ -10,11 +10,11 @@ import { z } from 'zod';
 
 import { defineCatalog } from '../catalog/defineCatalog.js';
 import { registerCatalogRoutes } from '../fastify/registerCatalogRoutes.js';
-import { resultOf, rpcTo } from './mcpTestKit.js';
 import {
   type McpEndpointOptions,
   registerMcpEndpoint,
 } from './registerMcpEndpoint.js';
+import { resultOf, rpcTo } from './testing/index.js';
 
 const CATALOG = defineCatalog([
   {

@@ -23,6 +23,7 @@ const ENTRIES = {
   mcp: 'mcp/index.ts',
   build: 'build/index.ts',
   content: 'content/index.ts',
+  mcpTesting: 'mcp/testing/index.ts',
 } as const;
 
 const oldDeclarations = readFileSync(
@@ -90,8 +91,12 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'ConfigQueryHandlerOptions',
     'ConfigApplyHandlerOptions',
     'JEEVES_CONFIG_REDACTED_WRITE',
-    // 0.13.0 (spec 5.11): createServiceCli's options.
+    // 0.13.0 (spec 5.11): createServiceCli's options; 5.16 (Q25c): the
+    // apiKey option's type and the function types it names.
     'ServiceCliOptions',
+    'ServiceCliApiKeyOptions',
+    'ApiKeyResolver',
+    'ApiKeyHint',
     // 0.13.0 (spec 5.8): the consumer area of a parent's config.
     'consumersSchema',
     'ConsumerConfigs',
@@ -194,6 +199,16 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
   // 0.13.0 (spec 5.1, 5.13).
   build: ['MarkdownPlugin', 'markdownPlugin'],
   content: CONTENT,
+  // 0.13.0 (spec 5.16, Q25a).
+  mcpTesting: [
+    'INITIALIZE',
+    'injectFetchFor',
+    'mcpClient',
+    'messageOf',
+    'resultOf',
+    'rpcTo',
+    'textOf',
+  ],
 };
 
 const files = Object.values(ENTRIES).map((e) => join(src, e));

@@ -1,7 +1,8 @@
 /**
  * Test helpers for `/mcp` on a Fastify app, without a socket: one raw
  * 2025-era JSON-RPC request through `app.inject`, its SSE result, and an MCP
- * client whose `fetch` is answered by `app.inject`. Used by tests only.
+ * client whose `fetch` is answered by `app.inject`. Public from
+ * `/mcp/testing` (spec 5.16); core's own tests use it.
  *
  * @module
  */
@@ -12,7 +13,7 @@ import {
 } from '@modelcontextprotocol/client';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
-import { MCP_PATH } from './registerMcpEndpoint.js';
+import { MCP_PATH } from '../mcpPath.js';
 
 /**
  * One 2025-era JSON-RPC request (no envelope), as stateless clients send.

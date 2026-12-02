@@ -37,15 +37,13 @@ import {
 } from './catalogMcpServer.js';
 import { injectTransport } from './injectTransport.js';
 import { endpointCredentialHeaders } from './mcpCredentials.js';
+import { MCP_PATH } from './mcpPath.js';
 import {
   type McpEndpointSkill,
   type McpText,
   servedTextFor,
   servedTextOf,
 } from './mcpText.js';
-
-/** Default path of the endpoint. */
-export const MCP_PATH = '/mcp';
 
 /**
  * The component's front-door check for the endpoint (spec 5.5): called with

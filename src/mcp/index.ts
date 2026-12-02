@@ -22,9 +22,9 @@ export {
 } from './catalogMcpServer.js';
 export { injectTransport } from './injectTransport.js';
 export { credentialHeaderNames } from './mcpCredentials.js';
+export { MCP_PATH } from './mcpPath.js';
 export { type McpEndpointSkill, type McpText } from './mcpText.js';
 export {
-  MCP_PATH,
   type McpAuthenticate,
   type McpEndpointOptions,
   registerMcpEndpoint,

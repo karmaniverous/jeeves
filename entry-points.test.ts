@@ -61,8 +61,9 @@ function runtimePackages(file: string): Set<string> {
 }
 
 describe('libraryEntries', () => {
-  it('scopes exactly Fastify, the OpenAPI library (spec Decision 89) and the MCP server library (#136)', () => {
+  it('scopes exactly Fastify, the OpenAPI library (spec Decision 89) and the MCP server (#136) and client (spec 5.16) libraries', () => {
     expect([...scopedPackages].sort()).toEqual([
+      '@modelcontextprotocol/client',
       '@modelcontextprotocol/server',
       'fastify',
       'zod-openapi',
@@ -105,6 +106,7 @@ describe('libraryEntries', () => {
       'catalog/index',
       'openapi/index',
       'mcp/index',
+      'mcp/testing/index',
     ] as const)
       for (const p of fastifyOnlyPackages)
         expect(runtimePackages(libraryEntries[name].input)).not.toContain(p);
@@ -117,6 +119,12 @@ describe('libraryEntries', () => {
         : [],
     );
     expect(Object.keys(libraryEntries).sort()).toEqual(exported.sort());
+  });
+
+  it('lets /mcp/testing reach the MCP client but not the server library (spec 5.16)', () => {
+    const reached = runtimePackages(libraryEntries['mcp/testing/index'].input);
+    expect(reached).toContain('@modelcontextprotocol/client');
+    expect(reached).not.toContain('@modelcontextprotocol/server');
   });
 
   it('exports ./package.json, so its folder can be found (spec 5.5)', () => {
