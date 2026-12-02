@@ -107,11 +107,11 @@ describe('redactConfig', () => {
     expect(out.servers[0]).not.toBe(config.servers[0]);
   });
 
-  it('keeps key order and non-plain values, so JSON is unchanged when nothing matches', () => {
+  it('keeps key order and copies with JSON semantics, so JSON is unchanged when nothing matches', () => {
     const when = new Date(0);
     const value = { b: 1, a: { when, list: [1, 'x'] }, n: null };
     const out = redactConfig(value, { paths: ['a.list.*'] });
-    expect(out.a.when).toBe(when);
+    expect(out.a.when).toBe(when.toJSON());
     expect(JSON.stringify(redactConfig(value, { paths: [] }))).toBe(
       JSON.stringify(value),
     );
@@ -119,6 +119,41 @@ describe('redactConfig', () => {
     expect(redactConfig(Object.create(null) as object, { paths: [] })).toEqual(
       {},
     );
+  });
+
+  it('redacts inside class instances, as JSON serialises them (review B1)', () => {
+    class Api {
+      apiKey = 'SECRET';
+      port = 1;
+    }
+    class Cfg {
+      api = new Api();
+    }
+    expect(
+      JSON.stringify(redactConfig(new Cfg(), { paths: ['api.apiKey'] })),
+    ).toBe(JSON.stringify({ api: { apiKey: REDACTED, port: 1 } }));
+    expect(
+      JSON.stringify(
+        redactConfig({ nested: new Cfg() }, { paths: ['nested.api.apiKey'] }),
+      ),
+    ).toBe(JSON.stringify({ nested: { api: { apiKey: REDACTED, port: 1 } } }));
+  });
+
+  it('keeps a raw "__proto__" key as data and redacts the rest (review B1)', () => {
+    const raw: unknown = JSON.parse(
+      '{"__proto__":{"apiKey":"P"},"api":{"apiKey":"SECRET"}}',
+    );
+    const out = redactConfig(raw, {
+      paths: ['api.apiKey', '__proto__.apiKey'],
+    });
+    expect(JSON.stringify(out)).toBe(
+      JSON.stringify(
+        JSON.parse(
+          `{"__proto__":{"apiKey":"${REDACTED}"},"api":{"apiKey":"${REDACTED}"}}`,
+        ),
+      ),
+    );
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
   });
 
   it.each([
