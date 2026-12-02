@@ -116,6 +116,7 @@ describe('redactConfig', () => {
       JSON.stringify(value),
     );
     expect(redactConfig('text', { paths: [] })).toBe('text');
+    expect(redactConfig(undefined, { paths: ['a'] })).toBeUndefined();
     expect(redactConfig(Object.create(null) as object, { paths: [] })).toEqual(
       {},
     );
@@ -137,6 +138,29 @@ describe('redactConfig', () => {
         redactConfig({ nested: new Cfg() }, { paths: ['nested.api.apiKey'] }),
       ),
     ).toBe(JSON.stringify({ nested: { api: { apiKey: REDACTED, port: 1 } } }));
+  });
+
+  it('matches JSON exactly: self-returning toJSON, keyed toJSON, boxed primitives (review 2, finding 1)', () => {
+    const self = {
+      toJSON() {
+        return this;
+      },
+      apiKey: 'SECRET',
+    };
+    expect(() =>
+      redactConfig({ self }, { paths: ['self.apiKey'] }),
+    ).not.toThrow();
+    expect(
+      JSON.stringify(redactConfig({ self }, { paths: ['self.apiKey'] })),
+    ).toBe(JSON.stringify({ self: { apiKey: REDACTED } }));
+    const keyed = { a: { toJSON: (key: string) => `key:${key}` } };
+    expect(redactConfig(keyed, { paths: [] })).toEqual({ a: 'key:a' });
+    const boxed = {
+      api: { apiKey: new String('SECRET'), port: new Number(3) },
+    };
+    expect(redactConfig(boxed, { paths: ['api.apiKey'] })).toEqual({
+      api: { apiKey: REDACTED, port: 3 },
+    });
   });
 
   it('keeps a raw "__proto__" key as data and redacts the rest (review B1)', () => {

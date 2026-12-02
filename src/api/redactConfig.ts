@@ -60,19 +60,6 @@ function isContainer(
   return typeof value === 'object' && value !== null;
 }
 
-/**
- * Set an own data property, never a setter: a raw `"__proto__"` key stays
- * data instead of replacing the object's prototype.
- */
-function setOwn(target: object, key: string, value: unknown): void {
-  Object.defineProperty(target, key, {
-    value,
-    writable: true,
-    enumerable: true,
-    configurable: true,
-  });
-}
-
 /** Own keys of a container (array indices as strings). */
 const keysOf = (value: Record<string, unknown> | unknown[]): string[] =>
   Object.keys(value);
@@ -154,20 +141,15 @@ export function matchRedactedPaths(
 }
 
 /**
- * Deep copy with JSON semantics: a value with `toJSON` (a `Date`) is
- * copied as what `toJSON` returns; objects (class instances included)
- * become plain objects of their own enumerable keys; arrays stay arrays.
- * What `JSON.stringify` makes of the copy equals what it makes of the
- * input, so nothing sent can bypass redaction.
+ * Deep copy of an object as JSON sees it: a JSON round trip, so `toJSON`
+ * (with its key), boxed primitives, class instances and dropped values
+ * follow `JSON.stringify` exactly, and nothing sent can bypass redaction.
+ * `JSON.parse` defines a raw `"__proto__"` key as an own data property.
+ * Anything else (a string, a number) is returned as is.
  */
 function copy(value: unknown): unknown {
   if (!isContainer(value)) return value;
-  const { toJSON } = value as { toJSON?: unknown };
-  if (typeof toJSON === 'function') return copy(toJSON.call(value));
-  if (Array.isArray(value)) return value.map(copy);
-  const out: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) setOwn(out, key, copy(item));
-  return out;
+  return JSON.parse(JSON.stringify(value)) as unknown;
 }
 
 /**
@@ -177,9 +159,11 @@ function copy(value: unknown): unknown {
  * Returns a deep copy in which each string value at a path in `paths`, and
  * at each field a consumer slice's `$secrets` names, is the marker.
  * Non-string values, and the `$secrets` lists themselves, are unchanged.
- * The input is never modified. The copy follows JSON semantics (class
- * instances become plain objects, `toJSON` is applied), so its JSON equals
- * the input's apart from the redacted values.
+ * The input is never modified. The copy is the config as JSON sees it (a
+ * JSON round trip: a `Date` becomes its string, a class instance a plain
+ * object, `undefined` fields are dropped), so its JSON equals the input's
+ * apart from the redacted values. A value `JSON.stringify` can't serialise
+ * (a cycle, a `BigInt`) throws, as sending it would.
  *
  * @example
  * ```ts
@@ -213,7 +197,7 @@ function redactCopy(
     const parent = path
       .slice(0, -1)
       .reduce<unknown>((node, key) => child(node, key), out);
-    // `copy` made every key an own data property, so this never hits a setter.
+    // `JSON.parse` made every key an own data property: never a setter.
     (parent as Record<string, unknown>)[path[path.length - 1]] =
       marker ?? REDACTED;
   }
