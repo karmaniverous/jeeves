@@ -116,6 +116,20 @@ function failureText(err: unknown): string {
 }
 
 /**
+ * Every form the key can take in a message: as sent in a header, and
+ * URL-encoded as the client sends it in a query (`encodeURIComponent`) or
+ * as a server may echo a form-encoded URL (`URLSearchParams`, space as
+ * `+`). `redactSecrets` adds each one's JSON-escaped form.
+ *
+ * @param key - The key.
+ * @returns Its distinct forms.
+ */
+function keyForms(key: string): string[] {
+  const form = new URLSearchParams({ k: key }).toString().slice(2);
+  return [...new Set([key, encodeURIComponent(key), form])];
+}
+
+/**
  * Build the commands' service access.
  *
  * @param name - Component name (for the key's env variable).
@@ -125,7 +139,7 @@ function failureText(err: unknown): string {
  */
 export function serviceApi(name: string, catalog?: Catalog): ServiceApi {
   const failure = (err: unknown, key?: string): string =>
-    redactSecrets(failureText(err), key ? [key] : []);
+    redactSecrets(failureText(err), key ? keyForms(key) : []);
   if (!catalog) return { call: bareCall, failure };
 
   const entries = new Map(catalog.entries.map((e) => [e.name, e]));

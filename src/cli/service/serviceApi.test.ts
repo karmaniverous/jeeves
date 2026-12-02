@@ -54,6 +54,23 @@ describe('serviceApi failure text', () => {
     expect(failure(err, 'k1')).toBe(text);
   });
 
+  it('removes the key URL-encoded too, as a 404 echoing the URL shows it (review S2)', () => {
+    const key = 'a+b/c= d';
+    const echoed = new CatalogClientError(
+      `Route GET:/config?key=${encodeURIComponent(key)} not found; form ${new URLSearchParams({ k: key }).toString()}`,
+      {
+        status: 404,
+        body: { statusCode: 404, error: 'Not Found', message: 'x' },
+      },
+    );
+    const text = failure(echoed, key);
+    expect(text).not.toContain(encodeURIComponent(key));
+    expect(text).not.toContain('a%2Bb%2Fc%3D+d');
+    expect(text).toBe(
+      'HTTP 404: Route GET:/config?key=<redacted> not found; form k=<redacted>',
+    );
+  });
+
   it('removes nothing without a key', () => {
     expect(failure(new Error('k1'))).toBe('k1');
   });
