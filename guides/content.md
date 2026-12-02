@@ -173,7 +173,7 @@ Some parts come from outside the component's own bundle: another package (a cont
 A `ContentRecipe` is an ordered list of parts, defined once in the layer that owns the document (for an MCP guide, in `<c>-mcp`, so the service and the Claude plugin share it). A part is:
 
 - a **string**: static text, usually a bundled `.md` import;
-- **`fileSource(path, options?)`**: a file, absolute or relative to the root of the package that evaluates the recipe;
+- **`fileSource(path, options?)`**: a file, absolute or relative to the root of the package that evaluates the recipe (the nearest folder with a `package.json` at or above `from`; outside any package, the folder `from` is in). A relative path in a recipe shared between packages therefore names a different file in each evaluating package: for a shared recipe's own parts use bundled strings or `packageSource`, and keep `fileSource` for files the evaluating package or its operator owns;
 - **`packageSource(pkg, ref, options?)`**: a part of an installed package. `ref` is a part name from the package's `jeeves.content` map, or a path inside the package (`skills/jeeves-design/SKILL.md`): a `ref` containing `/` or ending in `.md` is a path, anything else a name.
 
 The factories and types come from the browser-safe `/content` entry point and only describe a part (frozen plain data, validated, no I/O), so a recipe can live in a browser-safe package.
