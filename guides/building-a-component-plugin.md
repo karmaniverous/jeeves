@@ -70,7 +70,7 @@ A thin HTTP client: every tool calls the service through the SDK or the toolset.
 
 ### 10. Service lifecycle
 
-`createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client and take `--api-key` where the entries declare auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands.
+`createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client and take `--api-key` where the entries declare auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands to send a credential (dropping one changes its CLI; see [Migrating to 0.13](migrating-to-0.13.md)).
 
 **What they print.** With `catalog`, each command prints the entry's **schema-parsed** response, not the raw body. `standardEntries`' `status` response names `name`, `version`, `uptime`, `status` and `health`, and drops any other top-level key: a component's own fields belong inside `health`, which keeps every field by default. A `healthSchema` (`standardEntries('<c>', { auth, healthSchema })`) types `health`; make it loose (`z.looseObject`) or name every field, because a plain `z.object` drops the fields it doesn't name. The `config` and `configApply` response schemas are loose, so their output is unchanged. Without `catalog`, output is the raw body, as before 0.13.0.
 

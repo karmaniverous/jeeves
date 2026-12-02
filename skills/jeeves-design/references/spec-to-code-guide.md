@@ -12,7 +12,7 @@ A product that needs a spec (see the `jeeves-design` skill: _Do You Need a Spec?
 - **Split, versioned** (templates [`spec-index.md`](spec-index.md), [`decision-log.md`](decision-log.md), [`version.md`](version.md)): once a single file passes about 600 lines. Three kinds of file:
   - **Index** (`<product>-spec.md`): a map of the files, their section states, and a locked **Current Version** that _points_ to the shipped package documentation (README, guides, changelog, skills) at the release tag, with a short capability summary. The shipped docs are updated in every PR and already describe what shipped; a second description of it would drift.
   - **Decision log** (`<product>-decisions.md`, permanent): spec discipline, context and design principles (the box every version must fit), overview, Decisions and Open Questions numbered across versions and never renumbered, superseded documents, and the Lock Log for every file.
-  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At release it moves to `archive/` unchanged.
+  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged.
 
   The backlog is the repo's issues: a version file lists the issues in scope instead of copying them. Section states, edit discipline and the Lock Log are the same in both layouts.
 

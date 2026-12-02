@@ -18,7 +18,7 @@ authors:
 
 > 🔒 **Locked.** No edits. Route changes elsewhere (see below).
 
-**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived unchanged at release. The backlog is the repo's issues.
+**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived unchanged at reconciliation. The backlog is the repo's issues.
 
 **Section states.** Every governed section starts with a banner:
 
