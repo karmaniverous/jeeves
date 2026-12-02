@@ -182,6 +182,9 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'injectTransport',
     'prepareCatalogMcpServer',
     'registerMcpEndpoint',
+    // 0.13.0 (spec 5.5): function-valued instructions and skill text.
+    'McpEndpointSkill',
+    'McpText',
   ],
   // 0.13.0 (spec 5.1, 5.13).
   build: ['MarkdownPlugin', 'markdownPlugin'],

@@ -11,8 +11,10 @@
  * component's required `authenticate` then decides who may use the endpoint
  * at all. Each tool call is a new request to the app's own routes
  * ({@link injectTransport}), checked by the routes' own auth again, carrying
- * only the caller's credential headers: `authorization` and named headers,
- * never cookies (spec 5.5, Decisions 95, 96).
+ * only the caller's credential headers that the selected tools declare
+ * (`authorization` and named headers, never cookies), or the
+ * `credentialHeaders` subset (Decisions 95, 96, 105). `instructions` and
+ * `skill.text` may be functions, resolved per request (spec 5.5).
  *
  * @module
  */
@@ -30,9 +32,16 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Catalog } from '../catalog/types.js';
 import {
   type CatalogMcpContent,
-  prepareCatalogMcpServer,
+  prepareServerFactory,
+  type ServedText,
 } from './catalogMcpServer.js';
 import { injectTransport } from './injectTransport.js';
+import { endpointCredentialHeaders } from './mcpCredentials.js';
+import {
+  type McpEndpointSkill,
+  type McpText,
+  servedTextFor,
+} from './mcpText.js';
 
 /** Default path of the endpoint. */
 export const MCP_PATH = '/mcp';
@@ -47,9 +56,31 @@ export const MCP_PATH = '/mcp';
 export type McpAuthenticate = (request: FastifyRequest) => void | Promise<void>;
 
 /** Options for {@link registerMcpEndpoint}. */
-export interface McpEndpointOptions<
-  C extends Catalog = Catalog,
-> extends CatalogMcpContent<C> {
+export interface McpEndpointOptions<C extends Catalog = Catalog> extends Omit<
+  CatalogMcpContent<C>,
+  'instructions' | 'skill'
+> {
+  /**
+   * Always-on rules, sent as the server `instructions`: a string, or a
+   * function resolved only for a request whose response carries them
+   * (`initialize`, and `server/discover` in the 2026-07-28 revision). A
+   * function that throws is logged and the request is served without
+   * instructions.
+   */
+  instructions?: McpText;
+  /**
+   * The component skill, served as a `text/markdown` resource. `text` may be
+   * a function, resolved on each read; if it throws, the error is logged and
+   * the read answers "resource not found".
+   */
+  skill?: McpEndpointSkill;
+  /**
+   * The caller headers forwarded to each tool call (lower-case); default
+   * every credential header the selected tools' entries declare. Each name
+   * must be one of those; `cookie` never is; `[]` forwards nothing. A wrong
+   * name throws at registration.
+   */
+  credentialHeaders?: readonly string[];
   /**
    * Who may use the endpoint at all (required, so no component ships an
    * unprotected `/mcp` by omission). Tool calls are checked again by the
@@ -69,31 +100,6 @@ export interface McpEndpointOptions<
    * `validateOriginHeader` takes them); default the localhost ones.
    */
   allowedOrigins?: string[];
-}
-
-/**
- * Request headers that carry a credential under the catalog's auth schemes:
- * `authorization` for bearer and the named header. A query credential is not
- * forwarded (it names the endpoint URL, not a tool call's), and a cookie
- * never is, even when the catalog declares a cookie scheme (or a header
- * scheme named `Cookie`): MCP clients are
- * not browsers, and a session cookie must not run tools as its owner
- * (Decision 96).
- *
- * @param catalog - The endpoint catalog.
- * @returns Lowercase header names.
- */
-export function credentialHeaderNames(catalog: Catalog): string[] {
-  const names = new Set<string>();
-  for (const { auth } of catalog.entries) {
-    if (auth === 'none') continue;
-    for (const scheme of auth.schemes) {
-      if (scheme.in === 'bearer') names.add('authorization');
-      else if (scheme.in === 'header' && scheme.name.toLowerCase() !== 'cookie')
-        names.add(scheme.name.toLowerCase());
-    }
-  }
-  return [...names].sort();
 }
 
 /**
@@ -172,8 +178,9 @@ function send(reply: FastifyReply, res: Response): FastifyReply {
  *
  * @param app - The component's Fastify app (its routes and hooks registered).
  * @param options - Server content, tool selection, `authenticate`, path,
- *   allowed origins and body limit.
- * @throws Error at registration for an invalid tool selection.
+ *   allowed origins, body limit and credential headers.
+ * @throws Error at registration for an invalid tool selection or
+ *   `credentialHeaders`.
  */
 export function registerMcpEndpoint<C extends Catalog>(
   app: FastifyInstance,
@@ -184,12 +191,22 @@ export function registerMcpEndpoint<C extends Catalog>(
     allowedOrigins = localhostAllowedOrigins(),
     authenticate,
     bodyLimit,
+    credentialHeaders,
+    instructions,
+    skill,
     ...content
   } = options;
-  const credentials = credentialHeaderNames(content.catalog);
   // Built and checked once: a configuration mistake throws here, at
   // registration (spec 5.2, Decision 94).
-  const serverFor = prepareCatalogMcpServer(content);
+  const credentials = endpointCredentialHeaders(
+    content.catalog,
+    content.tools,
+    credentialHeaders,
+  );
+  const serverFor = prepareServerFactory(content);
+  // This request's resolved text, keyed by the web request the handler
+  // passes back to the factory as `requestInfo`.
+  const served = new WeakMap<Request, ServedText>();
 
   const handler = createMcpHandler(
     ({ requestInfo }) =>
@@ -198,6 +215,7 @@ export function registerMcpEndpoint<C extends Catalog>(
           app,
           requestInfo ? pick(requestInfo.headers, credentials) : {},
         ),
+        (requestInfo && served.get(requestInfo)) ?? {},
       ),
     {
       onerror: (error) => {
@@ -215,6 +233,10 @@ export function registerMcpEndpoint<C extends Catalog>(
       const refused = originValidationResponse(webRequest, allowedOrigins);
       if (refused) return send(reply, refused);
       await authenticate(request);
+      served.set(
+        webRequest,
+        await servedTextFor(request.body, instructions, skill, app.log),
+      );
       const res = await handler.fetch(
         webRequest,
         request.body === undefined ? {} : { parsedBody: request.body },
