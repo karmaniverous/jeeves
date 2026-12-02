@@ -4,9 +4,83 @@ title: Building a Component Plugin
 
 # Building a Component Plugin
 
-This guide walks through building a Jeeves component plugin: a standard OpenClaw plugin that uses `@karmaniverous/jeeves` for settings resolution, tools, always-in-context rules, and lifecycle hygiene.
+This guide is for component authors. Its first part, [The component pattern](#the-component-pattern), is what a Jeeves component is built from: its packages and what each one holds, from the catalog to the gates. The second part, from [Prerequisites](#prerequisites) on, walks through the OpenClaw plugin: a standard OpenClaw plugin that uses `@karmaniverous/jeeves` for settings resolution, tools, always-in-context rules, and lifecycle hygiene.
 
-Plugins do **not** write workspace files. Static platform content (the SOUL/AGENTS managed blocks) is rendered only by `jeeves install`; live state is served by your plugin's tools. Upgrading a v0.x plugin? See [Migrating to v1](migrating-to-v1.md). For what changed in 0.7.0 (including the `fetchJson`/`postJson` timeout), see [Migrating to 0.7](migrating-to-0.7.md).
+Plugins do **not** write workspace files. Static platform content (the SOUL/AGENTS managed blocks) is rendered only by `jeeves install`; live state is served by your plugin's tools. Upgrading? See [Migrating to 0.13](migrating-to-0.13.md) and, for older moves, [Migrating to v1](migrating-to-v1.md) and [Migrating to 0.7](migrating-to-0.7.md) (including the `fetchJson`/`postJson` timeout).
+
+## The component pattern
+
+A component (`<c>` below, e.g. `watcher`) follows the same pattern as jeeves-watcher, jeeves-meta, jeeves-runner and jeeves-server. Core supplies the mechanics (describing, routing, validating, forwarding, mapping); every decision stays with the component: who may call a route, what a tool exposes, what is confirmed before a destructive action and what a config value means. Each item below names the core API that serves it and the guide with the detail.
+
+### 1. Packages
+
+| Package | Holds |
+| --- | --- |
+| `<c>-core` | The catalog, schemas, error codes and statuses, the config schema; the component's common content parts (always-on rules, the core of its guide) |
+| `@karmaniverous/jeeves-<c>` (the service) | The Fastify app, the descriptor, the service CLI, `/mcp` |
+| `<c>-sdk` | A typed client (`createCatalogClient`) |
+| `<c>-openclaw` | The OpenClaw plugin |
+| `<c>-mcp` (optional) | The MCP tool selection, and content parts every MCP-based delivery shares (the service's `/mcp` and a Claude plugin) |
+| `<c>-claude` (optional) | A Claude plugin, its skill built from the `-mcp` and its own parts |
+
+### 2. Depending on core
+
+Every package depends on `@karmaniverous/jeeves` as a regular dependency (not peer, not dev), with the **same version spec** in each: pinned to a minor while core is 0.x, to a major after. A caret range does both: `^0.13.0` admits only 0.13 patches, `^4.0.0` only 4.x. Each package imports only the entry points it needs:
+
+| Package | Entry points |
+| --- | --- |
+| `core` | root, `/catalog` (and `/openapi` in build scripts; `/content` for its parts) |
+| `sdk` | `/catalog` only |
+| service | root, `/fastify` (and `/mcp`) |
+| `openclaw` | root, `/catalog` |
+| a package that bundles `.md` parts | `/build` (`markdownPlugin`, build and test configs only), `/markdown` (types) |
+
+Heavy dependencies are optional peers of the entry point that needs them (`fastify` for `/fastify`, `zod-openapi` for `/openapi`, `@modelcontextprotocol/server` for `/mcp`); the root, `/catalog` and `/content` need none, and `/catalog` and `/content` are browser-safe. Use one copy of Zod (`npm ls zod`).
+
+### 3. Catalog
+
+One `defineCatalog`, including `standardEntries`, in `<c>-core`: the component's HTTP contract, defined once. Every surface is derived from it: routes and their validation (`registerCatalogRoutes`), the client (`createCatalogClient`), the OpenAPI document (generated, committed, drift-tested, served by `registerOpenApiRoute`), plugin tools (`createPluginToolset` with the plugin's `tools` selection, or custom tools from `catalogToolDefinition`) and `/mcp`. Nothing plugin- or client-specific lives in the catalog: selections and overrides live with the surface. Only `/openapi.json` and browser routes sit outside it. See [Adopting the Endpoint Catalog](endpoint-catalog.md).
+
+### 4. Errors
+
+`defineError` classes with `<C>_*` codes and statuses from the error table in `<c>-core`, and `registerErrorHandlers` on the app (both from `/fastify`). No hand-built error bodies. See [Errors](endpoint-catalog.md#errors).
+
+### 5. Config and redaction
+
+- A Zod config schema in `<c>-core`, shared by the service and the plugin; `${VAR}` references resolved with `substituteEnvVars`.
+- The standard handlers, `createStatusHandler`, `createConfigQueryHandler` and `createConfigApplyHandler`, fitted to the standard entries with `standardHandlers`. The service reloads in the descriptor's `onConfigApply`.
+- **`GET /config` never returns a secret.** Pass `redact: { paths }` to both config handlers (dot paths, `*` for one segment, e.g. `keys.*.key`); the query handler redacts before applying `?path=`, and an apply that writes the marker back is refused. `redactConfig` is the same helper for any other response. It returns the config as JSON sees it (a `Date` becomes its string), and the marker is `REDACTED` (`'[REDACTED]'`). An allow-list projection may stay where it is stricter.
+- **Consumers.** A plugin that extends the component owns a slice of its config: add `consumers: consumersSchema.optional()` to the config schema once, store slices without interpreting them, and act only on kinds you have opted into. Fields a slice lists in `$secrets` are always redacted. See [Consumer Config](consumer-config.md).
+
+### 6. Auth
+
+The catalog declares each entry's `auth`; the component enforces it, normally in an `onRequest` hook on the catalog scope that fails closed for anything not in the catalog. `auth` describes, it doesn't protect. A component with no auth declares `'none'` and binds to localhost. `/mcp` takes a required `authenticate` front door, and forwards to its tools only the credential headers they declare.
+
+### 7. Descriptor
+
+One `JeevesComponentDescriptor` in the service, validated with `jeevesComponentDescriptorSchema` ([Step 4](#step-4-describe-the-component)). The plugin builds a stub (placeholder config schema, a `run` that rejects) only to feed `createPluginToolset`; its `startCommand` matches the service's.
+
+### 8. Content in layers
+
+Documents an assistant reads (always-on rules, a skill, MCP instructions) are `.md` parts, never TypeScript, at the layer that shares them: platform-wide parts from `@karmaniverous/jeeves` (`platformContent`), the component's common parts in `<c>-core`, delivery-specific parts in the delivering package (`<c>-mcp`, `<c>-claude`, `<c>-openclaw`, the service), and parts maintained outside any component from content packages. Each delivering package assembles what it delivers from the layers it needs (`composeMarkdown`, `composeContent`, `renderSkill`). A document is one recipe, evaluated at runtime by a long-running delivery (`/mcp`, prompt context), so it follows installed package updates, and at build into a plugin's files. See [Markdown Content](content.md).
+
+### 9. Plugin
+
+A thin HTTP client: every tool calls the service through the SDK or the toolset. Its settings (`apiUrl`, `configRoot`, any key) are plugin config, read with `resolvePluginSetting`; a secret it shares with its parent is declared once as consumer config, and `jeeves install` keeps both copies equal. It never reads the service's files. The steps from [Prerequisites](#prerequisites) on walk through it.
+
+### 10. Service lifecycle
+
+`createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client and take `--api-key` where the entries declare auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands.
+
+**What they print.** With `catalog`, each command prints the entry's **schema-parsed** response, not the raw body. `standardEntries`' `status` response is an object schema, which drops keys it doesn't name: a component whose `/status` adds fields of its own declares them in `healthSchema` (`standardEntries('<c>', { auth, healthSchema: z.looseObject({ … }) })`), or they won't appear. The `config` and `configApply` response schemas are loose, so their output is unchanged. Without `catalog`, output is the raw body, as before 0.13.0.
+
+### 11. MCP
+
+The service calls `registerMcpEndpoint` (from `/mcp`) with a tool selection, `authenticate`, and instructions and skill text assembled from content (a function evaluating a recipe, so an updated part is served with no restart). A destructive entry refuses an unconfirmed call with an error (jeeves-server: 428 `<C>_CONFIRMATION_REQUIRED`), never a 2xx that did nothing, and previews only on an explicit `dryRun: true`; the instructions carry `platformContent.destructiveConfirmation`. See [MCP endpoint](endpoint-catalog.md#8-mcp-endpoint-in-service).
+
+### 12. Gates
+
+`lint`, `knip`, `typecheck` and `test` in every package; the shared npm pack check; the OpenAPI drift test; wire and tool-surface snapshot tests. Core, for its part, proves each release on its packed tarball against the released components before it ships, so a core minor never breaks them.
 
 ## Prerequisites
 
@@ -129,7 +203,7 @@ The `{name}_service` tool uses `createServiceManager`. On Linux it manages an ex
 
 ### Plugin config
 
-Read settings from `plugins.entries.<id>.config` with `resolvePluginSetting` / `resolveOptionalPluginSetting`. `jeeves install` writes them. It writes only the keys in its registry (`src/cli/jeeves/plugins/pluginConfigSchema.ts`), because every Jeeves manifest `configSchema` sets `additionalProperties: false`. When you add a key, ship it in the manifest and add it to that registry in the same release: say whether it is required, give its default, name its CLI option, and mark it secret if it is one. `configRoot` is shared by every plugin and comes from `--config-root`.
+Read settings from `plugins.entries.<id>.config` with `resolvePluginSetting` / `resolveOptionalPluginSetting`. `jeeves install` writes them. It writes only the keys in its registry (`src/cli/jeeves/plugins/pluginConfigSchema.ts`), because every Jeeves manifest `configSchema` sets `additionalProperties: false`. When you add a key, ship it in the manifest and add it to that registry in the same release: say whether it is required, give its default and name its CLI option. `configRoot` is shared by every plugin and comes from `--config-root`. A secret the plugin shares with its parent service (a key both ends must hold) is not a registry field: declare it in your plugin's `jeeves.consumerConfig` (see [Consumer Config](consumer-config.md)); the installer writes it to both ends and keeps them equal.
 
 ## Step 5: Register Tools
 
@@ -173,24 +247,29 @@ function registerTools(api: PluginApi): void {
 
 ## Step 6: Always-in-Context Rules
 
-Keep the rules text in your `core` package and put it on the descriptor as `promptRules` (and your skill's contents as `skill`), so the plugin and the service both reach them. Core registers neither: the plugin passes `promptRules` to `registerPromptContext`, and its build writes `skill` as `SKILL.md` into the folder `openclaw.plugin.json` lists under `skills`.
+Keep the rules in your `core` package as a `.md` part (`content/rules.md`), never as a string in TypeScript, and put them on the descriptor as `promptRules` (and your skill's contents as `skill`), so the plugin and the service both reach them. `core`'s Rollup and Vitest configs bundle the part with `markdownPlugin`; see [Markdown Content](content.md). Core registers neither: the plugin passes `promptRules` to `registerPromptContext`, and its build writes `skill` as `SKILL.md` into the folder `openclaw.plugin.json` lists under `skills`.
+
+```typescript
+// <c>-core/src/content.ts
+import promptRules from '../content/rules.md';
+
+export { promptRules };
+```
 
 Rules the agent must see on every turn (e.g. "search before grepping") are injected with OpenClaw's `before_prompt_build` hook, returning `{ appendSystemContext }`:
 
 ```typescript
+import { promptRules } from '@karmaniverous/jeeves-watcher-core';
 import { registerPromptContext, type PluginApi } from '@karmaniverous/jeeves';
 
-const RULES = `## Watcher
-- Run watcher_search FIRST when finding files in indexed paths.`;
-
 export default function register(api: PluginApi): void {
-  registerPromptContext(api, { content: RULES, priority: 10 });
+  registerPromptContext(api, { content: promptRules, priority: 10 });
   registerTools(api);
 }
 ```
 
 - Keep rules short and static. Put detail in your skill; put live numbers behind a tool.
-- For dynamic text, pass a provider (`content: () => string | Promise<string>`). It is awaited on every prompt build (bounded by `timeoutMs`), so keep it fast: serve a value your plugin already holds rather than calling the network each time.
+- For dynamic text, pass a provider (`content: () => string | Promise<string>`). It is awaited on every prompt build (bounded by `timeoutMs`), so keep it fast: serve a value your plugin already holds rather than calling the network each time. Rules assembled from a recipe use `composeContent(recipe, { context: 'runtime', from: import.meta.url })` here: it re-reads a part only when its file changed.
 - Never return `systemPrompt`: it replaces the entire system prompt. The helper's result type can't express it.
 - **Required host config:** `plugins.entries.<id>.hooks.allowConversationAccess: true`. Without it OpenClaw skips the hook for non-bundled plugins (only a registration warning in the gateway log), and `--accept-capabilities` does not set it.
 - **Declare the hook in `package.json`** so `jeeves install` / `jeeves update` grant that access. They grant it only to plugins that declare at least one conversation hook, because OpenClaw exposes no static list of the typed hooks a plugin registers:
@@ -273,9 +352,11 @@ Callers can query the full config or filter with JSONPath:
 - `GET /config` → full config document
 - `GET /config?path=$.watch.roots` → matching results with count
 
+With a catalog, don't wire the route by hand: pass the same handler to `standardHandlers` for `registerCatalogRoutes` ([pattern item 5](#5-config-and-redaction)).
+
 ## Step 9: Ship Your Skill
 
-Skills ship inside the plugin package and are declared in the manifest (`openclaw.plugin.json`: `"skills": ["skills"]`). Every `SKILL.md` needs `name` and `description` frontmatter or OpenClaw skips it; enforce that in a test:
+Skills ship inside the plugin package and are declared in the manifest (`openclaw.plugin.json`: `"skills": ["skills"]`). The plugin's build writes each `SKILL.md`: `renderSkill({ name, description, body })` with the body from `composeContent(recipe, { context: 'build', from: import.meta.url })`, so the skill and the service's `/mcp` deliver one recipe, and a missing part fails the build (see [Markdown Content](content.md)). Every `SKILL.md` needs `name` and `description` frontmatter or OpenClaw skips it; enforce that in a test:
 
 ```typescript
 import { validateSkillFrontmatter } from '@karmaniverous/jeeves';
