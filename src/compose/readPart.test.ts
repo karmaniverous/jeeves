@@ -10,6 +10,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -73,17 +74,17 @@ describe('readPart', () => {
     });
   });
 
-  it('a file outside `within` is rejected', async () => {
+  it('a path inside `within` that links outside it is rejected', async () => {
     mkdirSync(join(dir, 'pkg'));
-    const outside = file('out.md', 'O\n');
+    mkdirSync(join(dir, 'elsewhere'));
+    writeFileSync(join(dir, 'elsewhere', 'out.md'), 'O\n');
+    // A junction needs no privilege on Windows; elsewhere it is a symlink.
+    symlinkSync(join(dir, 'elsewhere'), join(dir, 'pkg', 'link'), 'junction');
+    const linked = join(dir, 'pkg', 'link', 'out.md');
     expect(
-      await readPart({
-        file: outside,
-        within: join(dir, 'pkg'),
-        cached: false,
-      }),
+      await readPart({ file: linked, within: join(dir, 'pkg'), cached: false }),
     ).toEqual({
-      missing: `${outside} links outside the package; rejected`,
+      missing: `${linked} links outside the package; rejected`,
       fault: true,
     });
   });
