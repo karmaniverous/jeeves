@@ -9,7 +9,9 @@
  * any already listed, so nothing listed stops being redacted), then validate
  * the slice without `$secrets` against the declared schema. An invalid slice
  * fails before anything is written, naming each field. Fields the
- * declaration no longer has are left in place with a notice. The slice is
+ * declaration's `properties` no longer list are left in place with a notice
+ * and are not validated (so `additionalProperties: false` doesn't turn a
+ * dropped field into a failed update). The slice is
  * written only when it changes, so a re-run writes nothing.
  *
  * @module
@@ -67,9 +69,27 @@ export interface ConsumerPlan {
   notices: string[];
 }
 
-/** The slice without `$secrets`, as validated. */
-const withoutSecretsKey = (slice: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(slice).filter(([k]) => k !== SECRETS_KEY));
+/** The slice as validated: without `$secrets` and the dropped fields. */
+const validated = (
+  slice: Record<string, unknown>,
+  dropped: readonly string[],
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(slice).filter(
+      ([k]) => k !== SECRETS_KEY && !dropped.includes(k),
+    ),
+  );
+
+/** Existing fields the declaration's schema no longer lists. */
+const droppedFields = (
+  existing: Record<string, unknown> | undefined,
+  declared: Record<string, unknown> | undefined,
+): string[] =>
+  declared === undefined
+    ? []
+    : Object.keys(existing ?? {}).filter(
+        (key) => key !== SECRETS_KEY && !(key in declared),
+      );
 
 /** `$secrets` after this install: declared fields plus those already listed. */
 function secretsList(
@@ -173,7 +193,8 @@ export function planConsumer(
   }
   const secrets = secretsList(existing, Object.keys(declaration.secrets ?? {}));
   if (secrets.length > 0) next[SECRETS_KEY] = secrets;
-  const result = compiled.sliceSchema.safeParse(withoutSecretsKey(next));
+  const dropped = droppedFields(existing, declaration.schema.properties);
+  const result = compiled.sliceSchema.safeParse(validated(next, dropped));
   if (!result.success) {
     const issues = result.error.issues.map(
       (i) =>
@@ -186,13 +207,10 @@ export function planConsumer(
       ].join('\n'),
     );
   }
-  const declared = declaration.schema.properties;
-  for (const key of Object.keys(existing ?? {})) {
-    if (declared && key !== SECRETS_KEY && !(key in declared)) {
-      plan.notices.push(
-        `consumers.${pluginId}.${key} in ${path} is not declared by ${label}; left in place.`,
-      );
-    }
+  for (const key of dropped) {
+    plan.notices.push(
+      `consumers.${pluginId}.${key} in ${path} is not declared by ${label}; left in place.`,
+    );
   }
   if (JSON.stringify(next) !== JSON.stringify(existing ?? {})) {
     plan.change = {
