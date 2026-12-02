@@ -1,0 +1,169 @@
+/**
+ * The packed-consumer check's import stages: for each, the entry points it
+ * proves, the optional peers (and dev packages) it installs first, a
+ * runtime probe and a type probe.
+ *
+ * @module
+ */
+
+import { pkg } from './packageInfo.js';
+
+/** One stage: the entry points it proves. */
+export interface Stage {
+  label: string;
+  entries: string[];
+  /** Optional peers installed (at their `peerDependencies` range) before the stage. */
+  peers?: string[];
+  /** Packages installed at this repo's `devDependencies` range (type probes only). */
+  devPackages?: string[];
+  /** Extra ESM code run after the imports, proving the entry point works. */
+  probe?: string;
+  /**
+   * TypeScript type-checked with this and every earlier stage's imports,
+   * proving values from one entry point type-check in another's API (a
+   * `Catalog` declared once, not once per entry point's declarations).
+   */
+  typeProbe?: string;
+}
+
+/** A one-entry catalog every type probe passes across entry points. */
+export const PROBE_CATALOG = [
+  `import { defineCatalog as probeDefine } from '${pkg.name}/catalog';`,
+  `import { z as probeZ } from 'zod';`,
+  `export const probeCatalog = probeDefine([{ name: 'ping', method: 'GET', path: '/ping', description: 'Ping.', response: probeZ.object({ ok: probeZ.boolean() }), auth: 'none', kind: 'read' }]);`,
+].join('\n');
+
+const rootAndCatalog: Stage = {
+  label: 'root and catalog',
+  entries: ['', '/catalog'],
+  probe: [
+    `const { createCatalogClient, defineCatalog } = await import('${pkg.name}/catalog');`,
+    `const { z } = await import('zod');`,
+    `const catalog = defineCatalog([{ name: 'ping', method: 'GET', path: '/ping/:id', description: 'Ping.', params: z.object({ id: z.string() }), response: z.object({ ok: z.boolean() }), auth: 'none', kind: 'read' }]);`,
+    `let url = '';`,
+    `const fetch = (u) => { url = String(u); return Promise.resolve(new Response(JSON.stringify({ ok: true, extra: 1 }), { status: 200, headers: { 'content-type': 'application/json' } })); };`,
+    `const res = await createCatalogClient(catalog, { baseUrl: 'http://svc', fetch }).ping({ id: 'x' });`,
+    `if (url !== 'http://svc/ping/x' || JSON.stringify(res) !== '{"ok":true}') throw new Error('client failed: ' + url + ' ' + JSON.stringify(res));`,
+  ].join('\n'),
+  typeProbe: [
+    `import { createPluginToolset } from '${pkg.name}';`,
+    `export const probeTools = (descriptor: Parameters<typeof createPluginToolset>[0]) => createPluginToolset(descriptor, { apiUrl: 'http://127.0.0.1:1', catalog: probeCatalog, tools: { ping: true } });`,
+  ].join('\n'),
+};
+
+/**
+ * `/content` (root re-exports included) and `/build`: no peers. The type
+ * probe assigns `markdownPlugin()` to Rollup's `Plugin` (spec 5.1).
+ */
+const contentAndBuild: Stage = {
+  label: 'content and build',
+  entries: ['/content', '/build'],
+  devPackages: ['rollup'],
+  probe: [
+    `const { composeMarkdown, renderSkill, platformContent } = await import('${pkg.name}/content');`,
+    `const root = await import('${pkg.name}');`,
+    `if (root.composeMarkdown !== composeMarkdown || root.platformContent !== platformContent) throw new Error('root does not re-export /content');`,
+    `if (composeMarkdown(['a\\r\\n\\n', '', 'b']) !== 'a\\n\\nb\\n') throw new Error('composeMarkdown failed');`,
+    `if (!renderSkill({ name: 'probe', description: 'Probe.', body: 'Body' }).startsWith('---\\nname: probe\\n')) throw new Error('renderSkill failed');`,
+    `if (!platformContent.destructiveConfirmation.endsWith('\\n')) throw new Error('platformContent failed');`,
+    `const { markdownPlugin } = await import('${pkg.name}/build');`,
+    `const { mkdtempSync, writeFileSync } = await import('node:fs');`,
+    `const { join } = await import('node:path');`,
+    `const { tmpdir } = await import('node:os');`,
+    `const text = '# T \`x\` \${y} \\\\ \\r\\nend\\n';`,
+    `const file = join(mkdtempSync(join(tmpdir(), 'md-')), 'x.md');`,
+    `writeFileSync(file, '\\uFEFF' + text);`,
+    `const out = markdownPlugin().transform('', file);`,
+    `const mod = await import('data:text/javascript;base64,' + Buffer.from(out.code).toString('base64'));`,
+    `if (mod.default !== text) throw new Error('markdownPlugin failed: ' + JSON.stringify(mod.default));`,
+    `if (markdownPlugin().transform('', file + '?raw') !== null) throw new Error('markdownPlugin took a queried id');`,
+  ].join('\n'),
+  typeProbe: [
+    `import { markdownPlugin } from '${pkg.name}/build';`,
+    `import { renderSkill, type JsonValue } from '${pkg.name}/content';`,
+    `import type { Plugin as RollupPlugin } from 'rollup';`,
+    `export const probePlugin: RollupPlugin = markdownPlugin();`,
+    `const probeMeta: JsonValue = { a: [1, 'b', null] };`,
+    `export const probeSkill: string = renderSkill({ name: 'p', description: 'P.', body: '', frontmatter: { metadata: probeMeta } });`,
+  ].join('\n'),
+};
+
+const openapi: Stage = {
+  label: 'openapi',
+  entries: ['/openapi'],
+  peers: ['zod-openapi'],
+  typeProbe: [
+    `import { buildOpenApiDocument } from '${pkg.name}/openapi';`,
+    `export const probeDoc = buildOpenApiDocument(probeCatalog, { title: 'probe', version: '1.0.0' });`,
+  ].join('\n'),
+  probe: [
+    `const { defineCatalog, standardEntries } = await import('${pkg.name}/catalog');`,
+    `const { buildOpenApiDocument } = await import('${pkg.name}/openapi');`,
+    `const { z } = await import('zod');`,
+    `const echo = { name: 'echo', method: 'POST', path: '/echo', description: 'Echo.', body: z.object({ n: z.number() }), response: z.object({ n: z.number() }), auth: 'none', kind: 'write' };`,
+    `const doc = buildOpenApiDocument(defineCatalog([...standardEntries('probe', { auth: { config: 'none' } }), echo]), { title: 'probe', version: '1.0.0' });`,
+    `if (!doc.paths['/config/apply'].post) throw new Error('no operation');`,
+    `const echoN = doc.paths['/echo'].post?.requestBody?.content?.['application/json']?.schema?.properties?.n;`,
+    `if (echoN?.type !== 'number') throw new Error('echo body missing from the document: ' + JSON.stringify(echoN));`,
+  ].join('\n'),
+};
+
+const fastify: Stage = {
+  label: 'fastify',
+  entries: ['/fastify'],
+  peers: ['fastify'],
+  typeProbe: [
+    `import { registerCatalogRoutes } from '${pkg.name}/fastify';`,
+    `import type { FastifyInstance } from 'fastify';`,
+    `export const probeRoutes = (app: FastifyInstance) => registerCatalogRoutes(app, probeCatalog, { ping: () => Promise.resolve({ status: 200, body: { ok: true } }) });`,
+  ].join('\n'),
+  probe: [
+    `const { default: Fastify } = await import('fastify');`,
+    `const { defineCatalog, standardEntries } = await import('${pkg.name}/catalog');`,
+    `const { registerCatalogRoutes } = await import('${pkg.name}/fastify');`,
+    `const app = Fastify();`,
+    `const [status] = standardEntries('probe', { auth: { config: 'none' } });`,
+    `await registerCatalogRoutes(app, defineCatalog([status]), { status: () => Promise.resolve({ status: 200, body: { name: 'probe', version: '1', uptime: 0, status: 'healthy', health: {} } }) });`,
+    `const res = await app.inject('/status');`,
+    `if (res.statusCode !== 200 || res.json().name !== 'probe') throw new Error('route failed: ' + res.body);`,
+    `await app.close();`,
+  ].join('\n'),
+};
+
+const mcp: Stage = {
+  label: 'mcp',
+  entries: ['/mcp'],
+  peers: ['@modelcontextprotocol/server'],
+  typeProbe: [
+    `import { registerMcpEndpoint } from '${pkg.name}/mcp';`,
+    `export const probeMcp = (app: FastifyInstance) => registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog: probeCatalog, prefix: 'probe', tools: { ping: true }, authenticate: () => undefined });`,
+  ].join('\n'),
+  probe: [
+    `const { default: Fastify } = await import('fastify');`,
+    `const { defineCatalog } = await import('${pkg.name}/catalog');`,
+    `const { registerCatalogRoutes } = await import('${pkg.name}/fastify');`,
+    `const { registerMcpEndpoint } = await import('${pkg.name}/mcp');`,
+    `const { z } = await import('zod');`,
+    `const catalog = defineCatalog([{ name: 'ping', method: 'GET', path: '/ping', description: 'Ping.', response: z.object({ ok: z.boolean() }), auth: 'none', kind: 'read' }, { name: 'image', method: 'GET', path: '/image', description: 'Image.', contentType: 'image/*', response: z.instanceof(Uint8Array), auth: 'none', kind: 'read' }, { name: 'upload', method: 'PUT', path: '/upload', description: 'Upload.', requestContentType: 'application/octet-stream', bodyLimit: 64, response: z.object({ size: z.number() }), auth: 'none', kind: 'write' }]);`,
+    `const app = Fastify();`,
+    `await registerCatalogRoutes(app, catalog, { ping: () => Promise.resolve({ status: 200, body: { ok: true } }), image: () => Promise.resolve({ status: 200, body: new Uint8Array([137, 80, 78, 71]), headers: { 'content-type': 'image/png' } }), upload: ({ body }) => Promise.resolve({ status: 200, body: { size: body.length } }) });`,
+    `registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog, prefix: 'probe', tools: { ping: true, image: true }, authenticate: () => undefined });`,
+    `const call = (name) => app.inject({ method: 'POST', url: '/mcp', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } } });`,
+    `const resultOf = (res) => { const data = res.statusCode === 200 ? /^data: (.*)$/m.exec(res.body) : null; if (!data) throw new Error('mcp call failed: ' + res.statusCode + ' ' + res.body); return JSON.parse(data[1]).result; };`,
+    `if (JSON.parse(resultOf(await call('probe_ping')).content[0].text).ok !== true) throw new Error('mcp ping failed');`,
+    `const img = resultOf(await call('probe_image')).content[0];`,
+    `if (img.type !== 'image' || img.mimeType !== 'image/png' || img.data !== 'iVBORw==') throw new Error('mcp image failed: ' + JSON.stringify(img));`,
+    `const up = await app.inject({ method: 'PUT', url: '/upload', headers: { 'content-type': 'application/octet-stream' }, payload: Buffer.from([1, 2, 3]) });`,
+    `if (up.statusCode !== 200 || up.json().size !== 3) throw new Error('binary upload failed: ' + up.statusCode + ' ' + up.body);`,
+    `await app.close();`,
+  ].join('\n'),
+};
+
+/** Stages, in order: each adds its peers to the previous stages' install. */
+export const stages: readonly Stage[] = [
+  rootAndCatalog,
+  contentAndBuild,
+  openapi,
+  fastify,
+  mcp,
+];
