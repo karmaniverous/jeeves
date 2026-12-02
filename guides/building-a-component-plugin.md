@@ -256,7 +256,10 @@ If your service exposes an HTTP API, use `createConfigQueryHandler` to add a `GE
 ```typescript
 import { createConfigQueryHandler } from '@karmaniverous/jeeves';
 
-const handleConfigQuery = createConfigQueryHandler(() => myServiceConfig);
+const handleConfigQuery = createConfigQueryHandler(() => myServiceConfig, {
+  // From 0.13.0: never return a secret (redacted before any JSONPath).
+  redact: { paths: ['apiKey', 'keys.*.key'] },
+});
 
 // In your HTTP server (e.g., Express, Fastify):
 app.get('/config', async (req, res) => {

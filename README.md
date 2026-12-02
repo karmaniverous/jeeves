@@ -81,7 +81,7 @@ Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md). Upgra
 | `@karmaniverous/jeeves/catalog` | Endpoint catalog: `defineCatalog`, `standardEntries`, `queryArray`, `createCatalogClient`, request building, tool definitions | - |
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
-| `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint`, `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
+| `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint` (forwards the selected tools' credential headers, or `credentialHeaders`; `instructions` and `skill.text` may be functions resolved per request), `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
 | `@karmaniverous/jeeves/content` | Browser-safe content tools: `composeMarkdown`, `renderSkill`, `platformContent`, and content recipes with their source descriptions (`fileSource`, `packageSource`, `ContentRecipe`), all also re-exported from the root, where Node-only `composeContent` evaluates recipes | - |
 | `@karmaniverous/jeeves/build` | `markdownPlugin` for Rollup and Vite/Vitest (Node only) | - |
 | `@karmaniverous/jeeves/markdown` | Types only: `declare module '*.md'` | - |
@@ -201,6 +201,10 @@ The `createConfigQueryHandler(getConfig)` factory produces a transport-agnostic 
 
 Component services wire this into their HTTP server to expose config for diagnostic queries.
 
+### Redaction
+
+`redactConfig(config, { paths, marker? })` returns a deep copy with each string at a dot path (`keys.*.key`, `api.apiKey`; `*` is one segment, over object keys and array indices) replaced by the marker, `REDACTED` (`'[REDACTED]'`) by default. It also always redacts, in every slice under `consumers`, each field that slice's `$secrets` lists. Pass the same `{ paths, marker? }` as `redact` to the handlers: `createConfigQueryHandler(getConfig, { redact })` redacts the whole config **before** the JSONPath, so `?path=$.keys` can't reach a secret; `createConfigApplyHandler(descriptor, configPath, { redact })` redacts the config it returns and refuses (400, `JEEVES_CONFIG_REDACTED_WRITE`, each path named, nothing written) a patch that writes the marker back at a redacted path. Consumer `$secrets` fields are redacted with or without the option; without it, a config with no consumer secrets is returned exactly as before.
+
 ## Managed Blocks
 
 The static platform content (the SOUL/AGENTS managed blocks) lives inside the CLI and is written only by `jeeves install`. It is not exported: nothing else should render it. Its budgets are enforced by tests: each rendered block stays at or under 7,500 chars (at most half of OpenClaw's default 20,000-char `bootstrapMaxChars`, which covers the owner's own content too), and both blocks together at or under 15,000.
@@ -243,6 +247,10 @@ The keys jeeves-server accepts on share and browse URLs, so other components (je
 ## Runnable Arguments
 
 `parseRunnableArgs(args, spec)` reads a typed spec of bare flags (`argFlag`), valued options (`argValue`, `argOptional`; `--name value`, `--name=value` or a short alias) and positionals (`positionalArgs`). Each spec entry can carry a one-line `description` for a runnable's help. The parser ignores what the spec doesn't declare; `unknownArgs(args, spec, positionals?)` lists undeclared options (and bare arguments unless allowed) and `valuelessArgs(args, spec)` lists valued options given without a value, so a CLI can reject both. A valued option never takes an option-like argument as its value.
+
+## Service CLI
+
+`createServiceCli(descriptor, options?)` builds a component's standard CLI (`start`, `status`, `config [jsonpath]`, `config validate`, `config apply`, `init`, `service …`); add your own commands with `descriptor.customCliCommands`. `status`, `config` and `config apply` call the running service at `http://127.0.0.1:<port>`. Pass `{ catalog }` (from 0.13.0) and they go through `createCatalogClient` with the standard entries; when one of them declares a bearer, header or query scheme, they take `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (e.g. `JEEVES_WATCHER_API_KEY`), sent where each entry declares it. A refused call exits 1 with `HTTP <status> <code>: <message>`; the key appears in no output. Without `catalog`, nothing changes.
 
 ## Service Management
 
