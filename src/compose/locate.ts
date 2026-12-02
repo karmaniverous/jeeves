@@ -15,6 +15,7 @@ import {
   posix,
   relative,
   resolve,
+  sep,
   win32,
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,7 +94,8 @@ export function isPathRef(ref: string): boolean {
  */
 export function isInside(dir: string, path: string): boolean {
   const rel = relative(dir, path);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  // `..notes.md` is inside; only a `..` segment leaves.
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 /**
