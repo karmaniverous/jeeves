@@ -98,7 +98,7 @@ Keying by consumer keeps two consumers of one parent that declare the same field
 
 If the install or the manifest check fails, the command fails and the slice stays; re-running is idempotent, so recovery is a re-run.
 
-On `jeeves update`, the existing slice is validated against the **new** version's schema. If it fails, nothing is written and the command fails naming the field. Fields the new schema's `properties` no longer list are left in place with a notice and are not validated (so `additionalProperties: false` doesn't fail the update over them), and new defaults are filled.
+On `jeeves update`, the existing slice is validated against the **new** version's schema. If it fails, nothing is written and the command fails naming the field. Fields the new schema no longer lists are left in place with a notice and are not validated (so `additionalProperties: false` doesn't fail the update over them), and new defaults are filled. A schema with `properties` lists those; a closed schema (`additionalProperties: false`) without `properties` lists none, so every existing field is left in place with the notice; an open schema without `properties` lists everything, so every field is validated and none is reported as dropped.
 
 `jeeves uninstall` leaves the slice and prints a notice naming the file and `consumers.<id>`.
 
