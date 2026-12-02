@@ -75,14 +75,16 @@ describe('redactConfig', () => {
     const odd = {
       consumers: {
         a: { $secrets: 'key', key: 'x' },
-        b: { $secrets: [1, null, 'key'], key: 'y' },
+        b: { $secrets: [1, null, 'key'], key: 'y', '1': 'one' },
         c: null,
+        d: { $secrets: { key: true }, key: 'z' },
       },
     };
     expect(redactConfig(odd, { paths: [] }).consumers).toEqual({
       a: { $secrets: 'key', key: 'x' },
-      b: { $secrets: [1, null, 'key'], key: REDACTED },
+      b: { $secrets: [1, null, 'key'], key: REDACTED, '1': 'one' },
       c: null,
+      d: { $secrets: { key: true }, key: 'z' },
     });
     for (const consumers of [[{ $secrets: ['key'], key: 'x' }], 'x', null]) {
       expect(redactConfig({ consumers }, { paths: [] })).toEqual({ consumers });

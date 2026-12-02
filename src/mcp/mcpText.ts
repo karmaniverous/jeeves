@@ -9,8 +9,7 @@
 
 import { ResourceNotFoundError } from '@modelcontextprotocol/server';
 
-import type { McpSkill } from './catalogMcpServer.js';
-import type { ServedText } from './catalogMcpServer.js';
+import type { McpSkill, ServedText } from './catalogMcpServer.js';
 
 /**
  * Text `/mcp` serves: a string, or a function called when the text is
@@ -76,13 +75,13 @@ export async function servedTextFor(
   skill: McpEndpointSkill | undefined,
   log: McpTextLogger,
 ): Promise<ServedText> {
+  // An empty string means no instructions: the server leaves them out.
   const text: ServedText = {};
   if (typeof instructions === 'string') {
-    if (instructions) text.instructions = instructions;
+    text.instructions = instructions;
   } else if (instructions && wantsInstructions(body)) {
     try {
-      const resolved = await instructions();
-      if (resolved) text.instructions = resolved;
+      text.instructions = await instructions();
     } catch (err) {
       log.error({ err }, 'MCP instructions failed; served without them');
     }

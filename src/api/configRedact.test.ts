@@ -230,6 +230,19 @@ describe('createConfigApplyHandler redaction', () => {
     expect(onDisk()).toBe(before);
   });
 
+  it('counts a consumer secret listed only in the file, also with replace', async () => {
+    const before = onDisk();
+    const handler = createConfigApplyHandler(descriptor(), undefined, {
+      redact: { paths: [] },
+    });
+    const { status } = await handler({
+      patch: { port: 1, consumers: { c: { key: REDACTED } } },
+      replace: true,
+    });
+    expect(status).toBe(400);
+    expect(onDisk()).toBe(before);
+  });
+
   it('accepts the marker at a path that is not redacted', async () => {
     const handler = createConfigApplyHandler(descriptor(), undefined, {
       redact,

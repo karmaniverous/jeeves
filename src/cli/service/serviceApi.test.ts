@@ -8,6 +8,7 @@ describe('apiKeyEnv', () => {
     ['watcher', 'JEEVES_WATCHER_API_KEY'],
     ['server', 'JEEVES_SERVER_API_KEY'],
     ['my-thing.v2', 'JEEVES_MY_THING_V2_API_KEY'],
+    ['my--thing', 'JEEVES_MY_THING_API_KEY'],
   ])('%s -> %s', (name, env) => {
     expect(apiKeyEnv(name)).toBe(env);
   });

@@ -188,7 +188,7 @@ export function keyFor(
   command: { opts: () => object },
   api: ServiceApi,
 ): string | undefined {
-  if (!api.keyEnv) return undefined;
   const { apiKey } = command.opts() as { apiKey?: string };
-  return apiKey || process.env[api.keyEnv] || undefined;
+  const fromEnv = api.keyEnv && process.env[api.keyEnv];
+  return apiKey || fromEnv || undefined;
 }
