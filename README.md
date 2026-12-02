@@ -82,8 +82,15 @@ Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md). Upgra
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
 | `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint`, `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
+| `@karmaniverous/jeeves/content` | Browser-safe content tools: `composeMarkdown`, `renderSkill`, `platformContent` (also re-exported from the root) | - |
+| `@karmaniverous/jeeves/build` | `markdownPlugin` for Rollup and Vite/Vitest (Node only) | - |
+| `@karmaniverous/jeeves/markdown` | Types only: `declare module '*.md'` | - |
 
-The packages under **Needs** are optional peers: install them in the project that imports that entry point. The root and `/catalog` need none of them, so a catalog client (e.g. a component SDK built on `createCatalogClient`) installs no web server or OpenAPI library. `/fastify` uses `fastify` only for types and validates requests itself, so it needs nothing at run time beyond this package, `zod` and `@fastify/error` (a dependency of this package, which `defineError` wraps), even from a global install a service shares with the `jeeves` CLI. `/openapi` runs where you build the document, usually with `zod-openapi` as a dev dependency. `/mcp` needs `@modelcontextprotocol/server` (two packages: it and `@modelcontextprotocol/core`, with no web framework); a service that makes MCP optional imports `/mcp` with `await import()` and skips the endpoint when the peer is missing.
+The packages under **Needs** are optional peers: install them in the project that imports that entry point. The root and `/catalog` need none of them, so a catalog client (e.g. a component SDK built on `createCatalogClient`) installs no web server or OpenAPI library. `/fastify` uses `fastify` only for types and validates requests itself, so it needs nothing at run time beyond this package, `zod` and `@fastify/error` (a dependency of this package, which `defineError` wraps), even from a global install a service shares with the `jeeves` CLI. `/openapi` runs where you build the document, usually with `zod-openapi` as a dev dependency. `/mcp` needs `@modelcontextprotocol/server` (two packages: it and `@modelcontextprotocol/core`, with no web framework); a service that makes MCP optional imports `/mcp` with `await import()` and skips the endpoint when the peer is missing. `/catalog` and `/content` are browser-safe: the build fails if either imports a Node built-in.
+
+## Markdown Content
+
+Documents an assistant reads (skills, guides, MCP server instructions, always-on rules) live in `.md` files, assembled from parts at the layer that shares them: platform-wide parts in this package (`platformContent`), a component's common parts in `<c>-core`, delivery-specific parts in the delivering package. `markdownPlugin` (from `/build`) imports `.md` files as strings in Rollup and Vitest, `/markdown` types them, and `composeMarkdown` and `renderSkill` (from `/content`) join parts and build a `SKILL.md`. See [Markdown Content](guides/content.md).
 
 ## Endpoint Catalog
 
@@ -523,6 +530,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 - [Migrating to v1](guides/migrating-to-v1.md) — what was removed and what replaces it
 - [Migrating to 0.8](guides/migrating-to-0.8.md) — the endpoint catalog, new plugin options, behaviour corrections and deprecations
 - [Adopting the Endpoint Catalog](guides/endpoint-catalog.md) — catalog, routes, OpenAPI, client and plugin tools, step by step
+- [Markdown Content](guides/content.md) — content in `.md` files, its layers, `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`
 - [Migrating to 0.7](guides/migrating-to-0.7.md) — `patch-openclaw`, `jeeves skills`, the bootstrap size report, hoisted script helpers and the fetch timeout
 - [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) — step-by-step integration
 - [API Reference](https://docs.karmanivero.us/jeeves) — types, functions, constants

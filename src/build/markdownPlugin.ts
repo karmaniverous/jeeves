@@ -29,7 +29,15 @@ export interface MarkdownPlugin {
    * @returns The module (`export default "<JSON-encoded text>";`, no
    *   source map), or `null` for any other id.
    */
-  transform: (code: string, id: string) => { code: string; map: null } | null;
+  transform: (
+    code: string,
+    id: string,
+  ) => {
+    /** ES module source: `export default "<JSON-encoded text>";`. */
+    code: string;
+    /** Always `null`: the module maps to no source. */
+    map: null;
+  } | null;
 }
 
 const BOM = '\uFEFF';

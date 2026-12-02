@@ -44,6 +44,7 @@ README, guides, skills and TSDoc describe what the code now does.
 - Capture real behaviour (`--help`, the built `.d.ts`), not memory of it.
 - Every example still runs or typechecks; links resolve.
 - Remove documentation of anything removed.
+- **Content in code is a finding.** A document read in its own right (a skill, a guide, server instructions, always-on rules) written in a string or template literal belongs in `.md` files, per the Content rule in `jeeves-coding`.
 - **One value, every mention.** When the change alters a default, an option or a behaviour, `git grep` the repo (and any downstream repos the change names) for that value and option: every README, guide and skill mentioning it gets the same fix, not just the one you were in.
 - The changelog is generated: never edit it by hand.
 
