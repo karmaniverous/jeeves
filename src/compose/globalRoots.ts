@@ -63,9 +63,12 @@ export function runNpmRootGlobal(
       windowsHide: true,
     });
     // On Windows npm runs under `cmd.exe`; killing that leaves npm holding
-    // stdout, so 'close' may never come. Settle on our own timer instead.
+    // stdout, so 'close' may never come. Settle on our own timer, and let go
+    // of the pipe and the child so they can't keep this process alive.
     const timer = setTimeout(() => {
       child.kill();
+      child.stdout?.destroy();
+      child.unref();
       done(undefined);
     }, timeoutMs);
     timer.unref();
