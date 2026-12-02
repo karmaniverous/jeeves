@@ -39,6 +39,67 @@ const KEYWORD_TYPES: Readonly<Record<string, readonly string[]>> = {
   additionalProperties: ['object'],
 };
 
+/** Whether a JSON value is of a JSON Schema `type`. */
+const TYPE_CHECKS: Readonly<Record<string, (value: unknown) => boolean>> = {
+  string: (v) => typeof v === 'string',
+  number: (v) => typeof v === 'number',
+  integer: (v) => Number.isInteger(v),
+  boolean: (v) => typeof v === 'boolean',
+  array: (v) => Array.isArray(v),
+  object: (v) => typeof v === 'object' && v !== null && !Array.isArray(v),
+};
+
+/** Values Zod's `enum`/`const` compare correctly (by identity). */
+const isPrimitive = (v: unknown): boolean =>
+  v === null || ['string', 'number', 'boolean'].includes(typeof v);
+
+/** The keyword fields of a schema that `checkValues` reads. */
+interface ValueKeywords {
+  type?: string;
+  enum?: unknown[];
+  const?: unknown;
+}
+
+/**
+ * Refuse what Zod 4.6.7 drops beside `enum`/`const`: other constraints,
+ * values of another `type` (Zod ignores `type` there) and non-primitive
+ * values (never equal under Zod's comparison).
+ */
+function checkValues(
+  schema: ValueKeywords & Record<string, unknown>,
+  ctx: z.core.$RefinementCtx,
+): void {
+  const keyword =
+    'enum' in schema ? 'enum' : 'const' in schema ? 'const' : undefined;
+  if (keyword === undefined) return;
+  for (const other of Object.keys(KEYWORD_TYPES)) {
+    if (other in schema) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [other],
+        message: `${other} can't be combined with enum or const`,
+      });
+    }
+  }
+  const values = schema.enum ?? [schema.const];
+  const typeCheck =
+    schema.type === undefined ? undefined : TYPE_CHECKS[schema.type];
+  values.forEach((value, index) => {
+    const problem = !isPrimitive(value)
+      ? 'must be a string, number, boolean or null'
+      : typeCheck && !typeCheck(value)
+        ? `is not of type "${String(schema.type)}"`
+        : undefined;
+    if (problem) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [keyword],
+        message: `${keyword} value ${String(index)} ${problem}`,
+      });
+    }
+  });
+}
+
 /**
  * Strict schema of the supported subset (recursive through `properties` and
  * `items`): any other keyword is an error.
@@ -92,6 +153,16 @@ export const sliceJsonSchemaSchema = z
           code: 'custom',
           path: [keyword],
           message: `${keyword} needs type ${types.map((t) => `"${t}"`).join(' or ')} beside it`,
+        });
+      }
+    }
+    checkValues(schema, ctx);
+    for (const field of schema.required ?? []) {
+      if (!(field in (schema.properties ?? {}))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['required'],
+          message: `required field "${field}" is not in properties`,
         });
       }
     }

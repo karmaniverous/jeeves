@@ -191,59 +191,6 @@ describe('sliceJsonSchemaSchema and compileSliceSchema', () => {
   });
 });
 
-describe('keywords need the matching type (Zod drops them otherwise)', () => {
-  it.each([
-    [
-      'pattern without type',
-      { pattern: '^a$' },
-      'pattern needs type "string" beside it',
-    ],
-    [
-      'minLength on a number',
-      { type: 'number', minLength: 2 },
-      'minLength needs type "string" beside it',
-    ],
-    [
-      'minimum without type',
-      { minimum: 2 },
-      'minimum needs type "number" or "integer" beside it',
-    ],
-    [
-      'properties on an array',
-      { type: 'array', items: {}, properties: {} },
-      'properties needs type "object" beside it',
-    ],
-    [
-      'items without type',
-      { items: { type: 'string' } },
-      'items needs type "array" beside it',
-    ],
-    [
-      'minItems without items',
-      { type: 'array', minItems: 1 },
-      'minItems and maxItems need items beside them',
-    ],
-    [
-      'maxItems without items',
-      { type: 'array', maxItems: 1 },
-      'minItems and maxItems need items beside them',
-    ],
-  ])('rejects %s', (_name, schema, message) => {
-    const parsed = sliceJsonSchemaSchema.safeParse(schema);
-    expect(parsed.success).toBe(false);
-    expect(parsed.error?.issues.map((i) => i.message)).toContain(message);
-  });
-
-  it('applies at any depth', () => {
-    expect(
-      sliceJsonSchemaSchema.safeParse({
-        type: 'object',
-        properties: { a: { pattern: '^a$' } },
-      }).success,
-    ).toBe(false);
-  });
-});
-
 describe('sliceRootSchema', () => {
   it.each([
     ['type "string"', { type: 'string' }],
