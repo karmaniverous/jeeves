@@ -37,6 +37,29 @@ export interface McpEndpointSkill extends Omit<McpSkill, 'text'> {
 export interface McpTextLogger {
   /** Log an error with its context. */
   error: (context: { err: unknown }, message: string) => void;
+  /** Log a warning. */
+  warn: (message: string) => void;
+}
+
+/**
+ * The text resolved for this request, looked up by the web request the SDK
+ * hands back as `requestInfo`. A miss (an SDK that cloned the request) is
+ * warned about rather than silently serving without instructions or skill.
+ *
+ * @param served - Resolved text by web request.
+ * @param requestInfo - The SDK's `requestInfo`.
+ * @param log - Where a miss is warned about.
+ * @returns The text, or none.
+ */
+export function servedTextOf(
+  served: WeakMap<Request, ServedText>,
+  requestInfo: Request | undefined,
+  log: McpTextLogger,
+): ServedText {
+  const text = requestInfo && served.get(requestInfo);
+  if (text) return text;
+  log.warn('MCP request text not found; served without instructions or skill');
+  return {};
 }
 
 /** JSON-RPC methods whose result carries the server `instructions`. */

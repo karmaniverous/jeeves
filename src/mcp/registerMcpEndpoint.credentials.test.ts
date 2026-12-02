@@ -105,6 +105,22 @@ describe('registerMcpEndpoint credential headers', () => {
     expect(await forwarded()).toEqual([]);
   });
 
+  it('reports an unknown tool before a credentialHeaders mistake (review N3)', () => {
+    const target = Fastify({ logger: false });
+    expect(() => {
+      registerMcpEndpoint(target, {
+        name: 'acme',
+        version: '1.0.0',
+        catalog: CATALOG,
+        prefix: 'acme',
+        tools: { whoami: true, nope: true } as never,
+        authenticate: () => undefined,
+        credentialHeaders: ['x-api-key'],
+      });
+    }).toThrow(/unknown catalog entry "nope"/);
+    app = target;
+  });
+
   it.each([
     [['x-api-key'], /"x-api-key" is not a credential header/],
     [['cookie'], /a cookie is never forwarded/],

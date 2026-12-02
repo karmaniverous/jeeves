@@ -41,6 +41,7 @@ import {
   type McpEndpointSkill,
   type McpText,
   servedTextFor,
+  servedTextOf,
 } from './mcpText.js';
 
 /** Default path of the endpoint. */
@@ -197,15 +198,17 @@ export function registerMcpEndpoint<C extends Catalog>(
     ...content
   } = options;
   // Built and checked once: a configuration mistake throws here, at
-  // registration (spec 5.2, Decision 94).
+  // registration (spec 5.2, Decision 94). Tools first, so a wrong tool
+  // name is reported before a credentialHeaders mistake it causes.
+  const serverFor = prepareServerFactory(content);
   const credentials = endpointCredentialHeaders(
     content.catalog,
     content.tools,
     credentialHeaders,
   );
-  const serverFor = prepareServerFactory(content);
-  // This request's resolved text, keyed by the web request the handler
-  // passes back to the factory as `requestInfo`.
+  // This request's resolved text, keyed by the web request: SDK 2.4 hands
+  // the Request given to `fetch` back to the factory as `requestInfo`
+  // (both eras; it never clones it when `parsedBody` is passed).
   const served = new WeakMap<Request, ServedText>();
 
   const handler = createMcpHandler(
@@ -215,7 +218,7 @@ export function registerMcpEndpoint<C extends Catalog>(
           app,
           requestInfo ? pick(requestInfo.headers, credentials) : {},
         ),
-        (requestInfo && served.get(requestInfo)) ?? {},
+        servedTextOf(served, requestInfo, app.log),
       ),
     {
       onerror: (error) => {
