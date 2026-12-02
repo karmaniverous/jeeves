@@ -281,7 +281,7 @@ The keys jeeves-server accepts on share and browse URLs, so other components (je
 
 ## Prerequisites
 
-- **Node.js >= 22.13** (`engines`; `cross-spawn` 8 needs it). The CLI refuses to start below Node 22.
+- **Node.js >= 22** — the CLI enforces this at startup.
 
 ## CLI
 

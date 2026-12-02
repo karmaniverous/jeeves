@@ -21,7 +21,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type { Command } from '@commander-js/extra-typings';
-import { spawnSync } from 'cross-spawn';
+import spawn from 'cross-spawn';
 
 /** Component names a candidate may have. */
 export const COMPONENT_NAME = /^[a-z][a-z0-9-]*$/;
@@ -146,7 +146,7 @@ export type BinRunner = (bin: string, args: string[]) => number | null;
 
 /** Run a bin script with this Node, `shell: false`, stdio inherited. */
 export const runBin: BinRunner = (bin, args) =>
-  spawnSync(process.execPath, [bin, ...args], {
+  spawn.sync(process.execPath, [bin, ...args], {
     stdio: 'inherit',
     shell: false,
   }).status;

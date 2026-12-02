@@ -8,7 +8,7 @@
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 
-import type { spawn } from 'cross-spawn';
+import type spawn from 'cross-spawn';
 import { describe, expect, it, vi } from 'vitest';
 
 import { runNpmRootGlobal } from './globalRoots.js';
@@ -47,13 +47,6 @@ describe('runNpmRootGlobal', () => {
     child.emit('error', new Error('ENOENT'));
     child.emit('close', -4058);
     expect(await answer).toBeUndefined();
-  });
-
-  it('answers undefined when the launcher throws synchronously (cross-spawn 8 on Windows)', async () => {
-    const launch = vi.fn(() => {
-      throw new TypeError('ERR_INVALID_ARG_VALUE');
-    }) as unknown as typeof spawn;
-    await expect(runNpmRootGlobal(launch, 1_000)).resolves.toBeUndefined();
   });
 
   it('gives up on a hung npm after the timeout, kills it and lets go of it', async () => {
