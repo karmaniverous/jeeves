@@ -61,7 +61,7 @@ I coordinate four service components. Each has its own repo, service, and OpenCl
 This package (`@karmaniverous/jeeves`) is two things:
 
 - **The `jeeves` CLI**, the local control surface for the open-source stack. `jeeves install` renders the static platform content and installs the component plugins; `jeeves update` updates them. See [CLI](#cli).
-- **A library** the components share: service discovery, config resolution, managed-block primitives, and a Plugin SDK for building component plugins. No daemon, no port, no timers, no process signal handlers, no tools registered with the gateway.
+- **A library** the components share: service discovery, config resolution and redaction, consumer config, managed-block primitives, the endpoint catalog and its surfaces (routes, client, OpenAPI, plugin tools, MCP), content tools for `.md` parts, and a Plugin SDK for building component plugins. No daemon, no port, no timers, no process signal handlers, no tools registered with the gateway.
 
 Component plugins are standard OpenClaw plugins. The CLI installs each one with
 
@@ -71,13 +71,13 @@ openclaw plugins install npm:@karmaniverous/jeeves-{component}-openclaw@<version
 
 so you never need a plugin-specific installer.
 
-Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md). Upgrading to 0.7.0? See [Migrating to 0.7](guides/migrating-to-0.7.md).
+Upgrading to 0.13.0? See [Migrating to 0.13](guides/migrating-to-0.13.md). Building a component? [Building a Component Plugin](guides/building-a-component-plugin.md) describes the whole component pattern. Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md).
 
 ## Entry Points
 
 | Import | What it gives you | Needs (optional peer) |
 | --- | --- | --- |
-| `@karmaniverous/jeeves` | Plugin SDK, CLI support, managed content, service helpers, script helpers | - |
+| `@karmaniverous/jeeves` | Plugin SDK, CLI support, managed content, service helpers (`createServiceCli`, config handlers, `redactConfig`), consumer config (`consumersSchema`), `composeContent`, script helpers; re-exports `/content` | - |
 | `@karmaniverous/jeeves/catalog` | Endpoint catalog: `defineCatalog`, `standardEntries`, `queryArray`, `createCatalogClient`, request building, tool definitions | - |
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
@@ -101,7 +101,7 @@ A component can describe its HTTP API once, as a catalog of entries (method, pat
 - `createCatalogClient` gives a typed client with one method per entry;
 - `createPluginToolset` builds plugin tools for the entries you select.
 
-`standardEntries(name, { auth })` describes the `/status`, `/config` and `/config/apply` routes every component has. An entry's `auth` describes the credentials a route accepts; the component's own auth hook still enforces them. Adoption is optional: see [Adopting the Endpoint Catalog](guides/endpoint-catalog.md).
+`standardEntries(name, { auth, healthSchema? })` describes the `/status`, `/config` and `/config/apply` routes every component has. An entry's `auth` describes the credentials a route accepts; the component's own auth hook still enforces them. Adoption is optional: see [Adopting the Endpoint Catalog](guides/endpoint-catalog.md).
 
 ## Plugin SDK
 
@@ -542,6 +542,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 
 - [Platform Overview](https://docs.karmanivero.us/jeeves/documents/Platform_Overview.html) — architecture, components, design philosophy
 - [Managed Content System](https://docs.karmanivero.us/jeeves/documents/Managed_Content_System.html) — static content, markers, budgets, `jeeves install`
+- [Migrating to 0.13](guides/migrating-to-0.13.md) — for jeeves-server, the narrowed `/mcp` credential headers and consumer config in place of `--server-plugin-key`; for every component, the `^0.13.0` range and what to adopt (`redactConfig`, the service CLI's `catalog` option, `/content`)
 - [Migrating to 0.10](guides/migrating-to-0.10.md) — Fastify's standard error body for every catalog error: 400, 500 and config handler bodies, the client's `code` and `message`, and (since the #167 change) errors trusted by definition (`defineError`), plugin errors to map, and the hook-failure fallback
 - [Migrating to v1](guides/migrating-to-v1.md) — what was removed and what replaces it
 - [Migrating to 0.8](guides/migrating-to-0.8.md) — the endpoint catalog, new plugin options, behaviour corrections and deprecations
@@ -549,7 +550,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 - [Markdown Content](guides/content.md) — content in `.md` files, its layers, `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`
 - [Consumer Config](guides/consumer-config.md) — a plugin's slice of its parent's config: the declaration, supported schema keywords, secrets, `--plugin-config`, and `consumersSchema` for parents
 - [Migrating to 0.7](guides/migrating-to-0.7.md) — `patch-openclaw`, `jeeves skills`, the bootstrap size report, hoisted script helpers and the fetch timeout
-- [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) — step-by-step integration
+- [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) — the component pattern (packages, catalog, errors, config and redaction, auth, content, plugin, service CLI, MCP, gates), then the OpenClaw plugin step by step
 - [API Reference](https://docs.karmanivero.us/jeeves) — types, functions, constants
 
 <!-- /TYPEDOC_EXCLUDE -->
