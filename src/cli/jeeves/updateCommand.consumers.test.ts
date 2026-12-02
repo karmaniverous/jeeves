@@ -79,7 +79,7 @@ describe('jeeves update (consumer config)', () => {
     const error: unknown = await run().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConsumerConfigError);
     expect(String(error)).toContain(`consumers.${S} in ${file()}`);
-    expect(String(error)).toContain('  - scope: ');
+    expect(String(error)).toContain(`  - consumers.${S}.scope: `);
     expect(String(error)).not.toContain('pk-1');
     expect(readFileSync(file(), 'utf-8')).toBe(before);
     expect(backups()).toEqual([]);

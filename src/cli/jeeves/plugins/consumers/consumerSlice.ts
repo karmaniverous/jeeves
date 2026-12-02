@@ -27,6 +27,7 @@ import {
 import { ConsumerConfigError } from './consumerError.js';
 import { decideConsumerSecret } from './consumerSecrets.js';
 import { parentConfigPath, type ParentSlice } from './parentConfig.js';
+import { listedProperties } from './sliceSchema.js';
 import type { SliceChange } from './sliceWrite.js';
 
 /** One consumer being installed, with what its plan needs. */
@@ -193,12 +194,12 @@ export function planConsumer(
   }
   const secrets = secretsList(existing, Object.keys(declaration.secrets ?? {}));
   if (secrets.length > 0) next[SECRETS_KEY] = secrets;
-  const dropped = droppedFields(existing, declaration.schema.properties);
+  const dropped = droppedFields(existing, listedProperties(declaration.schema));
   const result = compiled.sliceSchema.safeParse(validated(next, dropped));
   if (!result.success) {
     const issues = result.error.issues.map(
       (i) =>
-        `  - ${i.path.length > 0 ? i.path.join('.') : '(slice)'}: ${i.message}`,
+        `  - ${['consumers', pluginId, ...i.path].join('.')}: ${i.message}`,
     );
     throw new ConsumerConfigError(
       [

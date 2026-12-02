@@ -197,6 +197,18 @@ export const sliceRootSchema = sliceJsonSchemaSchema.refine(
   { error: 'The slice schema must have type "object"', path: ['type'] },
 );
 
+/**
+ * The properties a schema lists: its `properties`; `{}` for a closed schema
+ * (`additionalProperties: false`) without them; undefined for an open one.
+ *
+ * @param schema - Slice schema.
+ * @returns The listed properties, or undefined when any field is allowed.
+ */
+export const listedProperties = (
+  schema: SliceJsonSchema,
+): Record<string, SliceJsonSchema> | undefined =>
+  schema.properties ?? (schema.additionalProperties === false ? {} : undefined);
+
 /** A copy of a schema without its `default` keywords (at any depth). */
 function withoutDefaults(schema: SliceJsonSchema): SliceJsonSchema {
   const copy: SliceJsonSchema = { ...schema };

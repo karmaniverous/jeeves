@@ -55,6 +55,32 @@ describe('planConsumer (update, dropped fields)', () => {
     });
   });
 
+  it('treats a closed schema without properties as listing none (review 4)', () => {
+    const closed = compileDeclaration(
+      {
+        parent: 'server',
+        schema: { type: 'object', additionalProperties: false },
+      },
+      LABEL,
+    );
+    const result = planConsumer(
+      {
+        pluginId: ID,
+        label: LABEL,
+        compiled: closed,
+        configRoot: '/cfg',
+        pluginConfig: {},
+        explicit: {},
+      },
+      { kind: 'ok', slice: { legacy: 1 } },
+      () => 'generated',
+    );
+    expect(result.notices).toEqual([
+      expect.stringContaining(`consumers.${ID}.legacy in `),
+    ]);
+    expect(result.change).toBeUndefined();
+  });
+
   it('still validates the declared fields', () => {
     expect(() => plan({ key: 1, legacy: 1 })).toThrow(ConsumerConfigError);
   });

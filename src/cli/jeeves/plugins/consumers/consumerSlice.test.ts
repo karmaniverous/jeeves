@@ -137,19 +137,9 @@ describe('planConsumer (slice)', () => {
       `ConsumerConfigError: consumers.${ID} in ${PATH} does not match the schema ${LABEL} declares; nothing was written:`,
     );
     expect(lines.slice(1).map((l) => l.split(': ')[0])).toEqual([
-      '  - port',
-      '  - opts.name',
+      `  - consumers.${ID}.port`,
+      `  - consumers.${ID}.opts.name`,
     ]);
-  });
-
-  it('labels a slice-level issue (slice)', () => {
-    expect(() =>
-      planConsumer(
-        target({ schema: { type: 'object', additionalProperties: false } }),
-        ok({ extra: 1 }),
-        generate,
-      ),
-    ).toThrow(/\n {2}- \(slice\): /);
   });
 
   it('leaves undeclared fields in place with a notice', () => {

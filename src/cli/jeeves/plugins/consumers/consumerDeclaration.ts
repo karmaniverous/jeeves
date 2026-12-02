@@ -31,7 +31,11 @@ import { getErrorMessage, parseJson } from '../../../../utils.js';
 import { type CommandRunner, runChecked } from '../commandRunner.js';
 import { NPM_BIN, npmViewFieldArgs } from '../openclawCommands.js';
 import { ConsumerConfigError } from './consumerError.js';
-import { compileSliceSchema, sliceRootSchema } from './sliceSchema.js';
+import {
+  compileSliceSchema,
+  listedProperties,
+  sliceRootSchema,
+} from './sliceSchema.js';
 
 /** package.json field in which a consumer declares its slice. */
 export const CONSUMER_CONFIG_FIELD = 'jeeves.consumerConfig';
@@ -70,10 +74,7 @@ export const consumerDeclarationSchema = z
   .superRefine((d, ctx) => {
     // Fields the installer writes must be ones the schema lists, so they are
     // validated and never reported as dropped.
-    // A closed schema without `properties` lists none.
-    const properties =
-      d.schema.properties ??
-      (d.schema.additionalProperties === false ? {} : undefined);
+    const properties = listedProperties(d.schema);
     if (properties === undefined) return;
     for (const key of ['defaults', 'secrets'] as const) {
       for (const field of Object.keys(d[key] ?? {})) {
