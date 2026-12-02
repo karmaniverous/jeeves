@@ -212,6 +212,13 @@ const failures: [
     "can't be read or set",
   ],
   [
+    'an unreadable parent file, an explicit value and a plugin value',
+    UNREADABLE,
+    EXPLICIT,
+    PLUGIN,
+    "can't be read or set",
+  ],
+  [
     'an unreadable parent file and nothing else',
     UNREADABLE,
     undefined,
