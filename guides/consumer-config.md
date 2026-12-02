@@ -57,7 +57,7 @@ The schema is compiled with Zod 4's `z.fromJSONSchema`, which Zod marks semi-exp
 | `minItems`, `maxItems` | arrays |
 | `default`, `description` | documentation; the declaration's `defaults` are what gets written |
 
-Any other keyword (`format`, `$ref`, `oneOf`, …) fails the command. A type-specific keyword needs the matching `type` beside it (`minLength`, `maxLength` and `pattern` need `string`; `minimum` and `maximum` need `number` or `integer`; `items`, `minItems` and `maxItems` need `array`; `properties`, `required` and `additionalProperties` need `object`), and `minItems`/`maxItems` need `items`: Zod would otherwise drop the constraint silently, so the declaration is refused instead. Each keyword has a test in jeeves, so a Zod change fails jeeves' CI rather than your install.
+Any other keyword (`format`, `$ref`, `oneOf`, …) fails the command. A type-specific keyword needs the matching `type` beside it (`minLength`, `maxLength` and `pattern` need `string`; `minimum` and `maximum` need `number` or `integer`; `items`, `minItems` and `maxItems` need `array`; `properties`, `required` and `additionalProperties` need `object`), and `minItems`/`maxItems` need `items`. `enum` and `const` stand alone: no other constraint beside them, values that are strings, numbers, booleans or `null`, and of the `type` when one is given. Each `required` field must be in `properties`. Zod would otherwise drop these constraints silently, so the declaration is refused instead. Each keyword has a test in jeeves, so a Zod change fails jeeves' CI rather than your install.
 
 ### Secrets
 
@@ -73,7 +73,7 @@ Each secret is kept equal on both ends, the slice field and the plugin field:
 | a `${VAR}` reference (or not a string) | set, or passed | the plugin side is written (or kept) with a warning; the slice field is never overwritten |
 | parent config missing, or a `${VAR}` reference | not set | fails before any change (a generated value could not be synced) |
 
-A missing parent config is never created: the plugin side is written with a warning. A parent config that isn't a JSON object fails the command, unless the plugin already has its values and none is passed (then nothing changes, with a warning).
+A missing parent config is never created: the plugin side is written with a warning. A parent config that isn't a JSON object fails the command when a secret would have to be read or written there, unless the plugin already has its values and none is passed (then nothing changes, with a warning); a declaration without secrets only gets the warning, and nothing is written.
 
 The installer records the secret fields in the slice's reserved `$secrets` list. A field it lists once stays listed, so it keeps being redacted. Secret values never appear in any output: the dry run, logs and errors show `<redacted>`, and they reach OpenClaw only in an owner-only batch file.
 
@@ -91,14 +91,14 @@ Keying by consumer keeps two consumers of one parent that declare the same field
 
 1. The declaration is read and compiled; the parent config is read (read-only).
 2. Defaults are filled, each secret decided, `$secrets` recorded, and the slice without `$secrets` validated against your schema. An invalid slice fails the command, naming each field, and nothing is written.
-3. The slice is written first, before any `openclaw` command: under the parent file's `config.json.lock`, the CLI re-reads the file and writes nothing if your slice changed since step 2; it backs the file up to `config.json.bak-<UTC timestamp>` and replaces it atomically, keeping key order, indentation, line endings and the final newline. Only `consumers.<id>` changes. A slice already in step is not written, so a re-run writes nothing.
+3. The slice is written first, before any `openclaw` command: under the parent file's `config.json.lock` (which serializes `jeeves` runs; a service's own config apply doesn't take it), the CLI re-reads the file and writes nothing if your slice changed since step 2; it backs the file up to `config.json.bak-<UTC timestamp>` and replaces it atomically, keeping key order, indentation, line endings and the final newline. Only `consumers.<id>` changes. A slice already in step is not written, so a re-run writes nothing.
 4. The plugin is installed.
 5. The installed manifest is checked: each secret's plugin field must be in `openclaw.plugin.json` `configSchema.properties`. Under `--dry-run` this is skipped, and the dry run says so.
 6. The secrets are written to the plugin config.
 
 If the install or the manifest check fails, the command fails and the slice stays; re-running is idempotent, so recovery is a re-run.
 
-On `jeeves update`, the existing slice is validated against the **new** version's schema. If it fails, nothing is written and the command fails naming the field. Fields the new declaration no longer has are left in place with a notice, and new defaults are filled.
+On `jeeves update`, the existing slice is validated against the **new** version's schema. If it fails, nothing is written and the command fails naming the field. Fields the new schema's `properties` no longer list are left in place with a notice and are not validated (so `additionalProperties: false` doesn't fail the update over them), and new defaults are filled.
 
 `jeeves uninstall` leaves the slice and prints a notice naming the file and `consumers.<id>`.
 
