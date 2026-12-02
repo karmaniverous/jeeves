@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { generatePluginKey, REDACTED, redactSecrets } from './secrets.js';
+import {
+  generatePluginKey,
+  redactSecrets,
+  SECRET_PLACEHOLDER,
+} from './secrets.js';
 
 describe('generatePluginKey', () => {
   it('returns 64 random hex characters', () => {
@@ -14,7 +18,7 @@ describe('generatePluginKey', () => {
 describe('redactSecrets', () => {
   it('replaces every occurrence of every secret', () => {
     expect(redactSecrets('k=abc; again abc; x=def', ['abc', 'def'])).toBe(
-      `k=${REDACTED}; again ${REDACTED}; x=${REDACTED}`,
+      `k=${SECRET_PLACEHOLDER}; again ${SECRET_PLACEHOLDER}; x=${SECRET_PLACEHOLDER}`,
     );
   });
 
@@ -22,7 +26,7 @@ describe('redactSecrets', () => {
     const secret = 'a"b\\c\n';
     const json = JSON.stringify({ key: secret, again: secret });
     expect(redactSecrets(`${json} raw=${secret}`, [secret])).toBe(
-      `{"key":"${REDACTED}","again":"${REDACTED}"} raw=${REDACTED}`,
+      `{"key":"${SECRET_PLACEHOLDER}","again":"${SECRET_PLACEHOLDER}"} raw=${SECRET_PLACEHOLDER}`,
     );
   });
 

@@ -4,4 +4,7 @@
  * @packageDocumentation
  */
 
-export { createServiceCli } from './createServiceCli.js';
+export {
+  createServiceCli,
+  type ServiceCliOptions,
+} from './createServiceCli.js';

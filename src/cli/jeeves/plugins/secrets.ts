@@ -15,7 +15,7 @@
 import { randomBytes } from 'node:crypto';
 
 /** Placeholder printed instead of a secret value. */
-export const REDACTED = '<redacted>';
+export const SECRET_PLACEHOLDER = '<redacted>';
 
 /**
  * Generate a new jeeves-server plugin key seed.
@@ -26,7 +26,7 @@ export const generatePluginKey = (): string => randomBytes(32).toString('hex');
 
 /**
  * Replace every occurrence of each secret, raw or JSON-escaped, with
- * {@link REDACTED}.
+ * {@link SECRET_PLACEHOLDER}.
  *
  * @remarks
  * The escaped form matters for secrets containing quotes, backslashes or
@@ -46,7 +46,7 @@ export function redactSecrets(
     if (!secret) continue;
     const escaped = JSON.stringify(secret).slice(1, -1);
     for (const form of new Set([secret, escaped])) {
-      out = out.split(form).join(REDACTED);
+      out = out.split(form).join(SECRET_PLACEHOLDER);
     }
   }
   return out;

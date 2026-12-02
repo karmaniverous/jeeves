@@ -44,15 +44,18 @@ const ADDED_IN_0100 = {
 } as const;
 
 /**
- * Runtime exports 0.13.0 adds (spec 5.13): the `/content` re-exports and
- * `composeContent`, name to kind.
+ * Runtime exports 0.13.0 adds (spec 5.13): the `/content` re-exports,
+ * `composeContent`, and config redaction (spec 5.9), name to kind.
  */
 const ADDED_IN_0130 = {
+  JEEVES_CONFIG_REDACTED_WRITE: 'string',
+  REDACTED: 'string',
   composeContent: 'function',
   composeMarkdown: 'function',
   fileSource: 'function',
   packageSource: 'function',
   platformContent: 'object',
+  redactConfig: 'function',
   renderSkill: 'function',
 } as const;
 
@@ -81,7 +84,7 @@ describe('0.7.0 baseline: root export surface', () => {
       expect(typeof (root as Record<string, unknown>)[name]).toBe(kind);
   });
 
-  it('adds the 0.13.0 /content re-exports and composeContent', () => {
+  it('adds the 0.13.0 /content re-exports, composeContent and redaction', () => {
     for (const [name, kind] of Object.entries(ADDED_IN_0130))
       expect(typeof (root as Record<string, unknown>)[name]).toBe(kind);
   });

@@ -19,7 +19,7 @@ import {
   pluginInstallArgs,
 } from './openclawCommands.js';
 import type { PlanStep } from './plan.js';
-import { REDACTED, redactSecrets } from './secrets.js';
+import { redactSecrets, SECRET_PLACEHOLDER } from './secrets.js';
 
 /**
  * Display form of a batch write: the command line (temp file placeholder)
@@ -79,7 +79,7 @@ export function describeStep(step: PlanStep): string[] {
       return [`remove legacy plugin copy: ${step.path}`];
     case 'serverKeyWrite':
       return [
-        `set keys._plugin = ${REDACTED} in ${step.write.path} (${step.write.expect.kind === 'absent' ? 'currently unset' : 'replacing the current seed'}; backup ${step.write.path}.bak-<timestamp> first, then atomic write; restart jeeves-server afterwards)`,
+        `set keys._plugin = ${SECRET_PLACEHOLDER} in ${step.write.path} (${step.write.expect.kind === 'absent' ? 'currently unset' : 'replacing the current seed'}; backup ${step.write.path}.bak-<timestamp> first, then atomic write; restart jeeves-server afterwards)`,
       ];
     case 'repairAfterUninstall': {
       const lines = step.pluginIds.map(

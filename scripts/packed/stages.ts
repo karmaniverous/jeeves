@@ -44,10 +44,19 @@ const rootAndCatalog: Stage = {
     `const fetch = (u) => { url = String(u); return Promise.resolve(new Response(JSON.stringify({ ok: true, extra: 1 }), { status: 200, headers: { 'content-type': 'application/json' } })); };`,
     `const res = await createCatalogClient(catalog, { baseUrl: 'http://svc', fetch }).ping({ id: 'x' });`,
     `if (url !== 'http://svc/ping/x' || JSON.stringify(res) !== '{"ok":true}') throw new Error('client failed: ' + url + ' ' + JSON.stringify(res));`,
+    // Config redaction (spec 5.9), applied before the JSONPath.
+    `const { createConfigQueryHandler, redactConfig, REDACTED } = await import('${pkg.name}');`,
+    `const secret = { keys: { a: { key: 'k' } }, consumers: { c: { $secrets: ['s'], s: 'v' } } };`,
+    `if (JSON.stringify(redactConfig(secret, { paths: ['keys.*.key'] })) !== JSON.stringify({ keys: { a: { key: REDACTED } }, consumers: { c: { $secrets: ['s'], s: REDACTED } } })) throw new Error('redactConfig failed');`,
+    `const queried = await createConfigQueryHandler(() => secret, { redact: { paths: ['keys.*.key'] } })({ path: '$..key' });`,
+    `if (JSON.stringify(queried.body) !== JSON.stringify({ result: [REDACTED], count: 1 })) throw new Error('config query redaction failed: ' + JSON.stringify(queried.body));`,
   ].join('\n'),
   typeProbe: [
-    `import { createPluginToolset } from '${pkg.name}';`,
+    `import { createPluginToolset, createServiceCli, type RedactConfigOptions, type ServiceCliOptions } from '${pkg.name}';`,
     `export const probeTools = (descriptor: Parameters<typeof createPluginToolset>[0]) => createPluginToolset(descriptor, { apiUrl: 'http://127.0.0.1:1', catalog: probeCatalog, tools: { ping: true } });`,
+    `const probeCliOptions: ServiceCliOptions = { catalog: probeCatalog };`,
+    `export const probeCli = (descriptor: Parameters<typeof createServiceCli>[0]) => createServiceCli(descriptor, probeCliOptions);`,
+    `export const probeRedact: RedactConfigOptions = { paths: ['keys.*.key'], marker: '***' };`,
   ].join('\n'),
 };
 
@@ -151,8 +160,9 @@ const mcp: Stage = {
   entries: ['/mcp'],
   peers: ['@modelcontextprotocol/server'],
   typeProbe: [
-    `import { registerMcpEndpoint } from '${pkg.name}/mcp';`,
-    `export const probeMcp = (app: FastifyInstance) => registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog: probeCatalog, prefix: 'probe', tools: { ping: true }, authenticate: () => undefined });`,
+    `import { type McpText, registerMcpEndpoint } from '${pkg.name}/mcp';`,
+    `const probeText: McpText = () => Promise.resolve('Rules.');`,
+    `export const probeMcp = (app: FastifyInstance) => registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog: probeCatalog, prefix: 'probe', tools: { ping: true }, authenticate: () => undefined, credentialHeaders: [], instructions: probeText, skill: { uri: 'skill://probe/SKILL.md', name: 'probe', text: () => '# Probe' } });`,
   ].join('\n'),
   probe: [
     `const { default: Fastify } = await import('fastify');`,
@@ -163,10 +173,17 @@ const mcp: Stage = {
     `const catalog = defineCatalog([{ name: 'ping', method: 'GET', path: '/ping', description: 'Ping.', response: z.object({ ok: z.boolean() }), auth: 'none', kind: 'read' }, { name: 'image', method: 'GET', path: '/image', description: 'Image.', contentType: 'image/*', response: z.instanceof(Uint8Array), auth: 'none', kind: 'read' }, { name: 'upload', method: 'PUT', path: '/upload', description: 'Upload.', requestContentType: 'application/octet-stream', bodyLimit: 64, response: z.object({ size: z.number() }), auth: 'none', kind: 'write' }]);`,
     `const app = Fastify();`,
     `await registerCatalogRoutes(app, catalog, { ping: () => Promise.resolve({ status: 200, body: { ok: true } }), image: () => Promise.resolve({ status: 200, body: new Uint8Array([137, 80, 78, 71]), headers: { 'content-type': 'image/png' } }), upload: ({ body }) => Promise.resolve({ status: 200, body: { size: body.length } }) });`,
-    `registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog, prefix: 'probe', tools: { ping: true, image: true }, authenticate: () => undefined });`,
-    `const call = (name) => app.inject({ method: 'POST', url: '/mcp', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } } });`,
+    `let rules = 'Rules one.';`,
+    `registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog, prefix: 'probe', tools: { ping: true, image: true }, authenticate: () => undefined, instructions: () => rules });`,
+    `const rpc = (method, params) => app.inject({ method: 'POST', url: '/mcp', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method, params } });`,
+    `const call = (name) => rpc('tools/call', { name, arguments: {} });`,
     `const resultOf = (res) => { const data = res.statusCode === 200 ? /^data: (.*)$/m.exec(res.body) : null; if (!data) throw new Error('mcp call failed: ' + res.statusCode + ' ' + res.body); return JSON.parse(data[1]).result; };`,
     `if (JSON.parse(resultOf(await call('probe_ping')).content[0].text).ok !== true) throw new Error('mcp ping failed');`,
+    // Function-valued instructions, resolved per initialize (spec 5.5).
+    `const init = () => rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'probe', version: '0' } });`,
+    `if (resultOf(await init()).instructions !== 'Rules one.') throw new Error('mcp instructions failed');`,
+    `rules = 'Rules two.';`,
+    `if (resultOf(await init()).instructions !== 'Rules two.') throw new Error('mcp dynamic instructions failed');`,
     `const img = resultOf(await call('probe_image')).content[0];`,
     `if (img.type !== 'image' || img.mimeType !== 'image/png' || img.data !== 'iVBORw==') throw new Error('mcp image failed: ' + JSON.stringify(img));`,
     `const up = await app.inject({ method: 'PUT', url: '/upload', headers: { 'content-type': 'application/octet-stream' }, payload: Buffer.from([1, 2, 3]) });`,

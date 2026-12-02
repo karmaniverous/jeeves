@@ -15,9 +15,11 @@
 
 export {
   type ConfigApplyHandler,
+  type ConfigApplyHandlerOptions,
   type ConfigApplyRequest,
   type ConfigApplyResult,
   type ConfigQueryHandler,
+  type ConfigQueryHandlerOptions,
   type ConfigQueryResponse,
   createConfigApplyHandler,
   createConfigQueryHandler,
@@ -28,8 +30,12 @@ export {
   JEEVES_CONFIG_INVALID,
   JEEVES_CONFIG_QUERY_INVALID,
   JEEVES_CONFIG_READ_FAILED,
+  JEEVES_CONFIG_REDACTED_WRITE,
   JEEVES_CONFIG_WRITE_FAILED,
   JEEVES_RESPONSE_VALIDATION,
+  redactConfig,
+  type RedactConfigOptions,
+  REDACTED,
   SERVER_ERROR_MESSAGE,
   type StatusHandler,
   type StatusHandlerResult,
@@ -41,7 +47,10 @@ export {
   type WorkspaceOptions,
 } from './cli/jeeves/cliDefaults.js';
 export { buildEffectiveConfig } from './cli/jeeves/configCommand.js';
-export { createServiceCli } from './cli/service/index.js';
+export {
+  createServiceCli,
+  type ServiceCliOptions,
+} from './cli/service/index.js';
 export {
   getEffectiveServiceName,
   type JeevesComponentDescriptor,

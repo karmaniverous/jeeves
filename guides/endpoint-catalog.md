@@ -148,8 +148,8 @@ await registerCatalogRoutes(app, catalog, {
   // log their errors (default: the request's Fastify logger).
   ...standardHandlers({
     status: createStatusHandler({/* ... */}),
-    config: createConfigQueryHandler(() => getConfig()),
-    configApply: createConfigApplyHandler(descriptor),
+    config: createConfigQueryHandler(() => getConfig(), { redact }),
+    configApply: createConfigApplyHandler(descriptor, undefined, { redact }),
   }),
   search: async ({ body }) => ({ status: 200, body: await search(body) }),
   listTags: async ({ query }) => ({
@@ -167,6 +167,7 @@ registerOpenApiRoute(app, openApiDocument);
 - **Invalid requests** get Fastify's own 400: `code: 'FST_ERR_VALIDATION'` and a `message` such as `body/name Too small: expected string to have >=1 characters`.
 - **Responses are checked** against the entry's `response` schema (and the error schema for 4xx/5xx). With `responseValidation: 'strict'`, the default, a mismatch is logged at `error` and replaced with a 500 whose `code` is `JEEVES_RESPONSE_VALIDATION`. Zod also drops object keys a schema doesn't name, so **name every field, or use `z.looseObject`**. Mismatches are logged through Fastify's logger; if your app runs Fastify with `logger: false` and logs elsewhere, pass `logger` (anything with pino-style `warn(details, message)` and `error(details, message)`). While migrating, pass `responseValidation: 'log'`: a mismatch is logged at `warn` and the handler's body is sent unchanged. Add a test that each serialised response equals the handler's body, then switch to `'strict'`.
 - **Registration errors** (for example a route your app already declared) reject the `registerCatalogRoutes` promise.
+- **Secrets in `/config`.** `redact` (from 0.13.0) is `{ paths, marker? }`, for example `{ paths: ['keys.*.key', 'api.apiKey'] }`: dot paths, `*` for one segment (object keys and array indices). `GET /config` redacts the whole config with `redactConfig` **before** applying `?path=`, so no JSONPath reaches a secret, and `config/apply` redacts the config it returns. The marker is `REDACTED` (`'[REDACTED]'`) unless you set one. With `redact`, an apply whose patch carries the marker at a redacted path (a GET, edit, `replace: true` round trip) is refused with `400` `JEEVES_CONFIG_REDACTED_WRITE`, naming each path; nothing is written. Fields a consumer slice lists in `consumers.<id>.$secrets` are always redacted, with or without the option (they also count as redacted paths for the refusal when it is set). Without the option and with no consumer secrets, both handlers answer exactly as before. An allow-list projection (as jeeves-watcher's) can stay: it is stricter than redaction.
 
 ### Errors
 
@@ -264,6 +265,14 @@ const { hits } = await client.search({ query: 'invoices', limit: 5 });
 
 One method per entry, taking the merged `params`/`query`/`body` input (optional when no field is required) and returning the parsed response. A `z.looseObject` body also sends input fields no slot names; a `z.strictObject` body rejects them before sending. Credentials attach only to entries whose `auth` lists a scheme of the same kind; a lazy secret returning `undefined` attaches nothing. Failures throw `CatalogClientError`: `status` 0 with `issues` for invalid input, the HTTP status, parsed error `body` and its `code` for non-2xx (the error's `message` is the body's `message`, or its `error` when that is empty; a body that isn't Fastify's is kept as `message`), `status` 0 with `cause` for network errors, timeouts (including while the body is arriving), malformed JSON and a failing credential resolver. An error built from a response (non-2xx, or a 2xx body that fails its schema) also carries the response `headers` and `retryAfterMs`, parsed from `Retry-After` (seconds or an HTTP date; absent when missing or unparseable), so an SDK can back off on a 429 or 503. It isn't capped: cap it before passing it to `setTimeout`, which fires delays above about 24.8 days after 1 ms.
 
+### The service CLI
+
+```ts
+const program = createServiceCli(descriptor, { catalog });
+```
+
+From 0.13.0, with `catalog` the service CLI's `status`, `config` and `config apply` call the service through this client at `http://127.0.0.1:<port>`, using the standard entries (`status`, `config`, `configApply`; creation throws if one is missing). When one of those entries declares a `bearer`, `header` or `query` scheme, the three commands take `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (the component name upper-cased, other characters as `_`, e.g. `JEEVES_WATCHER_API_KEY`). The key goes where each entry declares it, none on an entry with `auth: 'none'`, never as a cookie. A refused call exits 1 with `HTTP <status> <code>: <message>`; no output contains the key. Output, `--file`/stdin and `--replace` are unchanged, and without `catalog` so are the requests. A component that replaced these commands to send a credential can drop its replacement.
+
 ## 7. Plugin tools in `openclaw`
 
 ```ts
@@ -320,12 +329,13 @@ registerMcpEndpoint(app, {
 - **Who does what.** jeeves supplies the mechanics: tool definitions, dispatch, the origin check, the call to your `authenticate`, credential forwarding and result mapping. Your component makes every security decision: who the caller is, what they may do where, which entries become tools, where `/mcp` is registered and which address the app listens on.
 - **Tools** come from the same shared tool definition as plugin tools, in catalog order: the entry's `description` (no override), the merged input schema and hints from `kind`. Per entry you can rename fields with `inputAliases`, fill omitted parameters with `defaults` (still in the schema, no longer required, overridable), pin parameters with `fixed` (removed from the schema and always sent, so a client can't see or override them) and set a `timeoutMs`. The content-level `timeoutMs` is the default (120 s). The definitions are built once, at registration: an unknown entry, a bad alias, a `fixed` key that names no parameter, a parameter in both `defaults` and `fixed`, or an entry with a binary request body throws from `registerMcpEndpoint`. `prepareCatalogMcpServer` does the same for a host that serves MCP another way.
 - **`authenticate` is required.** It runs on every `/mcp` request after the origin check; throw to refuse. The error goes to your app's error handler, so with `registerErrorHandlers` a `defineError` error keeps its status, code and message. If your access hook covers only the catalog scope and refuses routes without a catalog entry, register `/mcp` outside that scope.
-- **Each tool call** goes to the app's own route through `app.inject`, so auth, validation and error mapping are the HTTP API's, and the route checks the caller again. The call carries only the caller's `authorization` header and headers named by a `header` scheme; never a cookie (even if the catalog declares one) and never a query key.
+- **Each tool call** goes to the app's own route through `app.inject`, so auth, validation and error mapping are the HTTP API's, and the route checks the caller again. The call carries only the caller's credential headers that the **selected tools'** entries declare: `authorization` for a `bearer` scheme and the lower-cased name of a `header` scheme. A header declared only by entries that aren't tools (a key-exchange route's `X-API-Key`, say) is not forwarded. Never a cookie (even if the catalog declares one) and never a query key.
+- **`credentialHeaders`** (from 0.13.0) narrows that set: lower-case names, each one a selected tool declares, for example `credentialHeaders: ['authorization']`. `[]` forwards nothing. A name the selected tools don't declare, or `cookie`, throws at registration. `credentialHeaderNames(catalog)` lists a catalog's credential headers, as before; the endpoint applies it to the selected entries.
 - **Results.** JSON and text map as plugin tools map them. A 2xx PNG, JPEG, GIF or WebP becomes an MCP `image` result, up to `maxImageBytes` (default 5 MiB; larger is an error result, never truncated). SVG is returned as text. Declare `contentType: 'image/*'` for a route that picks the image type per response, and set the concrete type in the result's `headers['content-type']`: a 2xx reply without a concrete, matching one (a 204 included) is a logged 500. Plugin tools keep treating binary as an error.
 - **Body limit.** Tool arguments travel in the `/mcp` request body, limited by the endpoint's `bodyLimit` (default the app's). For tools with large inputs (base64 content), raise it and the target entry's own `bodyLimit`.
 - A request with a browser `Origin` that isn't allowed gets `403` (DNS rebinding); requests without `Origin` (CLI clients) pass. `allowedOrigins` takes hostnames and defaults to the localhost ones.
 - `/mcp` is as reachable as your other routes: it listens wherever the app listens.
-- `instructions` are sent on `initialize`; `skill` is served as a `text/markdown` resource.
+- `instructions` are sent with the response that carries them (`initialize`, and `server/discover` in the 2026-07-28 revision); `skill` is served as a `text/markdown` resource. From 0.13.0 either text can be a function, `() => string | Promise<string>`, typically `composeContent` of a recipe in the `runtime` context (see [the content guide](./content.md)). Instructions are resolved only for a request whose response carries them, so a tool call costs no package read; the skill text is resolved on each read of the resource. An updated part reaches the next session's instructions and the next read with no restart. A function that throws is logged at `error` and the request is served without it: no instructions, or a skill read answered "resource not found".
 
 Install `@modelcontextprotocol/server` in `service`. Importing `/mcp` with `await import()` keeps it out of the startup path of a service that leaves it optional.
 
@@ -354,6 +364,8 @@ Install `@modelcontextprotocol/server` in `service`. Importing `/mcp` with `awai
 
 ## 10. Confirmation for destructive entries
 
+This section is for the component author implementing the refusal. What the assistant should do when it meets one is the platform content part `platformContent.destructiveConfirmation` (see [Platform content parts](./content.md)): put that part in your MCP instructions and skill rather than restating it.
+
 A tool result is read as success whenever the status is 2xx, so a model can report "done" for a call that did nothing. A route that refuses until the user confirms must refuse with an **error**: for example `428` with a code like `ACME_CONFIRMATION_REQUIRED`, whose message says nothing was done, what would happen and the next step (ask the user, then call again with a confirmation flag such as `userConfirmed: true`). Offer a preview only when asked for (`dryRun: true`), as a 2xx clearly labelled as a preview. Never answer a refused call with a 2xx.
 
 ## Checklist
@@ -367,4 +379,7 @@ A tool result is read as success whenever the status is 2xx, so a model can repo
 - [ ] Plugin tools from the catalog; tool names and results checked against the previous release.
 - [ ] `/mcp` registered with an `authenticate` that admits only your callers; a tool call to a protected entry tested with and without the key; no cookie reaches a route.
 - [ ] Image routes declare their type (or `image/*` with a concrete reply type); large-input tools have `bodyLimit` raised on `/mcp` and the entry.
-- [ ] Destructive entries refuse unconfirmed calls with an error, never a 2xx.
+- [ ] Destructive entries refuse unconfirmed calls with an error, never a 2xx; the instructions include `platformContent.destructiveConfirmation`.
+- [ ] Config handlers get `redact` for every secret path; a test shows `?path=` can't reach one and a round trip of the marker is refused.
+- [ ] `/mcp` forwards only the headers your tools need (the derived default, or `credentialHeaders`).
+- [ ] The service CLI gets `createServiceCli(descriptor, { catalog })`, and any replacement `config` commands are dropped.

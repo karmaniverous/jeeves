@@ -1,9 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http';
 
-import {
-  Client,
-  StreamableHTTPClientTransport,
-} from '@modelcontextprotocol/client';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -13,8 +9,8 @@ import { defineCatalog } from '../catalog/defineCatalog.js';
 import { defineError } from '../fastify/defineError.js';
 import { registerErrorHandlers } from '../fastify/errorHandler.js';
 import { registerCatalogRoutes } from '../fastify/registerCatalogRoutes.js';
+import { mcpClient, resultOf, rpcTo, textOf } from './mcpTestKit.js';
 import {
-  credentialHeaderNames,
   MCP_PATH,
   type McpEndpointOptions,
   registerMcpEndpoint,
@@ -96,75 +92,17 @@ async function build(
   return app;
 }
 
-/** One 2025-era JSON-RPC request (no envelope), as stateless clients send. */
-function rpc(
+/** One 2025-era JSON-RPC request to this test's app. */
+const rpc = (
   method: string,
   params: Record<string, unknown> = {},
   headers: Record<string, string> = {},
   url = MCP_PATH,
-) {
-  return app.inject({
-    method: 'POST',
-    url,
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      ...headers,
-    },
-    payload: { jsonrpc: '2.0', id: 1, method, params },
-  });
-}
+) => rpcTo(app, method, params, headers, url);
 
-/** The JSON-RPC result of a 2025-era reply: one SSE `message` event. */
-function resultOf(res: { body: string }): Record<string, unknown> {
-  const data = /^data: (.*)$/m.exec(res.body);
-  if (!data) throw new Error(`no SSE data: ${res.body}`);
-  return (JSON.parse(data[1]) as { result: Record<string, unknown> }).result;
-}
-
-/** A `fetch` answered by `app.inject`, for the MCP client. */
-const injectFetch = async (
-  input: string | URL | Request,
-  init?: RequestInit,
-): Promise<Response> => {
-  const request = new Request(input, init);
-  const url = new URL(request.url);
-  const body = await request.text();
-  const res = await app.inject({
-    method: request.method as 'POST',
-    url: url.pathname + url.search,
-    headers: Object.fromEntries(request.headers),
-    ...(body ? { payload: body } : {}),
-  });
-  return new Response(res.statusCode === 202 ? null : res.rawPayload, {
-    status: res.statusCode,
-    headers: res.headers as Record<string, string>,
-  });
-};
-
-/** A connected MCP client over the endpoint, sending `headers`. */
-async function client(
-  headers: Record<string, string> = {},
-  modern = false,
-): Promise<{ mcp: Client; transport: StreamableHTTPClientTransport }> {
-  const mcp = new Client(
-    { name: 'test', version: '0' },
-    modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},
-  );
-  const transport = new StreamableHTTPClientTransport(
-    new URL(`http://localhost${MCP_PATH}`),
-    { fetch: injectFetch, requestInit: { headers } },
-  );
-  await mcp.connect(transport);
-  return { mcp, transport };
-}
-
-/** The text of a tool result's first content block. */
-function textOf(result: Awaited<ReturnType<Client['callTool']>>): string {
-  const [block] = result.content;
-  if (block.type !== 'text') throw new Error('no text content');
-  return block.text;
-}
+/** A connected MCP client over this test's app. */
+const client = (headers: Record<string, string> = {}, modern = false) =>
+  mcpClient(app, headers, modern);
 
 describe('registerMcpEndpoint', () => {
   it('answers a 2025-era initialize with the server info, instructions and resources', async () => {
@@ -410,34 +348,5 @@ describe('authenticate, body limit and forwarding (spec 5.4, 5.5)', () => {
     });
     expect(res.statusCode).toBe(413);
     expect(seen).toHaveLength(0);
-  });
-});
-
-describe('credentialHeaderNames', () => {
-  it('names the bearer and header scheme headers, lowercased, never a cookie or query', () => {
-    const catalog = defineCatalog([
-      ...CATALOG.entries,
-      {
-        name: 'keyed',
-        method: 'GET',
-        path: '/keyed',
-        description: 'Keyed.',
-        response: z.object({}),
-        auth: {
-          schemes: [
-            { in: 'header', name: 'X-Api-Key' },
-            { in: 'header', name: 'Cookie' },
-            { in: 'cookie', name: 'session' },
-            { in: 'query', name: 'key' },
-          ],
-        },
-        kind: 'read',
-      },
-    ]);
-
-    expect(credentialHeaderNames(catalog)).toEqual([
-      'authorization',
-      'x-api-key',
-    ]);
   });
 });

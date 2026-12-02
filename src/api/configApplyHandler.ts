@@ -14,20 +14,55 @@
  * A failure's response, or the warning when `onConfigApply` throws, carries
  * a caller-facing message (and code) only; the config file path and the
  * underlying error are logged (spec 5d.2).
+ *
+ * With a `redact` option the response's config is redacted, and a patch
+ * that writes the marker back at a redacted path is refused (400).
+ *
+ * @module
  */
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { formatIssues } from '../catalog/formatIssues.js';
 import type { JeevesComponentDescriptor } from '../component/descriptor.js';
 import { getComponentConfigDir, getComponentConfigPath } from '../init.js';
-import { atomicWrite } from '../managed/fileOps.js';
+import {
+  deepMerge,
+  type RawConfigFile,
+  readRawConfigFile,
+  writeRawConfigFile,
+} from './configFile.js';
 import { errorBody } from './errorBody.js';
 import { consoleHandlerLogger, type HandlerLogger } from './handlerLogger.js';
+import {
+  markerWriteBackPaths,
+  parseRedactOptions,
+  type RedactConfigOptions,
+  redactForResponse,
+} from './redactConfig.js';
 
 /** Code of the 400 sent when the merged config fails the schema. */
 export const JEEVES_CONFIG_INVALID = 'JEEVES_CONFIG_INVALID';
+
+/**
+ * Code of the 400 sent when, with a `redact` option, a patch carries the
+ * marker at a redacted path; nothing is written.
+ */
+export const JEEVES_CONFIG_REDACTED_WRITE = 'JEEVES_CONFIG_REDACTED_WRITE';
+
+/**
+ * Options of {@link createConfigApplyHandler}.
+ *
+ * @interface
+ */
+export interface ConfigApplyHandlerOptions {
+  /**
+   * Redact the response's config, and refuse a patch that writes the
+   * marker back at a redacted path. Consumer slices' `$secrets` fields are
+   * redacted in the response with or without it.
+   */
+  redact?: RedactConfigOptions;
+}
 
 /**
  * Code of the 500 sent when the existing config file can't be read (or isn't
@@ -82,93 +117,6 @@ export type ConfigApplyHandler = (
 ) => Promise<ConfigApplyResult>;
 
 /**
- * Deep-merge two plain objects. Arrays and non-objects are replaced.
- *
- * @param target - Base object.
- * @param source - Object to merge on top.
- * @returns A new merged object.
- */
-function deepMerge(
-  target: Record<string, unknown>,
-  source: Record<string, unknown>,
-): Record<string, unknown> {
-  const result: Record<string, unknown> = { ...target };
-
-  for (const key of Object.keys(source)) {
-    const tVal = target[key];
-    const sVal = source[key];
-
-    if (isPlainObject(tVal) && isPlainObject(sVal)) {
-      result[key] = deepMerge(tVal, sVal);
-    } else {
-      result[key] = sVal;
-    }
-  }
-
-  return result;
-}
-
-/**
- * Check if a value is a plain object (not null, not an array).
- *
- * @param val - Value to check.
- * @returns True if the value is a plain object.
- */
-function isPlainObject(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-}
-
-/** Mode for a config file core creates (it may hold secrets). */
-const NEW_CONFIG_MODE = 0o600;
-
-/** Raw config file contents plus the mode to write it back with. */
-interface RawConfigFile {
-  /** Parsed JSON object (empty when the file doesn't exist). */
-  config: Record<string, unknown>;
-  /** Permission bits to give the written file. */
-  mode: number;
-}
-
-/**
- * Read a JSON config file as a raw object, with its permission bits.
- *
- * @param filePath - Absolute path to the file.
- * @returns The raw object and mode; `{}` and 0600 when the file is missing.
- * @throws Error when the file exists but is not a JSON object, so an apply
- *   never overwrites a file it could not read.
- */
-function readRawConfigFile(filePath: string): RawConfigFile {
-  if (!existsSync(filePath)) return { config: {}, mode: NEW_CONFIG_MODE };
-  const mode = statSync(filePath).mode & 0o777;
-  const parsed: unknown = JSON.parse(readFileSync(filePath, 'utf-8'));
-  if (!isPlainObject(parsed)) {
-    throw new Error('config file does not contain a JSON object');
-  }
-  return { config: parsed, mode };
-}
-
-/**
- * Write the merged config, keeping the file's mode.
- *
- * @remarks
- * The mode is applied to the temp file before the rename, so a
- * secret-bearing file is never visible with wider permissions. On Windows
- * file modes are advisory, so none is applied there.
- *
- * @param filePath - Absolute path to the file.
- * @param config - Merged raw config object.
- * @param mode - Permission bits to keep.
- */
-function writeRawConfigFile(
-  filePath: string,
-  config: Record<string, unknown>,
-  mode: number,
-): void {
-  const json = JSON.stringify(config, null, 2) + '\n';
-  atomicWrite(filePath, json, process.platform === 'win32' ? {} : { mode });
-}
-
-/**
  * Create a framework-agnostic config apply handler.
  *
  * @remarks
@@ -195,15 +143,29 @@ function writeRawConfigFile(
  * nor the underlying error: those are logged to the handler's `logger`
  * (spec 5d.2).
  *
+ * The response's `config` is passed through {@link redactConfig}: with
+ * `options.redact`, its paths and marker; without it, only consumer slices'
+ * `$secrets` fields (so a config with no `consumers` key is sent as before).
+ * With `options.redact`, a patch carrying the marker at a redacted path
+ * (including a consumer slice's `$secrets` field) is refused before anything
+ * is validated or written: 400 with code {@link JEEVES_CONFIG_REDACTED_WRITE}
+ * naming each such path.
+ *
  * @param descriptor - The component descriptor.
  * @param configPath - Optional explicit config file path. When provided, takes
  *   precedence over registered and derived paths.
+ * @param options - `redact`; validated here (`TypeError` when invalid).
  * @returns An async handler returning `{ status, body }`.
  */
 export function createConfigApplyHandler(
   descriptor: JeevesComponentDescriptor,
   configPath?: string,
+  options: ConfigApplyHandlerOptions = {},
 ): ConfigApplyHandler {
+  const redact =
+    options.redact === undefined
+      ? undefined
+      : parseRedactOptions(options.redact);
   return async (
     request: ConfigApplyRequest,
     logger: HandlerLogger = consoleHandlerLogger,
@@ -234,6 +196,25 @@ export function createConfigApplyHandler(
     // Merge or replace
     const mergeFn = descriptor.customMerge ?? deepMerge;
     const merged = replace ? { ...patch } : mergeFn(existing.config, patch);
+
+    // Refuse the marker written back at a redacted path (nothing written)
+    if (redact) {
+      const written = markerWriteBackPaths(
+        patch,
+        [existing.config, merged],
+        redact,
+      );
+      if (written.length > 0) {
+        return {
+          status: 400,
+          body: errorBody(
+            400,
+            `The patch writes the redaction marker back at: ${written.join(', ')}`,
+            JEEVES_CONFIG_REDACTED_WRITE,
+          ),
+        };
+      }
+    }
 
     // Validate against schema
     const schema = descriptor.configSchema;
@@ -283,7 +264,7 @@ export function createConfigApplyHandler(
           body: {
             applied: true,
             warning: APPLY_FAILED_WARNING,
-            config: validatedConfig,
+            config: redactForResponse(validatedConfig, redact, [merged]),
           },
         };
       }
@@ -293,7 +274,7 @@ export function createConfigApplyHandler(
       status: 200,
       body: {
         applied: true,
-        config: validatedConfig,
+        config: redactForResponse(validatedConfig, redact, [merged]),
       },
     };
   };

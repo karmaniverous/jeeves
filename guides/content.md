@@ -159,7 +159,7 @@ Some parts come from outside the component's own bundle: another package (a cont
 
 | Delivery | When its text is produced | Context |
 | --- | --- | --- |
-| `/mcp` instructions | at each `initialize` (once per client session) | runtime |
+| `/mcp` instructions | at each `initialize` or `server/discover` (once per client session) | runtime |
 | `/mcp` skill resource | at each resource read | runtime |
 | A catalog route serving the same text (e.g. a `guide` route and its tool) | at each call | runtime |
 | OpenClaw prompt context (`registerPromptContext`) | at each turn | runtime |
@@ -275,7 +275,45 @@ A package not found under one is looked for under the next, then locally from `f
 
 #### When a client sees an update
 
-MCP sends `instructions` only in the `initialize` response, once per client session, and clients keep them for that session. So an updated part reaches **new sessions** (a new client, a reconnect, a restarted client) immediately, while a session already open keeps the instructions it started with. A skill resource or a route produces the current text on every **read or call**. None needs a release or restart of the delivering component. A plugin's files change only with a new plugin build.
+MCP sends `instructions` only in the response that opens a client session (`initialize`; `server/discover` in the 2026-07-28 revision), and clients keep them for that session. So an updated part reaches **new sessions** (a new client, a reconnect, a restarted client) immediately, while a session already open keeps the instructions it started with. A skill resource or a route produces the current text on every **read or call**. None needs a release or restart of the delivering component. A plugin's files change only with a new plugin build.
+
+#### Serving a recipe over `/mcp` and a route
+
+`registerMcpEndpoint`'s `instructions` and `skill.text` take a function as well as a string (0.13.0). Give them the runtime evaluation, and give a route that serves the same document the same function, so the skill resource and the route always agree:
+
+```ts
+import { composeContent, type ContentRecipe } from '@karmaniverous/jeeves';
+import { SERVER_GUIDE, SERVER_RULES } from '@acme/acme-mcp';
+
+const evaluate = (recipe: ContentRecipe) => () =>
+  composeContent(recipe, {
+    context: 'runtime',
+    from: import.meta.url,
+    logger: app.log,
+  });
+
+await registerCatalogRoutes(app, catalog, {
+  // ...
+  guide: async () => ({
+    status: 200,
+    body: { text: await evaluate(SERVER_GUIDE)() },
+  }),
+});
+
+registerMcpEndpoint(app, {
+  // ...
+  instructions: evaluate(SERVER_RULES),
+  skill: {
+    uri: 'skill://acme/SKILL.md',
+    name: 'acme',
+    text: evaluate(SERVER_GUIDE),
+  },
+});
+```
+
+- Instructions are resolved only for the request whose response carries them, so a tool call reads no package; the skill text is resolved on each read. Both are cached by `composeContent`'s freshness check.
+- A function that throws (a part with `onMissing: 'throw'`, say) is logged and the request is served without it. A part left out by `'omit'` (the default) never throws at runtime.
+- The plugin build evaluates the same `SERVER_GUIDE` with `context: 'build'` into its `SKILL.md`, so the three deliveries share one definition.
 
 ## Content packages
 

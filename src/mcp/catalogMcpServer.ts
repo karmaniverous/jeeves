@@ -140,30 +140,36 @@ async function callTool(
 }
 
 /**
- * Build and check the tool definitions once, and return a factory that
- * creates an MCP server per transport (spec 5.2, Decision 94).
- *
- * @remarks
- * Every configuration mistake throws here, so a component that calls this
- * at startup fails at startup, not on the first request.
- *
- * @param content - Content and tool selection.
- * @returns A factory: a server whose tools call through the given transport.
- * @throws Error for an unknown entry, a duplicate tool name, an invalid or
- *   colliding alias, an entry with a binary request body, a `fixed` key that
- *   names no parameter, or a parameter in both `defaults` and `fixed`.
+ * What one server serves besides its tools: the instructions as resolved
+ * for this request, and the skill with a reader for its text.
  */
-export function prepareCatalogMcpServer<C extends Catalog>(
+export interface ServedText {
+  /** Server `instructions`, if any. */
+  instructions?: string;
+  /** The skill resource; `read` runs on each resource read. */
+  skill?: { uri: string; name: string; read: () => string | Promise<string> };
+}
+
+/**
+ * Build and check the tool definitions once; the factory takes this
+ * request's {@link ServedText} too (`registerMcpEndpoint` resolves dynamic
+ * text per request).
+ *
+ * @param content - Content and tool selection (`instructions` and `skill`
+ *   are not read).
+ * @returns A factory over a transport and the text to serve.
+ * @throws Error as {@link prepareCatalogMcpServer}.
+ */
+export function prepareServerFactory<C extends Catalog>(
   content: CatalogMcpContent<C>,
-): CatalogMcpServerFactory {
+): (transport: CatalogTransport, text: ServedText) => McpServer {
   const tools = prepareTools(content);
   const maxImageBytes = content.maxImageBytes ?? DEFAULT_MAX_IMAGE_BYTES;
-  const { skill } = content;
 
-  return (transport) => {
+  return (transport, { instructions, skill }) => {
     const mcp = new McpServer(
       { name: content.name, version: content.version },
-      content.instructions ? { instructions: content.instructions } : {},
+      instructions ? { instructions } : {},
     );
     for (const tool of tools)
       mcp.registerTool(
@@ -180,14 +186,46 @@ export function prepareCatalogMcpServer<C extends Catalog>(
         skill.name,
         skill.uri,
         { description: `${skill.name} skill`, mimeType: 'text/markdown' },
-        () => ({
+        async () => ({
           contents: [
-            { uri: skill.uri, mimeType: 'text/markdown', text: skill.text },
+            {
+              uri: skill.uri,
+              mimeType: 'text/markdown',
+              text: await skill.read(),
+            },
           ],
         }),
       );
     return mcp;
   };
+}
+
+/**
+ * Build and check the tool definitions once, and return a factory that
+ * creates an MCP server per transport (spec 5.2, Decision 94).
+ *
+ * @remarks
+ * Every configuration mistake throws here, so a component that calls this
+ * at startup fails at startup, not on the first request.
+ *
+ * @param content - Content and tool selection.
+ * @returns A factory: a server whose tools call through the given transport.
+ * @throws Error for an unknown entry, a duplicate tool name, an invalid or
+ *   colliding alias, an entry with a binary request body, a `fixed` key that
+ *   names no parameter, or a parameter in both `defaults` and `fixed`.
+ */
+export function prepareCatalogMcpServer<C extends Catalog>(
+  content: CatalogMcpContent<C>,
+): CatalogMcpServerFactory {
+  const serverFor = prepareServerFactory(content);
+  const { instructions, skill } = content;
+  const text: ServedText = {
+    ...(instructions ? { instructions } : {}),
+    ...(skill
+      ? { skill: { uri: skill.uri, name: skill.name, read: () => skill.text } }
+      : {}),
+  };
+  return (transport) => serverFor(transport, text);
 }
 
 /**

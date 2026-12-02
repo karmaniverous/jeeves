@@ -1,0 +1,143 @@
+/**
+ * Test helpers for `/mcp` on a Fastify app, without a socket: one raw
+ * 2025-era JSON-RPC request through `app.inject`, its SSE result, and an MCP
+ * client whose `fetch` is answered by `app.inject`. Used by tests only.
+ *
+ * @module
+ */
+
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from '@modelcontextprotocol/client';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+
+import { MCP_PATH } from './registerMcpEndpoint.js';
+
+/**
+ * One 2025-era JSON-RPC request (no envelope), as stateless clients send.
+ *
+ * @param app - The app serving `/mcp`.
+ * @param method - JSON-RPC method.
+ * @param params - Its params.
+ * @param headers - Extra request headers.
+ * @param url - Endpoint path.
+ * @returns The injected response.
+ */
+export function rpcTo(
+  app: FastifyInstance,
+  method: string,
+  params: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+  url = MCP_PATH,
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'POST',
+    url,
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      ...headers,
+    },
+    payload: { jsonrpc: '2.0', id: 1, method, params },
+  });
+}
+
+/**
+ * The JSON-RPC message of a 2025-era reply: one SSE `message` event.
+ *
+ * @param res - The injected response.
+ * @returns The parsed message (`result` or `error`).
+ */
+export function messageOf(res: { body: string }): {
+  result?: Record<string, unknown>;
+  error?: { code: number; message: string };
+} {
+  const data = /^data: (.*)$/m.exec(res.body);
+  if (!data) throw new Error(`no SSE data: ${res.body}`);
+  return JSON.parse(data[1]) as ReturnType<typeof messageOf>;
+}
+
+/**
+ * The JSON-RPC result of a 2025-era reply.
+ *
+ * @param res - The injected response.
+ * @returns The result.
+ */
+export function resultOf(res: { body: string }): Record<string, unknown> {
+  const { result } = messageOf(res);
+  if (!result) throw new Error(`no result: ${res.body}`);
+  return result;
+}
+
+/** A 2025-era `initialize`'s params. */
+export const INITIALIZE = {
+  protocolVersion: '2025-06-18',
+  capabilities: {},
+  clientInfo: { name: 'test', version: '0' },
+};
+
+/**
+ * A `fetch` answered by `app.inject`, for the MCP client.
+ *
+ * @param app - The app serving `/mcp`.
+ * @returns The fetch.
+ */
+export function injectFetchFor(
+  app: FastifyInstance,
+): (input: string | URL | Request, init?: RequestInit) => Promise<Response> {
+  return async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    const body = await request.text();
+    const res = await app.inject({
+      method: request.method as 'POST',
+      url: url.pathname + url.search,
+      headers: Object.fromEntries(request.headers),
+      ...(body ? { payload: body } : {}),
+    });
+    return new Response(res.statusCode === 202 ? null : res.rawPayload, {
+      status: res.statusCode,
+      headers: res.headers as Record<string, string>,
+    });
+  };
+}
+
+/**
+ * A connected MCP client over the endpoint.
+ *
+ * @param app - The app serving `/mcp`.
+ * @param headers - Headers sent with every request.
+ * @param modern - Pin the 2026-07-28 revision (else 2025-era).
+ * @returns The client and its transport.
+ */
+export async function mcpClient(
+  app: FastifyInstance,
+  headers: Record<string, string> = {},
+  modern = false,
+): Promise<{ mcp: Client; transport: StreamableHTTPClientTransport }> {
+  const mcp = new Client(
+    { name: 'test', version: '0' },
+    modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},
+  );
+  const transport = new StreamableHTTPClientTransport(
+    new URL(`http://localhost${MCP_PATH}`),
+    { fetch: injectFetchFor(app), requestInit: { headers } },
+  );
+  await mcp.connect(transport);
+  return { mcp, transport };
+}
+
+/**
+ * The text of a tool result's first content block.
+ *
+ * @param result - A tool result.
+ * @returns Its text.
+ */
+export function textOf(
+  result: Awaited<ReturnType<Client['callTool']>>,
+): string {
+  const [block] = result.content;
+  if (block.type !== 'text') throw new Error('no text content');
+  return block.text;
+}
