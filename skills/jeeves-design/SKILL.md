@@ -44,7 +44,7 @@ Before creating a spec, state the trigger in one line (e.g. "Spec: this spans je
 - **Split, versioned** once a single file passes about 600 lines:
   - an **index** (`<product>-spec.md`): a map of the files, their states, and a locked Current Version that points to the shipped docs at the release tag ([`references/spec-index.md`](references/spec-index.md));
   - a permanent **decision log** (`<product>-decisions.md`): spec discipline, context and design principles, overview, Decisions and Open Questions numbered across versions, the Lock Log ([`references/decision-log.md`](references/decision-log.md));
-  - one **version file** per version under development (`<product>-v<version>.md`): Theme, Scope, Design, Dev Plan, Release Sequence, Verification; moved to `archive/` unchanged at release ([`references/version.md`](references/version.md)).
+  - one **version file** per version under development (`<product>-v<version>.md`): Theme, Scope, Design, Dev Plan, Release Sequence, Verification; locked at the release gate and moved to `archive/` unchanged at reconciliation ([`references/version.md`](references/version.md)).
 
   The backlog is the repo's issues. Section states, edit discipline and the Lock Log carry over unchanged; a single file moves to the split layout at a release reconciliation. The guide's _Two Layouts_ has the detail.
 
