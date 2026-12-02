@@ -191,9 +191,25 @@ function copy(value: unknown): unknown {
  * @returns The redacted copy.
  */
 export function redactConfig<T>(config: T, options: RedactConfigOptions): T {
-  const { paths, marker } = parseRedactOptions(options);
+  return redactCopy(config, parseRedactOptions(options), []) as T;
+}
+
+/**
+ * The redacted copy, with further configs' `$secrets` counted.
+ *
+ * @param config - The config.
+ * @param options - Validated options.
+ * @param secretsFrom - Further configs whose `$secrets` count.
+ * @returns The redacted copy.
+ */
+function redactCopy(
+  config: unknown,
+  { paths, marker }: RedactConfigOptions,
+  secretsFrom: readonly unknown[],
+): unknown {
   const out = copy(config);
-  for (const path of matchRedactedPaths(out, redactionPatterns(out, paths))) {
+  const patterns = redactionPatterns(out, paths, secretsFrom);
+  for (const path of matchRedactedPaths(out, patterns)) {
     const parent = path
       .slice(0, -1)
       .reduce<unknown>((node, key) => child(node, key), out);
@@ -201,7 +217,7 @@ export function redactConfig<T>(config: T, options: RedactConfigOptions): T {
     (parent as Record<string, unknown>)[path[path.length - 1]] =
       marker ?? REDACTED;
   }
-  return out as T;
+  return out;
 }
 
 /**
@@ -260,13 +276,18 @@ export function markerWriteBackPaths(
  *
  * @param config - The config to send.
  * @param redact - The handler's validated `redact` option, if any.
+ * @param secretsFrom - Further configs whose `$secrets` count (the apply
+ *   handler passes the raw merged config, whose `$secrets` a schema may
+ *   strip from the parsed one).
  * @returns The config to send.
  */
 export function redactForResponse(
   config: unknown,
   redact: RedactConfigOptions | undefined,
+  secretsFrom: readonly unknown[] = [],
 ): unknown {
-  if (redact) return redactConfig(config, redact);
-  if (consumerSecretPatterns(config).length === 0) return config;
-  return redactConfig(config, { paths: [] });
+  if (redact) return redactCopy(config, redact, secretsFrom);
+  const secrets = [config, ...secretsFrom].flatMap(consumerSecretPatterns);
+  if (secrets.length === 0) return config;
+  return redactCopy(config, { paths: [] }, secretsFrom);
 }

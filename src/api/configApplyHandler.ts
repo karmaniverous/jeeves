@@ -264,7 +264,7 @@ export function createConfigApplyHandler(
           body: {
             applied: true,
             warning: APPLY_FAILED_WARNING,
-            config: redactForResponse(validatedConfig, redact),
+            config: redactForResponse(validatedConfig, redact, [merged]),
           },
         };
       }
@@ -274,7 +274,7 @@ export function createConfigApplyHandler(
       status: 200,
       body: {
         applied: true,
-        config: redactForResponse(validatedConfig, redact),
+        config: redactForResponse(validatedConfig, redact, [merged]),
       },
     };
   };

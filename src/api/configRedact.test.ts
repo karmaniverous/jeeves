@@ -263,6 +263,37 @@ describe('createConfigApplyHandler redaction', () => {
     expect(JSON.parse(onDisk())).toMatchObject({ api: { apiKey: REDACTED } });
   });
 
+  it('redacts a consumer secret whose $secrets the schema strips (review N1)', async () => {
+    const stripping = (onConfigApply?: () => Promise<void>) =>
+      makeTestDescriptor({
+        configSchema: z.object({
+          port: z.number(),
+          consumers: z.record(z.string(), z.object({ key: z.string() })),
+        }),
+        initTemplate: () => ({ port: 1934 }),
+        startCommand: (cp: string) => ['node', 'index.js', '-c', cp],
+        onConfigApply,
+      });
+    const failing = () => Promise.reject(new Error('reload failed'));
+    for (const onConfigApply of [undefined, failing])
+      for (const redactOption of [undefined, { paths: [] }]) {
+        const handler = createConfigApplyHandler(
+          stripping(onConfigApply),
+          undefined,
+          redactOption ? { redact: redactOption } : {},
+        );
+        const { status, body } = await handler(
+          { patch: { port: 1935 } },
+          { error: () => undefined },
+        );
+        expect(status).toBe(200);
+        expect(body).toMatchObject({
+          config: { consumers: { c: { key: REDACTED } } },
+        });
+        expect(JSON.stringify(body)).not.toContain('k-consumer');
+      }
+  });
+
   it('rejects an invalid option at creation', () => {
     expect(() =>
       createConfigApplyHandler(descriptor(), undefined, {
