@@ -6,6 +6,8 @@
  * @module
  */
 
+import { toLf } from '../content/composeMarkdown.js';
+
 /** A YAML front matter delimiter line. */
 const DELIMITER = /^---[ \t]*$/;
 /** An ATX heading: level from the `#`s, then optional text. */
@@ -23,7 +25,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
  * @returns The normalized text.
  */
 export function normalizeText(text: string): string {
-  return text.replace(/^\uFEFF/, '').replace(/\r+\n/g, '\n');
+  return toLf(text.replace(/^\uFEFF/, ''));
 }
 
 /**

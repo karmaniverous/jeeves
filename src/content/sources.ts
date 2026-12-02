@@ -132,7 +132,7 @@ function makeSource<T extends ContentSource>(source: T): T {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new TypeError(
-      `${source.kind}Source: ${issue.path.join('.') || 'input'}: ${issue.message}`,
+      `${source.kind}Source: ${issue.path.join('.')}: ${issue.message}`,
     );
   }
   const { select } = parsed.data;

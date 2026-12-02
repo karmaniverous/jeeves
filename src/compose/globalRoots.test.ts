@@ -7,13 +7,17 @@
  */
 
 import { rmSync } from 'node:fs';
-import { join, posix, win32 } from 'node:path';
+import { isAbsolute, join, posix, win32 } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { packageSource } from '../content/sources.js';
 import { composeContent, resetComposeContent } from './composeContent.js';
-import { nodePrefixRoot, processGlobalRootDeps } from './globalRoots.js';
+import {
+  nodePrefixRoot,
+  npmRootFrom,
+  processGlobalRootDeps,
+} from './globalRoots.js';
 import {
   createFixture,
   type Fixture,
@@ -148,6 +152,31 @@ describe('global roots', () => {
 
   it('npm root -g runs on this machine', async () => {
     const root = await processGlobalRootDeps.npmRootGlobal();
-    expect(typeof root === 'string' ? root.length : 0).toBeGreaterThan(0);
+    // npm prints the path and a newline; only the trimmed path comes back.
+    expect(root).toBe(root?.trim());
+    expect(isAbsolute(root ?? '')).toBe(true);
   }, 30_000);
+
+  it('npm root -g with no npm on the PATH gives undefined', async () => {
+    const saved = { PATH: process.env.PATH, Path: process.env.Path };
+    process.env.PATH = '';
+    process.env.Path = '';
+    try {
+      expect(await processGlobalRootDeps.npmRootGlobal()).toBeUndefined();
+    } finally {
+      process.env.PATH = saved.PATH;
+      process.env.Path = saved.Path;
+    }
+  }, 30_000);
+});
+
+describe('npmRootFrom', () => {
+  it.each([
+    [0, ' /usr/lib/node_modules\n', '/usr/lib/node_modules'],
+    [0, '  \n', undefined],
+    [1, '/usr/lib/node_modules\n', undefined],
+    [null, '/usr/lib/node_modules', undefined],
+  ] as const)('exit %s with %j', (code, out, expected) => {
+    expect(npmRootFrom(code, out)).toBe(expected);
+  });
 });

@@ -112,9 +112,13 @@ export function partFile(dir: string, ref: string): string | Missing {
     try {
       const manifest = JSON.parse(
         readFileSync(join(dir, 'package.json'), 'utf8'),
-      ) as { jeeves?: { content?: Record<string, unknown> } };
+      ) as { jeeves?: { content?: unknown } };
       const map = manifest.jeeves?.content;
-      mapped = map && Object.hasOwn(map, ref) ? map[ref] : undefined;
+      // Inherited members (`toString`) are not strings, so need no own-check.
+      mapped =
+        typeof map === 'object' && map !== null && !Array.isArray(map)
+          ? (map as Record<string, unknown>)[ref]
+          : undefined;
     } catch {
       return { missing: 'package.json is unreadable', fault: true };
     }

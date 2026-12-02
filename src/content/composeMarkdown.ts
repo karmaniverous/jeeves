@@ -15,6 +15,17 @@
 const BLANK = /^[ \t]*$/;
 
 /**
+ * Turn line endings into LF: any run of CRs before an LF becomes one LF; a
+ * lone CR elsewhere is kept. Shared with `composeContent`'s part reader.
+ *
+ * @param text - Text with any line endings.
+ * @returns The text with LF line endings.
+ */
+export function toLf(text: string): string {
+  return text.replace(/\r+\n/g, '\n');
+}
+
+/**
  * A part without its leading and trailing blank lines.
  *
  * @param part - One part, LF line endings.
@@ -38,7 +49,7 @@ function trimBlankLines(part: string): string {
  */
 export function composeMarkdown(parts: readonly string[]): string {
   const kept = parts
-    .map((part) => trimBlankLines(part.replace(/\r+\n/g, '\n')))
+    .map((part) => trimBlankLines(toLf(part)))
     .filter((part) => part !== '');
   return kept.length === 0 ? '' : `${kept.join('\n\n')}\n`;
 }

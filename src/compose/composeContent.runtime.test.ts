@@ -67,6 +67,14 @@ describe('composeContent (runtime)', () => {
     expect(await run([packageSource('@fixture/local-only', 'a.md')])).toBe(
       'A.\n',
     );
+    await expect(
+      run([
+        packageSource('@fixture/local-only', 'a.md', {
+          scope: 'global',
+          onMissing: 'throw',
+        }),
+      ]),
+    ).rejects.toThrow(/local-only is not installed/);
   });
 
   it('re-reads a changed file and serves an unchanged one from cache', async () => {

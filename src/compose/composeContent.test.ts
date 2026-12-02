@@ -126,6 +126,15 @@ describe.each(CONTEXTS)('composeContent (%s)', (context) => {
     ['an absolute path', SKILLS, '/etc/passwd', 'absolute path'],
     ['a mapped absolute path', MAPPED, 'absolute', 'absolute path'],
     ['a mapped drive path', MAPPED, 'driveAbsolute', 'absolute path'],
+    ['a mapped number', MAPPED, 'notAString', 'no part "notAString"'],
+    ['a mapped empty path', MAPPED, 'empty', 'no part "empty"'],
+    ['an inherited member', MAPPED, 'toString', 'no part "toString"'],
+    [
+      'a name with a map that is not an object',
+      '@fixture/odd-map',
+      '0',
+      'no part "0"',
+    ],
   ])('%s is a missing part', async (_, pkg, ref, why) => {
     const thrown = await outcome(
       [packageSource(pkg, ref, { onMissing: 'throw' })],
@@ -228,6 +237,7 @@ describe.each(CONTEXTS)('composeContent (%s)', (context) => {
       /composeContent: context/,
     );
     await expect(bad({ context, from: '' })).rejects.toThrow(/from/);
+    await expect(bad(undefined)).rejects.toThrow(/^composeContent: options:/);
     await expect(bad({ context, from: fx.from, logger: {} })).rejects.toThrow(
       /logger needs info and warn/,
     );

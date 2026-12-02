@@ -56,10 +56,25 @@ export const processGlobalRootDeps: GlobalRootDeps = {
         done(undefined);
       });
       child.on('close', (code) => {
-        done(code === 0 && out.trim() !== '' ? out.trim() : undefined);
+        done(npmRootFrom(code, out));
       });
     }),
 };
+
+/**
+ * `npm root -g`'s answer from its exit code and output.
+ *
+ * @param code - Exit code (`null` when killed, e.g. on timeout).
+ * @param out - Standard output.
+ * @returns The trimmed path, or `undefined` unless npm succeeded with one.
+ */
+export function npmRootFrom(
+  code: number | null,
+  out: string,
+): string | undefined {
+  const root = out.trim();
+  return code === 0 && root !== '' ? root : undefined;
+}
 
 /**
  * The running Node's global `node_modules`: beside `node.exe` on Windows,

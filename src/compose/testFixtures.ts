@@ -104,8 +104,16 @@ export function createFixture(): Fixture {
     absolute: '/etc/passwd',
     driveAbsolute: 'C:\\outside.md',
     gone: 'content/gone.md',
+    notAString: 42,
+    empty: '',
   };
   pkg('app/node_modules/@fixture/mapped', MAPPED, { jeeves: { content: map } });
+  for (const dir of ['global', 'app/node_modules']) {
+    pkg(`${dir}/@fixture/odd-map`, '@fixture/odd-map', {
+      jeeves: { content: ['a.md'] },
+    });
+    write(`${dir}/@fixture/odd-map/a.md`, 'A.\n');
+  }
   write(
     'app/node_modules/@fixture/mapped/content/intro.md',
     'Intro (local).\n',
