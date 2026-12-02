@@ -4,7 +4,11 @@
  * @remarks
  * Produces a Commander program with all standard commands from
  * a component descriptor. Components add domain-specific commands
- * via `descriptor.customCliCommands`.
+ * via `descriptor.customCliCommands`. Given the component's catalog,
+ * `status`, `config` and `config apply` call the service through its
+ * catalog client and take an API key where the entries declare auth.
+ *
+ * @module
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,23 +16,27 @@ import { join } from 'node:path';
 
 import { Command } from '@commander-js/extra-typings';
 
+import type { Catalog } from '../../catalog/types.js';
 import type { JeevesComponentDescriptor } from '../../component/descriptor.js';
-import { getEffectiveServiceName } from '../../component/descriptor.js';
 import { getComponentConfigDir, init } from '../../init.js';
-import { fetchJson, postJson } from '../../plugin/http.js';
-import {
-  createServiceManager,
-  type ServiceManager,
-} from '../../service/createServiceManager.js';
 import { getErrorMessage } from '../../utils.js';
 import {
   DEFAULT_CONFIG_ROOT,
   DEFAULT_WORKSPACE,
 } from '../jeeves/cliDefaults.js';
+import { addKeyOption, keyFor, serviceApi } from './serviceApi.js';
+import { registerServiceCommands } from './serviceCommands.js';
 
-function handleCommandError(action: string, err: unknown): void {
-  console.error(`${action} failed: ${getErrorMessage(err)}`);
-  process.exitCode = 1;
+/** Options of {@link createServiceCli}. */
+export interface ServiceCliOptions {
+  /**
+   * The component's catalog, with the standard entries (`status`, `config`,
+   * `configApply`). With it, `status`, `config` and `config apply` call the
+   * service through its catalog client; when one of those entries declares
+   * auth, they take `--api-key <key>`, falling back to
+   * `JEEVES_<NAME>_API_KEY`. Without it, requests are bare JSON over HTTP.
+   */
+  catalog?: Catalog;
 }
 
 /**
@@ -50,12 +58,16 @@ function handleCommandError(action: string, err: unknown): void {
  * - `service status` - Query system service state
  *
  * @param descriptor - The component descriptor.
+ * @param options - `catalog`: route the service calls through the catalog
+ *   client, with an API key where its entries declare auth.
  * @returns A Commander program ready for custom commands and `.parse()`.
+ * @throws Error when `catalog` lacks a standard entry.
  */
 export function createServiceCli(
   descriptor: JeevesComponentDescriptor,
+  options: ServiceCliOptions = {},
 ): Command {
-  const defaultServiceName = getEffectiveServiceName(descriptor);
+  const api = serviceApi(descriptor.name, options.catalog);
 
   const program = new Command()
     .name(`jeeves-${descriptor.name}`)
@@ -81,20 +93,21 @@ export function createServiceCli(
     });
 
   // --- status ---
-  program
+  const statusCmd = program
     .command('status')
     .description('Probe service health and version')
     .option('-p, --port <port>', 'Service port', String(descriptor.defaultPort))
-    .action(async (opts) => {
-      const url = `http://127.0.0.1:${opts.port}`;
+    .action(async (opts, command) => {
+      const key = keyFor(command, api);
       try {
-        const result = await fetchJson(`${url}/status`);
+        const result = await api.call(opts.port, { entry: 'status' }, key);
         console.log(JSON.stringify(result, null, 2));
       } catch (err: unknown) {
-        console.error(`Service unreachable: ${getErrorMessage(err)}`);
+        console.error(`Service unreachable: ${api.failure(err, key)}`);
         process.exitCode = 1;
       }
     });
+  addKeyOption(statusCmd, api);
 
   // --- config ---
   const configCmd = program
@@ -102,17 +115,22 @@ export function createServiceCli(
     .description('Query or manage service configuration')
     .argument('[jsonpath]', 'JSONPath expression')
     .option('-p, --port <port>', 'Service port', String(descriptor.defaultPort))
-    .action(async (jsonpath, opts) => {
-      const url = `http://127.0.0.1:${opts.port}`;
-      const qs = jsonpath ? `?path=${encodeURIComponent(jsonpath)}` : '';
+    .action(async (jsonpath, opts, command) => {
+      const key = keyFor(command, api);
+      const query = jsonpath ? { path: jsonpath } : {};
       try {
-        const result = await fetchJson(`${url}/config${qs}`);
+        const result = await api.call(
+          opts.port,
+          { entry: 'config', ...query },
+          key,
+        );
         console.log(JSON.stringify(result, null, 2));
       } catch (err: unknown) {
-        console.error(`Config query failed: ${getErrorMessage(err)}`);
+        console.error(`Config query failed: ${api.failure(err, key)}`);
         process.exitCode = 1;
       }
     });
+  addKeyOption(configCmd, api);
 
   configCmd
     .command('validate')
@@ -130,14 +148,14 @@ export function createServiceCli(
       }
     });
 
-  configCmd
+  const applyCmd = configCmd
     .command('apply')
     .description('Apply a config patch to the running service')
     .option('-p, --port <port>', 'Service port', String(descriptor.defaultPort))
     .option('-f, --file <path>', 'Config patch file (JSON)')
     .option('--replace', 'Replace entire config instead of merging')
-    .action(async (opts) => {
-      const url = `http://127.0.0.1:${opts.port}`;
+    .action(async (opts, command) => {
+      const key = keyFor(command, api);
       let patch: Record<string, unknown> = {};
 
       if (opts.file) {
@@ -155,18 +173,20 @@ export function createServiceCli(
         }
       }
 
-      const body: Record<string, unknown> = { patch };
-      if (opts.replace) {
-        body.replace = true;
-      }
+      const replace = opts.replace ? { replace: true as const } : {};
       try {
-        const result = await postJson(`${url}/config/apply`, body);
+        const result = await api.call(
+          opts.port,
+          { entry: 'configApply', patch, ...replace },
+          key,
+        );
         console.log(JSON.stringify(result, null, 2));
       } catch (err: unknown) {
-        console.error(`Config apply failed: ${getErrorMessage(err)}`);
+        console.error(`Config apply failed: ${api.failure(err, key)}`);
         process.exitCode = 1;
       }
     });
+  addKeyOption(applyCmd, api);
 
   // --- init ---
   program
@@ -188,97 +208,7 @@ export function createServiceCli(
       console.log(`Config written to ${configPath}`);
     });
 
-  // --- service ---
-  const serviceCmd = program
-    .command('service')
-    .description('System service management');
-
-  const svcManager: ServiceManager = createServiceManager(descriptor);
-
-  serviceCmd
-    .command('install')
-    .description('Install as a system service')
-    .option('-c, --config <path>', 'Config file path')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        const result = svcManager.install({
-          name: opts.name,
-          configPath: opts.config,
-        });
-        console.log(result.message);
-      } catch (err: unknown) {
-        handleCommandError('Install', err);
-      }
-    });
-
-  serviceCmd
-    .command('uninstall')
-    .description('Uninstall the system service')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        svcManager.uninstall({ name: opts.name });
-        console.log(`Service "${opts.name}" uninstalled.`);
-      } catch (err: unknown) {
-        handleCommandError('Uninstall', err);
-      }
-    });
-
-  serviceCmd
-    .command('start')
-    .description('Start the system service')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        svcManager.start({ name: opts.name });
-        console.log(`Service "${opts.name}" started.`);
-      } catch (err: unknown) {
-        handleCommandError('Start', err);
-      }
-    });
-
-  serviceCmd
-    .command('stop')
-    .description('Stop the system service')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        svcManager.stop({ name: opts.name });
-        console.log(`Service "${opts.name}" stopped.`);
-      } catch (err: unknown) {
-        handleCommandError('Stop', err);
-      }
-    });
-
-  serviceCmd
-    .command('restart')
-    .description('Restart the system service')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        svcManager.restart({ name: opts.name });
-        console.log(`Service "${opts.name}" restarted.`);
-      } catch (err: unknown) {
-        handleCommandError('Restart', err);
-      }
-    });
-
-  serviceCmd
-    .command('status')
-    .description('Query system service state')
-    .option('-n, --name <name>', 'Service name', defaultServiceName)
-    .action((opts) => {
-      try {
-        const { state, scope, unit } = svcManager.statusDetail({
-          name: opts.name,
-        });
-        const where = scope ? ` (${scope} unit ${unit})` : '';
-        console.log(`Service "${opts.name}": ${state}${where}`);
-      } catch (err: unknown) {
-        handleCommandError('Status', err);
-      }
-    });
+  registerServiceCommands(program, descriptor);
 
   // Apply custom CLI commands if provided
   if (descriptor.customCliCommands) {

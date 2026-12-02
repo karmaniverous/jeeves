@@ -47,7 +47,10 @@ export {
   type WorkspaceOptions,
 } from './cli/jeeves/cliDefaults.js';
 export { buildEffectiveConfig } from './cli/jeeves/configCommand.js';
-export { createServiceCli } from './cli/service/index.js';
+export {
+  createServiceCli,
+  type ServiceCliOptions,
+} from './cli/service/index.js';
 export {
   getEffectiveServiceName,
   type JeevesComponentDescriptor,

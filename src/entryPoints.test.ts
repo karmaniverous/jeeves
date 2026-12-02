@@ -90,6 +90,8 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'ConfigQueryHandlerOptions',
     'ConfigApplyHandlerOptions',
     'JEEVES_CONFIG_REDACTED_WRITE',
+    // 0.13.0 (spec 5.11): createServiceCli's options.
+    'ServiceCliOptions',
   ],
   catalog: [
     'AuthScheme',
