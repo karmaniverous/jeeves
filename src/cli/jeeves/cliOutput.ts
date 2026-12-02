@@ -87,10 +87,9 @@ export function runHeaderLines(
  * @returns Notice lines (never containing a secret).
  */
 export const installNotices = (
-  prepared: Pick<PreparedInstall, 'config'>,
+  prepared: Pick<PreparedInstall, 'consumers'>,
   dryRun: boolean,
-): string[] =>
-  prepared.config ? pluginConfigNotices(prepared.config, dryRun) : [];
+): string[] => pluginConfigNotices(prepared.consumers, dryRun);
 
 /**
  * Print lines to stdout.

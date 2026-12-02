@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  generatePluginKey,
+  generateSecret,
   redactSecrets,
   SECRET_PLACEHOLDER,
 } from './secrets.js';
 
-describe('generatePluginKey', () => {
+describe('generateSecret', () => {
   it('returns 64 random hex characters', () => {
-    const a = generatePluginKey();
-    const b = generatePluginKey();
+    const a = generateSecret();
+    const b = generateSecret();
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(a).not.toBe(b);
   });

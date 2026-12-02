@@ -25,7 +25,6 @@ const plan = () =>
         },
       ],
       values: [],
-      secrets: [],
       unknownPluginIds: [],
     },
   );
@@ -40,7 +39,8 @@ const setup = (runner = fakeRunner(), dryRun = false) => {
       removeDir: () => undefined,
     },
     tempFiles: fakeTempFiles().files,
-    serverConfig: () => Promise.reject(new Error('no server write')),
+    consumerSlices: () => Promise.reject(new Error('no slice write')),
+    readTextFile: () => undefined,
     log: (l: string) => log.push(l),
     dryRun,
     clock: () => 0,

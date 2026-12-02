@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { executePlan } from './executePlan.js';
 import { failed, fakeRunner, fakeTempFiles, ok } from './fakePorts.js';
 import type { LegacyFs } from './legacyExtensions.js';
-import type { ServerKeyWrite } from './serverKeySync.js';
 
 type Context = Parameters<typeof executePlan>[1];
 
-const noServerWrite = (): Promise<string> =>
-  Promise.reject(new Error('must not write the server config'));
+const noSliceWrite = (): Promise<string> =>
+  Promise.reject(new Error('must not write a parent config'));
 
 const noFs: LegacyFs = {
   isDirectory: () => false,
@@ -32,7 +31,8 @@ function setup(over: Partial<Context> = {}): { ctx: Context; log: string[] } {
       runner: fakeRunner().runner,
       fs: noFs,
       tempFiles: fakeTempFiles().files,
-      serverConfig: noServerWrite,
+      consumerSlices: noSliceWrite,
+      readTextFile: () => undefined,
       log: (l) => log.push(l),
       dryRun: false,
       ...over,
@@ -257,65 +257,5 @@ describe('executePlan', () => {
     );
     expect(fake.lines().filter((l) => l.includes('unset'))).toHaveLength(2);
     expect(slept).toEqual([2_000]);
-  });
-
-  it('writes the server key through the writer and logs no secret', async () => {
-    const writes: ServerKeyWrite[] = [];
-    const write: ServerKeyWrite = {
-      path: '/cfg/jeeves-server/config.json',
-      value: 's3cr3t',
-      expect: { kind: 'absent' },
-    };
-    const { ctx, log } = setup({
-      serverConfig: (w) => {
-        writes.push(w);
-        return Promise.resolve('/cfg/jeeves-server/config.json.bak-1');
-      },
-    });
-    await executePlan([{ kind: 'serverKeyWrite', write }], ctx);
-    expect(writes).toEqual([write]);
-    expect(log).toEqual([
-      'set keys._plugin in /cfg/jeeves-server/config.json (value not shown; backup: /cfg/jeeves-server/config.json.bak-1)',
-    ]);
-  });
-
-  it('dry run never calls the runner', async () => {
-    const fake = fakeRunner();
-    const temp = fakeTempFiles();
-    const { ctx, log } = setup({
-      runner: fake.runner,
-      tempFiles: temp.files,
-      dryRun: true,
-      sleep: () => Promise.reject(new Error('must not sleep')),
-    });
-    await executePlan(
-      [
-        {
-          kind: 'exec',
-          command: 'openclaw',
-          args: ['plugins', 'uninstall', 'a-openclaw', '--force'],
-        },
-        { kind: 'migrationSweep' },
-        { kind: 'configSetBatch', ops: [{ path: 'x.y', value: 1 }] },
-        { kind: 'repairAfterUninstall', before: {}, pluginIds: ['a-openclaw'] },
-        {
-          kind: 'serverKeyWrite',
-          write: { path: '/s.json', value: 'k3y', expect: { kind: 'absent' } },
-        },
-      ],
-      ctx,
-    );
-    expect(fake.calls).toEqual([]);
-    expect(temp.written).toEqual([]);
-    expect(log.slice(0, 4)).toEqual([
-      '[dry-run] openclaw plugins uninstall a-openclaw --force',
-      '[dry-run] openclaw plugins inspect --all --json (lets OpenClaw clear pending plugin migrations)',
-      '[dry-run] openclaw config set --batch-file <private temp file>',
-      '[dry-run]   batch file content: [{"path":"x.y","value":1}]',
-    ]);
-    expect(log.at(-1)).toMatch(
-      /^\[dry-run\] set keys\._plugin = <redacted> in \/s\.json \(currently unset;/,
-    );
-    expect(log.join('\n')).not.toContain('k3y');
   });
 });

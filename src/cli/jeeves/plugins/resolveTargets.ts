@@ -11,11 +11,14 @@
  *   If the records cannot be read, every target is reinstalled.
  * - Conversation hooks: `npm view <pkg>@<version> jeeves.conversationHooks`
  *   (see `conversationHooks.ts`).
+ * - Consumer config: `npm view <pkg>@<version> jeeves.consumerConfig`
+ *   (see `consumers/consumerDeclaration.ts`).
  *
  * @module
  */
 
 import type { CommandRunner } from './commandRunner.js';
+import { readConsumerDeclaration } from './consumers/consumerDeclaration.js';
 import { readDeclaredConversationHooks } from './conversationHooks.js';
 import { isInstalledAt, readInstalledPlugins } from './installedPlugins.js';
 import { findLegacyExtension, type LegacyFs } from './legacyExtensions.js';
@@ -48,6 +51,9 @@ function notes(t: ResolvedTarget): string {
     t.legacyDir ? 'legacy copy found' : undefined,
     t.conversationHooks.length > 0
       ? `conversation hooks: ${t.conversationHooks.join(', ')}`
+      : undefined,
+    t.consumerConfig
+      ? `consumer of ${t.consumerConfig.declaration.parent}`
       : undefined,
   ].filter((p) => p !== undefined);
   return parts.length > 0 ? ` (${parts.join('; ')})` : '';
@@ -92,6 +98,11 @@ export async function resolveTargets(
       installed?.ok === true &&
       legacyDir === undefined &&
       isInstalledAt(installed.byId.get(t.pluginId), t.packageName, version);
+    const consumerConfig = await readConsumerDeclaration(
+      deps.runner,
+      t.packageName,
+      version,
+    );
     const target: ResolvedTarget = {
       ...t,
       version,
@@ -102,6 +113,7 @@ export async function resolveTargets(
         t.packageName,
         version,
       ),
+      ...(consumerConfig ? { consumerConfig } : {}),
     };
     resolved.push(target);
     deps.log(`  ${t.packageName}@${version}${notes(target)}`);

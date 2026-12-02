@@ -32,7 +32,6 @@ export const pluginConfigCliOptionsSchema = z.object({
   runnerApiUrl: z.string().optional(),
   watcherApiUrl: z.string().optional(),
   serverApiUrl: z.string().optional(),
-  serverPluginKey: z.string().optional(),
   metaApiUrl: z.string().optional(),
 });
 

@@ -63,6 +63,8 @@ export {
 } from './compose/index.js';
 export {
   type ConfigProvenance,
+  type ConsumerConfigs,
+  consumersSchema,
   generateWorkspaceJsonSchema,
   loadWorkspaceConfig,
   resolveConfigValue,

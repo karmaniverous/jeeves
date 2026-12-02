@@ -92,6 +92,9 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'JEEVES_CONFIG_REDACTED_WRITE',
     // 0.13.0 (spec 5.11): createServiceCli's options.
     'ServiceCliOptions',
+    // 0.13.0 (spec 5.8): the consumer area of a parent's config.
+    'consumersSchema',
+    'ConsumerConfigs',
   ],
   catalog: [
     'AuthScheme',

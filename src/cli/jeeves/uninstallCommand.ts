@@ -9,7 +9,9 @@
  * neither; core's skills are removed by `jeeves skills uninstall`). Then runs
  * `openclaw plugins uninstall <id> --force` for every configured Jeeves
  * plugin (they are useless without the rest of the platform) and repairs the
- * leftovers (see `plugins/workflows.ts`). If OpenClaw is not installed the
+ * leftovers (see `plugins/workflows.ts`), and names each consumer slice
+ * (`consumers.<pluginId>` in a parent's config) it leaves in place. If
+ * OpenClaw is not installed the
  * plugin step prints "OpenClaw not installed; skipped" (#143). `--dry-run` prints all of it and changes nothing.
  * Warns if platform services still respond.
  *
@@ -19,7 +21,11 @@
 import type { Command } from '@commander-js/extra-typings';
 
 import { PLATFORM_COMPONENTS } from '../../constants/index.js';
-import { getCoreConfigDir, getWorkspacePath } from '../../init.js';
+import {
+  getConfigRoot,
+  getCoreConfigDir,
+  getWorkspacePath,
+} from '../../init.js';
 import { initFromOptions } from './cliDefaults.js';
 import {
   DRY_RUN_COMPLETE,
@@ -27,6 +33,7 @@ import {
   RESTART_NOTICE,
   runHeaderLines,
 } from './cliOutput.js';
+import { consumerSliceNotices } from './plugins/consumers/uninstallNotice.js';
 import { createPluginWorkflowDeps } from './plugins/pluginDeps.js';
 import { uninstallPlugins } from './plugins/workflows.js';
 import { probeStatus } from './serviceProbe.js';
@@ -81,6 +88,11 @@ export function registerUninstallCommand(program: Command): void {
       console.log();
 
       const plugins = await uninstallPlugins(createPluginWorkflowDeps(dryRun));
+      printLines(
+        consumerSliceNotices(getConfigRoot(), plugins).map(
+          (notice) => `  Notice: ${notice}`,
+        ),
+      );
       console.log();
       const skills = await runSkillsCommand('uninstall', { dryRun });
       if (skills.exitCode !== 0) process.exitCode = 1;

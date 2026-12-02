@@ -1,10 +1,10 @@
 /**
- * Secret handling for plugin config: generate the jeeves-server plugin key
- * seed and redact secret values from every line the CLI prints.
+ * Secret handling for plugin config: generate consumer secret seeds and
+ * redact secret values from every line the CLI prints.
  *
  * @remarks
  * Generated seeds are 32 random bytes from `node:crypto`, hex-encoded (the
- * same 64-char shape the server's `keys._plugin` seeds use). Redaction is
+ * 64-char shape jeeves-server's key seeds use). Redaction is
  * plain substring replacement of each secret and of its JSON-escaped form
  * (batch file contents are JSON), applied to command lines, logs, dry-run
  * output and error messages before they are printed.
@@ -18,11 +18,11 @@ import { randomBytes } from 'node:crypto';
 export const SECRET_PLACEHOLDER = '<redacted>';
 
 /**
- * Generate a new jeeves-server plugin key seed.
+ * Generate a new secret seed.
  *
  * @returns 64 hex characters (256 bits).
  */
-export const generatePluginKey = (): string => randomBytes(32).toString('hex');
+export const generateSecret = (): string => randomBytes(32).toString('hex');
 
 /**
  * Replace every occurrence of each secret, raw or JSON-escaped, with

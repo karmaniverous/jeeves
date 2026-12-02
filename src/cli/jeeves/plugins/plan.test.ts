@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ConsumerConfigResolution } from './consumers/consumerResolve.js';
 import { describeStep } from './describeStep.js';
 import {
   buildInstallPlan,
@@ -19,10 +20,31 @@ const target = (
   ...extra,
 });
 
-const resolution = (
-  ops: { path: string; value: unknown }[],
-  secrets: string[] = [],
-) => ({ ops, values: [], secrets, unknownPluginIds: [] });
+const resolution = (ops: { path: string; value: unknown }[]) => ({
+  ops,
+  values: [],
+  unknownPluginIds: [],
+});
+
+/** Consumer config with one slice write, one secret op and one check. */
+const consumers = (secret = 'topsecret'): ConsumerConfigResolution => ({
+  writes: [
+    {
+      path: '/cfg/jeeves-server/config.json',
+      parent: 'server',
+      changes: [
+        { consumerId: 'jeeves-server-openclaw', next: { key: secret } },
+      ],
+      set: ['consumers.jeeves-server-openclaw: key (secret)'],
+    },
+  ],
+  ops: [{ path: `${SERVER}.config.pluginKey`, value: secret }],
+  secrets: [secret],
+  values: [],
+  checks: [{ pluginId: 'jeeves-server-openclaw', fields: ['pluginKey'] }],
+  warnings: [],
+  notices: [],
+});
 
 const WATCHER = 'plugins.entries.jeeves-watcher-openclaw';
 const SERVER = 'plugins.entries.jeeves-server-openclaw';
@@ -196,60 +218,61 @@ describe('buildInstallPlan', () => {
     ]);
   });
 
-  it('writes secrets before the install, redacted in output', () => {
+  it('writes consumer slices first, and their secrets after the install and the manifest check, redacted', () => {
     const steps = buildInstallPlan(
       [target('server', '1.0.0')],
       {},
-      resolution(
-        [{ path: `${SERVER}.config.pluginKey`, value: 'topsecret' }],
-        ['topsecret'],
-      ),
+      resolution([{ path: `${SERVER}.config.configRoot`, value: '/cfg' }]),
+      consumers(),
     );
     expect(steps.map((s) => s.kind)).toEqual([
+      'consumerSliceWrite',
       'configSetBatch',
       'pluginInstall',
       'migrationSweep',
+      'consumerManifestCheck',
+      'configSetBatch',
     ]);
-    const batch = steps[0];
-    expect(batch).toEqual({
+    expect(steps[1]).toEqual({
       kind: 'configSetBatch',
       ops: [
-        { path: `${SERVER}.config.pluginKey`, value: 'topsecret' },
+        { path: `${SERVER}.config.configRoot`, value: '/cfg' },
         { path: `${SERVER}.hooks.allowConversationAccess`, value: true },
       ],
+    });
+    expect(steps[5]).toEqual({
+      kind: 'configSetBatch',
+      ops: [{ path: `${SERVER}.config.pluginKey`, value: 'topsecret' }],
       redact: ['topsecret'],
     });
-    const shown = describeStep(batch).join('\n');
+    const shown = steps.flatMap((s) => describeStep(s)).join('\n');
     expect(shown).not.toContain('topsecret');
     expect(shown).toContain('"value":"<redacted>"');
   });
 
-  it('puts a planned server keys._plugin write first, redacted in output', () => {
-    const write = {
-      path: '/cfg/jeeves-server/config.json',
-      value: 'topsecret',
-      expect: { kind: 'literal' as const, value: 'old' },
-    };
+  it('sweeps before a secret-only batch when nothing is installed', () => {
     const steps = buildInstallPlan(
-      [target('server', '1.0.0')],
+      [target('server', '1.0.0', { installed: true, conversationHooks: [] })],
       {},
-      {
-        ...resolution([], ['topsecret']),
-        serverKeyWrite: write,
-      },
+      resolution([]),
+      consumers(),
     );
     expect(steps.map((s) => s.kind)).toEqual([
-      'serverKeyWrite',
-      'configSetBatch',
-      'pluginInstall',
+      'consumerSliceWrite',
       'migrationSweep',
+      'consumerManifestCheck',
+      'configSetBatch',
     ]);
-    const shown = describeStep(steps[0]).join('\n');
-    expect(shown).toContain(
-      'set keys._plugin = <redacted> in /cfg/jeeves-server/config.json (replacing the current seed;',
+  });
+
+  it('writes no secret batch when no secret changes', () => {
+    const steps = buildInstallPlan(
+      [target('server', '1.0.0', { installed: true, conversationHooks: [] })],
+      {},
+      resolution([]),
+      { ...consumers(), writes: [], ops: [] },
     );
-    expect(shown).not.toContain('topsecret');
-    expect(shown).not.toContain('"old"');
+    expect(steps.map((s) => s.kind)).toEqual(['consumerManifestCheck']);
   });
 });
 

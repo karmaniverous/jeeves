@@ -7,6 +7,8 @@
  * @module
  */
 
+import type { ReadTextFile } from './consumers/parentConfig.js';
+import type { SliceFileWrite } from './consumers/sliceWrite.js';
 import {
   type FakeRunner,
   fakeRunner,
@@ -15,7 +17,6 @@ import {
   ok,
 } from './fakePorts.js';
 import type { LegacyFs } from './legacyExtensions.js';
-import type { ServerKeyWrite } from './serverKeySync.js';
 import type { PluginWorkflowDeps } from './workflows.js';
 
 /** Watcher plugin id. */
@@ -66,7 +67,7 @@ export const legacy = (id: string): string =>
 /**
  * Standard read-only responses: OpenClaw version, no install records,
  * versions watcher 0.16.0 (declares before_prompt_build), runner 0.9.0 and
- * server 0.14.0 (declare nothing).
+ * server 0.14.0 (declare nothing; no consumer config either).
  */
 export const STANDARD_SCRIPT = {
   'openclaw --version': ok('OpenClaw 2026.9.6'),
@@ -79,6 +80,9 @@ export const STANDARD_SCRIPT = {
   [`npm view ${RPKG}@0.9.0 jeeves.conversationHooks`]: ok(''),
   [`npm view ${SPKG}`]: ok('"0.14.0"'),
   [`npm view ${SPKG}@0.14.0 jeeves.conversationHooks`]: ok(''),
+  [`npm view ${WPKG}@0.16.0 jeeves.consumerConfig`]: ok(''),
+  [`npm view ${RPKG}@0.9.0 jeeves.consumerConfig`]: ok(''),
+  [`npm view ${SPKG}@0.14.0 jeeves.consumerConfig`]: ok(''),
 };
 
 /** Workflow fixture. */
@@ -91,8 +95,8 @@ export interface WorkflowFixture {
   removed: string[];
   /** Logged lines. */
   log: string[];
-  /** Server `keys._plugin` writes performed. */
-  serverWrites: ServerKeyWrite[];
+  /** Consumer slice writes performed. */
+  sliceWrites: SliceFileWrite[];
   /** Workflow deps wired to the fakes. */
   deps: PluginWorkflowDeps;
 }
@@ -103,12 +107,14 @@ export interface WorkflowFixture {
  * @param script - Extra runner responses (override the standard ones).
  * @param legacyPkgs - Legacy dirs (forward-slash path → package name).
  * @param dryRun - Dry run.
+ * @param files - Files the fixture's reader sees (path → content).
  * @returns The fixture.
  */
 export function setupWorkflow(
   script: Parameters<typeof fakeRunner>[0] = {},
   legacyPkgs: Record<string, string> = {},
   dryRun = false,
+  files: Record<string, string> = {},
 ): WorkflowFixture {
   const fake = fakeRunner({ ...STANDARD_SCRIPT, ...script });
   const removed: string[] = [];
@@ -122,21 +128,22 @@ export function setupWorkflow(
   };
   const temp = fakeTempFiles();
   const log: string[] = [];
-  const serverWrites: ServerKeyWrite[] = [];
+  const sliceWrites: SliceFileWrite[] = [];
   const deps: PluginWorkflowDeps = {
     runner: fake.runner,
     fs,
     tempFiles: temp.files,
-    serverConfig: (write) => {
-      serverWrites.push(write);
+    consumerSlices: (write) => {
+      sliceWrites.push(write);
       return Promise.resolve(`${write.path}.bak-test`);
     },
+    readTextFile: (p) => files[norm(p)],
     configDir: CONFIG_DIR,
     log: (l) => log.push(l),
     dryRun,
     sleep: () => Promise.resolve(),
   };
-  return { fake, temp, removed, log, serverWrites, deps };
+  return { fake, temp, removed, log, sliceWrites, deps };
 }
 
 /** Legacy fs with no legacy plugin copies. */
@@ -160,13 +167,15 @@ export interface CommandTestPorts {
  * log to `console.log` (so the command's output capture sees it).
  *
  * @param ports - The test's current fakes.
- * @param serverConfig - Server config writer.
+ * @param consumerSlices - Consumer slice writer.
+ * @param readTextFile - File reader (installed manifests).
  * @param dryRun - Dry run.
  * @returns Deps.
  */
 export function commandWorkflowDeps(
   ports: CommandTestPorts,
-  serverConfig: PluginWorkflowDeps['serverConfig'],
+  consumerSlices: PluginWorkflowDeps['consumerSlices'],
+  readTextFile: ReadTextFile,
   dryRun: boolean,
 ): PluginWorkflowDeps {
   if (!ports.fake) throw new Error('no fake runner');
@@ -174,7 +183,8 @@ export function commandWorkflowDeps(
     runner: ports.fake.runner,
     fs: NO_LEGACY_FS,
     tempFiles: (ports.temp ?? fakeTempFiles()).files,
-    serverConfig,
+    consumerSlices,
+    readTextFile,
     configDir: CONFIG_DIR,
     log: (line) => {
       console.log(line);

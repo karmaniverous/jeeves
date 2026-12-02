@@ -59,7 +59,8 @@ export interface ConfigApplyHandlerOptions {
   /**
    * Redact the response's config, and refuse a patch that writes the
    * marker back at a redacted path. Consumer slices' `$secrets` fields are
-   * redacted in the response with or without it.
+   * redacted in the response, and the default marker refused there, with or
+   * without it.
    */
   redact?: RedactConfigOptions;
 }
@@ -146,10 +147,12 @@ export type ConfigApplyHandler = (
  * The response's `config` is passed through {@link redactConfig}: with
  * `options.redact`, its paths and marker; without it, only consumer slices'
  * `$secrets` fields (so a config with no `consumers` key is sent as before).
- * With `options.redact`, a patch carrying the marker at a redacted path
- * (including a consumer slice's `$secrets` field) is refused before anything
+ * A patch carrying the marker at a redacted path is refused before anything
  * is validated or written: 400 with code {@link JEEVES_CONFIG_REDACTED_WRITE}
- * naming each such path.
+ * naming each such path. With `options.redact`, the redacted paths are its
+ * paths and every consumer slice's `$secrets` fields; without it, only the
+ * `$secrets` fields, with the default marker (they are redacted on every
+ * read, so a read-edit-write round trip would otherwise save the marker).
  *
  * @param descriptor - The component descriptor.
  * @param configPath - Optional explicit config file path. When provided, takes
@@ -197,23 +200,22 @@ export function createConfigApplyHandler(
     const mergeFn = descriptor.customMerge ?? deepMerge;
     const merged = replace ? { ...patch } : mergeFn(existing.config, patch);
 
-    // Refuse the marker written back at a redacted path (nothing written)
-    if (redact) {
-      const written = markerWriteBackPaths(
-        patch,
-        [existing.config, merged],
-        redact,
-      );
-      if (written.length > 0) {
-        return {
-          status: 400,
-          body: errorBody(
-            400,
-            `The patch writes the redaction marker back at: ${written.join(', ')}`,
-            JEEVES_CONFIG_REDACTED_WRITE,
-          ),
-        };
-      }
+    // Refuse the marker written back at a redacted path (nothing written);
+    // without the option, consumer `$secrets` fields still count (Q18).
+    const written = markerWriteBackPaths(
+      patch,
+      [existing.config, merged],
+      redact ?? { paths: [] },
+    );
+    if (written.length > 0) {
+      return {
+        status: 400,
+        body: errorBody(
+          400,
+          `The patch writes the redaction marker back at: ${written.join(', ')}`,
+          JEEVES_CONFIG_REDACTED_WRITE,
+        ),
+      };
     }
 
     // Validate against schema
