@@ -70,7 +70,10 @@ export const consumerDeclarationSchema = z
   .superRefine((d, ctx) => {
     // Fields the installer writes must be ones the schema lists, so they are
     // validated and never reported as dropped.
-    const properties = d.schema.properties;
+    // A closed schema without `properties` lists none.
+    const properties =
+      d.schema.properties ??
+      (d.schema.additionalProperties === false ? {} : undefined);
     if (properties === undefined) return;
     for (const key of ['defaults', 'secrets'] as const) {
       for (const field of Object.keys(d[key] ?? {})) {

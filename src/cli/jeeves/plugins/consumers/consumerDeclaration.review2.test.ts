@@ -95,6 +95,19 @@ describe('declaration rules (review 2)', () => {
     expect(run).toThrow(`${field} is not in schema.properties`);
   });
 
+  it('treats a closed schema without properties as listing none (review 3)', () => {
+    expect(() =>
+      compileDeclaration(
+        {
+          parent: 'server',
+          schema: { type: 'object', additionalProperties: false },
+          secrets: { key: 'pluginKey' },
+        },
+        LABEL,
+      ),
+    ).toThrow('secrets.key is not in schema.properties');
+  });
+
   it('allows defaults and secrets anywhere when the schema lists no properties', () => {
     expect(() =>
       compileDeclaration(
