@@ -96,6 +96,20 @@ describe('resolveKey', () => {
     expect(await resolveKey({}, async)).toBeUndefined();
   });
 
+  it.each([
+    ['flag', { apiKey: '  ' }, 'from-env'],
+    ['variable', {}, 'from-resolve'],
+  ])('treats a blank %s as no key', async (source, opts, expected) => {
+    vi.stubEnv('TEST_KEY', source === 'variable' ? ' \t' : 'from-env');
+    expect(await resolveKey(opts, key)).toBe(expected);
+  });
+
+  it('treats a blank resolve result as no key', async () => {
+    vi.stubEnv('TEST_KEY', '');
+    const blank = serviceKey('s', { envVar: 'TEST_KEY', resolve: () => ' ' });
+    expect(await resolveKey({}, blank)).toBeUndefined();
+  });
+
   it('gives no key without resolve', async () => {
     vi.stubEnv('JEEVES_S_API_KEY', '');
     expect(await resolveKey({}, serviceKey('s'))).toBeUndefined();
@@ -105,11 +119,21 @@ describe('resolveKey', () => {
 describe('hintFor', () => {
   const refused = (status: number) =>
     new CatalogClientError(`HTTP ${String(status)}`, { status });
-  const key = serviceKey('s', { hint: (status) => `hint ${String(status)}` });
-
-  it.each([401, 403])('gives the hint for %i', (status) => {
-    expect(hintFor(refused(status), key)).toBe(`hint ${String(status)}`);
+  const key = serviceKey('s', {
+    hint: (status, { keySent }) =>
+      `hint ${String(status)} ${keySent ? 'refused' : 'missing'}`,
   });
+
+  it.each([
+    [401, true, 'hint 401 refused'],
+    [401, false, 'hint 401 missing'],
+    [403, true, 'hint 403 refused'],
+  ] as const)(
+    'gives the hint for %i, keySent %s',
+    (status, keySent, expected) => {
+      expect(hintFor(refused(status), key, keySent)).toBe(expected);
+    },
+  );
 
   it.each([
     ['a 404', refused(404)],
@@ -117,10 +141,10 @@ describe('hintFor', () => {
     ['no response', refused(0)],
     ['another error', new Error('401')],
   ])('gives none for %s', (_, err) => {
-    expect(hintFor(err, key)).toBeUndefined();
+    expect(hintFor(err, key, true)).toBeUndefined();
   });
 
   it('gives none without a hint', () => {
-    expect(hintFor(refused(401), serviceKey('s'))).toBeUndefined();
+    expect(hintFor(refused(401), serviceKey('s'), true)).toBeUndefined();
   });
 });

@@ -40,7 +40,7 @@ export async function runServiceCall(
     console.log(JSON.stringify(result, null, 2));
   } catch (err: unknown) {
     console.error(`${failPrefix}: ${ctx.api.failure(err, key)}`);
-    const hint = hintFor(err, ctx.key);
+    const hint = hintFor(err, ctx.key, key !== undefined);
     if (hint) console.error(redactKey(hint, key));
     process.exitCode = 1;
   }

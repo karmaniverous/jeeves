@@ -13,15 +13,12 @@ import {
 } from '@modelcontextprotocol/client';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
-import { MCP_PATH } from '../mcpPath.js';
-
-/** Where and how {@link rpcTo} and {@link mcpClient} reach the endpoint. */
-export interface McpRequestOptions {
-  /** Headers sent with every request (e.g. `authorization`). */
-  headers?: Record<string, string>;
-  /** The endpoint's path, as registered (default `MCP_PATH`, `/mcp`). */
-  path?: string;
-}
+import {
+  clientOptions,
+  type McpClientOptions,
+  type McpRequestOptions,
+  requestOptions,
+} from './mcpTestOptions.js';
 
 /**
  * One 2025-era JSON-RPC request (no envelope), as stateless clients send.
@@ -31,13 +28,15 @@ export interface McpRequestOptions {
  * @param params - Its params.
  * @param options - Extra request headers and the endpoint's path.
  * @returns The injected response.
+ * @throws TypeError for an unknown option (old positional headers).
  */
 export function rpcTo(
   app: FastifyInstance,
   method: string,
   params: Record<string, unknown> = {},
-  { headers = {}, path = MCP_PATH }: McpRequestOptions = {},
+  options: McpRequestOptions = {},
 ): Promise<LightMyRequestResponse> {
+  const { headers, path } = requestOptions(options);
   return app.inject({
     method: 'POST',
     url: path,
@@ -102,7 +101,7 @@ export const INITIALIZE = Object.freeze({
 /**
  * A `fetch` answered by `app.inject`, for the MCP client.
  *
- * @param app - The app serving `/mcp`.
+ * @param app - The app serving the MCP endpoint.
  * @returns The fetch.
  */
 export function injectFetchFor(
@@ -125,12 +124,6 @@ export function injectFetchFor(
   };
 }
 
-/** Options of {@link mcpClient}: {@link McpRequestOptions} and the revision. */
-export interface McpClientOptions extends McpRequestOptions {
-  /** Pin the 2026-07-28 revision (default: 2025-era negotiation). */
-  modern?: boolean;
-}
-
 /**
  * A connected MCP client over the endpoint.
  *
@@ -140,13 +133,14 @@ export interface McpClientOptions extends McpRequestOptions {
  */
 export async function mcpClient(
   app: FastifyInstance,
-  { headers = {}, path = MCP_PATH, modern = false }: McpClientOptions = {},
+  options: McpClientOptions = {},
 ): Promise<{
   /** The connected client; `close()` it when done. */
   mcp: Client;
   /** Its transport. */
   transport: StreamableHTTPClientTransport;
 }> {
+  const { headers, path, modern } = clientOptions(options);
   const mcp = new Client(
     { name: 'test', version: '0' },
     modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},

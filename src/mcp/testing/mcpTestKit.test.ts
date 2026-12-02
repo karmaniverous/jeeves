@@ -14,6 +14,8 @@ import { registerMcpEndpoint } from '../registerMcpEndpoint.js';
 import {
   INITIALIZE,
   mcpClient,
+  type McpClientOptions,
+  type McpRequestOptions,
   messageOf,
   resultOf,
   rpcTo,
@@ -87,6 +89,30 @@ describe('mcpClient', () => {
     expect(JSON.parse(textOf(result))).toEqual({ ok: true });
     await mcp.close();
     await app.close();
+  });
+});
+
+describe('options', () => {
+  const app = Fastify();
+  const headers: Record<string, string> = { authorization: 'Bearer k' };
+
+  it('rpcTo refuses headers passed where the options go (0.12-style calls)', () => {
+    expect(() =>
+      rpcTo(app, 'tools/list', {}, headers as McpRequestOptions),
+    ).toThrow(
+      new TypeError(
+        'rpcTo: (options) Unrecognized key: "authorization" (the options are { headers, path })',
+      ),
+    );
+  });
+
+  it('mcpClient refuses them too, and a path not starting with /', async () => {
+    await expect(mcpClient(app, headers as McpClientOptions)).rejects.toThrow(
+      /^mcpClient: \(options\) Unrecognized key: "authorization"/,
+    );
+    await expect(mcpClient(app, { path: 'mcp' })).rejects.toThrow(
+      /^mcpClient: path /,
+    );
   });
 });
 

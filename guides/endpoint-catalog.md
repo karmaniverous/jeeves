@@ -278,8 +278,10 @@ From 0.13.0, with `catalog` the service CLI's `status`, `config` and `config app
 ```ts
 import { readFileSync } from 'node:fs';
 
-import { Option } from '@commander-js/extra-typings';
-import { createServiceCli } from '@karmaniverous/jeeves';
+import { Option } from '@commander-js/extra-typings'; // your own dependency
+import { computeInsiderKey, createServiceCli } from '@karmaniverous/jeeves';
+
+const SOURCES = '--key, JEEVES_SERVER_KEY or -c <server config>';
 
 const program = createServiceCli(descriptor, {
   catalog,
@@ -289,24 +291,27 @@ const program = createServiceCli(descriptor, {
     options: [
       new Option('-c, --config <path>', 'Read the key from this config'),
     ],
-    // Called only when neither --key nor JEEVES_SERVER_KEY gives a key.
-    resolve: (opts) =>
-      typeof opts.config === 'string'
-        ? (
-            JSON.parse(readFileSync(opts.config, 'utf8')) as {
-              keys?: Record<string, string>;
-            }
-          ).keys?._plugin
-        : undefined,
-    hint: (status) =>
-      status === 401
-        ? 'Pass --key, set JEEVES_SERVER_KEY or use -c.'
-        : undefined,
+    // Called only when neither --key nor JEEVES_SERVER_KEY gives a key:
+    // the config file holds a seed, and the key is derived from it.
+    resolve: (opts) => {
+      if (typeof opts.config !== 'string') return undefined;
+      const { keys } = JSON.parse(readFileSync(opts.config, 'utf8')) as {
+        keys?: Record<string, string>;
+      };
+      const seed = keys?._plugin;
+      return seed === undefined ? undefined : computeInsiderKey(seed);
+    },
+    hint: (status, { keySent }) =>
+      !keySent
+        ? `The server needs a key: pass ${SOURCES}.`
+        : status === 401
+          ? `The server refused the key; check ${SOURCES}.`
+          : 'This needs an unscoped (admin) key.',
   },
 });
 ```
 
-Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or `''` means no key). The extra `options` go on each keyed command, after its own (flags that clash with `-p`, `-f` or `--replace` throw a `TypeError` at creation); put them after the subcommand (`config apply -c cfg.json`, not `config -c cfg.json apply`), as commander gives an option before a subcommand to the parent command. `hint(status)` is printed on stderr after a 401 or 403, below the failure line. The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
+Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or a blank string means no key, and a blank flag or variable falls through to the next source). A `resolve` that throws fails the command like a refused call: `<what failed>: <message>`, exit 1, nothing sent. `options` takes commander `Option` objects: import `Option` from `@commander-js/extra-typings` (or `commander`) and declare that package as a dependency of your service, since jeeves doesn't re-export it. The extra `options` go on each keyed command, after its own (flags that clash with `-p`, `-f` or `--replace` throw a `TypeError` at creation); put them after the subcommand (`config apply -c cfg.json`, not `config -c cfg.json apply`), as commander gives an option before a subcommand to the parent command. `hint(status, { keySent })` is printed on stderr after a 401 or 403, below the failure line; `keySent` says whether the call carried a key, so the hint can tell "provide a key" from "the key was refused". The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
 
 ## 7. Plugin tools in `openclaw`
 

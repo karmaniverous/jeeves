@@ -203,9 +203,20 @@ describe('apiKey (Q25c)', () => {
         `Config query failed: HTTP ${String(status)} ACME_NO: Key <redacted> refused`,
         `Hint ${String(status)} for <redacted>`,
       ]);
-      expect(hint).toHaveBeenCalledWith(status);
+      expect(hint).toHaveBeenCalledWith(status, { keySent: true });
     },
   );
+
+  it('tells the hint no key was sent', async () => {
+    const hint = vi.fn(() => 'hint');
+    srv.refuse = { status: 401, message: 'no key' };
+    await run(['config', '-p', srv.port], serverContract(hint));
+    expect(hint).toHaveBeenCalledWith(401, { keySent: false });
+    expect(srv.out).toEqual([
+      'Config query failed: HTTP 401 ACME_NO: no key',
+      'hint',
+    ]);
+  });
 
   it.each([404, 500])('prints no hint after a %i', async (status) => {
     const hint = vi.fn(() => 'hint');

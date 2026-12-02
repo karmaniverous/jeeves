@@ -28,9 +28,14 @@ export type ApiKeyResolver = (
  * Text printed on stderr after a refused call.
  *
  * @param status - The refusal's HTTP status.
+ * @param context - `keySent`: whether the call carried a key (so a hint
+ *   can say "provide a key" or "the key was refused").
  * @returns The hint, or `undefined` for none.
  */
-export type ApiKeyHint = (status: 401 | 403) => string | undefined;
+export type ApiKeyHint = (
+  status: 401 | 403,
+  context: { keySent: boolean },
+) => string | undefined;
 
 /** Whether `flags` are commander flags of an option that takes a value. */
 function takesValue(flags: string): boolean {

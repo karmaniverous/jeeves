@@ -81,9 +81,13 @@ export function addKeyOptions(
   for (const option of key.options) command.addOption(option);
 }
 
+/** Whether a source gave a key: a string with something besides spaces. */
+const given = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== '';
+
 /**
  * The key a call sends: the flag, else the variable, else `resolve` (only
- * called when both give nothing). An empty value means none.
+ * called when both give nothing). An empty or blank value means none.
  *
  * @param opts - The running command's options.
  * @param key - The key's settings.
@@ -94,10 +98,11 @@ export async function resolveKey(
   key: ServiceKey,
 ): Promise<string | undefined> {
   const flag = opts[key.attribute];
-  if (typeof flag === 'string' && flag) return flag;
+  if (given(flag)) return flag;
   const fromEnv = process.env[key.envVar];
-  if (fromEnv) return fromEnv;
-  return (await key.resolve?.(opts)) || undefined;
+  if (given(fromEnv)) return fromEnv;
+  const resolved = await key.resolve?.(opts);
+  return given(resolved) ? resolved : undefined;
 }
 
 /**
@@ -106,10 +111,17 @@ export async function resolveKey(
  *
  * @param err - The thrown error.
  * @param key - The key's settings.
+ * @param keySent - Whether the call carried a key.
  * @returns The hint, if any.
  */
-export function hintFor(err: unknown, key: ServiceKey): string | undefined {
+export function hintFor(
+  err: unknown,
+  key: ServiceKey,
+  keySent: boolean,
+): string | undefined {
   if (!key.hint || !(err instanceof CatalogClientError)) return undefined;
   const { status } = err;
-  return status === 401 || status === 403 ? key.hint(status) : undefined;
+  return status === 401 || status === 403
+    ? key.hint(status, { keySent })
+    : undefined;
 }

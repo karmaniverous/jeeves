@@ -16,10 +16,9 @@ export {
   INITIALIZE,
   injectFetchFor,
   mcpClient,
-  type McpClientOptions,
-  type McpRequestOptions,
   messageOf,
   resultOf,
   rpcTo,
   textOf,
 } from './mcpTestKit.js';
+export type { McpClientOptions, McpRequestOptions } from './mcpTestOptions.js';
