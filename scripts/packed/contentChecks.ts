@@ -120,8 +120,15 @@ export function checkMarkdownTypes(consumer: string): void {
       );
       const errors = ownTypeErrors(dir, pkg.name);
       if (form === 'none') {
-        if (errors.length === 0)
-          fail(`/markdown types: the control (${label}) type-checked`);
+        // The control must fail for the right reason: the `.md` module
+        // can't be resolved (TS2307), not a broken project.
+        const unresolved = errors.filter(
+          (e) => e.includes('error TS2307:') && e.includes('./part.md'),
+        );
+        if (unresolved.length === 0 || unresolved.length !== errors.length)
+          fail(
+            `/markdown types: the control (${label}) should fail only with TS2307 on ./part.md:\n${errors.join('\n')}`,
+          );
         continue;
       }
       if (errors.length > 0)

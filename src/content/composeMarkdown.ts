@@ -3,11 +3,11 @@
  * browser-safe; no front matter or heading interpretation.
  *
  * @remarks
- * CRLF becomes LF. Each part loses its leading and trailing blank lines
- * (lines of only spaces and tabs); a part that is then empty is dropped;
- * nothing inside a part changes. Parts are joined with exactly one blank
- * line and the result ends with exactly one `\n`. No non-empty part gives
- * `''` (spec 5.3).
+ * CRLF (any run of CRs before an LF) becomes LF. Each part loses its
+ * leading and trailing blank lines (lines of only spaces and tabs); a part
+ * that is then empty is dropped; nothing else inside a part changes. Parts
+ * are joined with exactly one blank line and the result ends with exactly
+ * one `\n`. No non-empty part gives `''` (spec 5.3).
  *
  * @module
  */
@@ -38,7 +38,7 @@ function trimBlankLines(part: string): string {
  */
 export function composeMarkdown(parts: readonly string[]): string {
   const kept = parts
-    .map((part) => trimBlankLines(part.replace(/\r\n/g, '\n')))
+    .map((part) => trimBlankLines(part.replace(/\r+\n/g, '\n')))
     .filter((part) => part !== '');
   return kept.length === 0 ? '' : `${kept.join('\n\n')}\n`;
 }

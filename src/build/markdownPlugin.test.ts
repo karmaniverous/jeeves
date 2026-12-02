@@ -76,6 +76,8 @@ describe('markdownPlugin', () => {
     'foo.md?raw',
     'foo.md?url',
     'foo.md?as=x.md',
+    '\0virtual.md',
+    'foo.MD',
     'foo.mdx',
     'foo.ts',
     'foo.md.ts',

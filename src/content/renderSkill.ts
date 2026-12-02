@@ -20,8 +20,9 @@ export interface RenderSkillInput {
   /** Skill name: lower-case words joined by single hyphens, ≤ 64 chars. */
   name: string;
   /**
-   * What the skill is for. Trimmed and whitespace runs collapsed; then
-   * 1 to 1,024 characters.
+   * What the skill is for. Trimmed and each run of whitespace (any Unicode
+   * whitespace, NBSP and line separators included) collapsed to one space;
+   * then 1 to 1,024 characters.
    */
   description: string;
   /** Skill body (Markdown); normalized with `composeMarkdown`. */
@@ -29,8 +30,9 @@ export interface RenderSkillInput {
   /**
    * Further front-matter fields the target needs, written after
    * `description` in this order. Names start with a letter and use letters,
-   * digits, `_` and `-`; `name` and `description` are reserved. Values are
-   * JSON.
+   * digits, `_` and `-`; `name` and `description` are reserved. A name
+   * YAML would read as a boolean or null (`on`, `Null`) is written quoted.
+   * Values are JSON.
    */
   frontmatter?: Readonly<Record<string, JsonValue>>;
 }
@@ -41,10 +43,20 @@ const MAX_NAME = 64;
 const MAX_DESCRIPTION = 1024;
 
 /**
- * Names a YAML parser would read as something other than a string (a
- * number, boolean or null in YAML 1.1 or 1.2). Written quoted.
+ * Plain scalars a YAML parser (1.1 or 1.2) would read as something other
+ * than a string: a number (any leading digit), or a boolean or null in any
+ * case. Names and field keys that match are written quoted.
  */
-const NON_STRING_SCALAR = /^(\d|null$|true$|false$|yes$|no$|on$|off$|y$|n$)/;
+const NON_STRING_SCALAR = /^(\d|(null|true|false|yes|no|on|off|y|n)$)/i;
+
+/**
+ * A name or key as written in YAML.
+ *
+ * @param text - The name or key.
+ * @returns It plain, or JSON-quoted when YAML would not read it as a string.
+ */
+const yamlKey = (text: string): string =>
+  NON_STRING_SCALAR.test(text) ? JSON.stringify(text) : text;
 
 /** Throw an error naming the field. */
 const invalid = (field: string, problem: string): never => {
@@ -59,7 +71,7 @@ function yamlName(name: string): string {
       `must be lower-case letters and digits in hyphen-separated words, at most ${String(MAX_NAME)} characters: ${JSON.stringify(name)}`,
     );
   }
-  return NON_STRING_SCALAR.test(name) ? JSON.stringify(name) : name;
+  return yamlKey(name);
 }
 
 /** Normalize and check the description. */
@@ -93,7 +105,7 @@ function fieldLines(fields: Readonly<Record<string, JsonValue>>): string[] {
         'must be JSON (string, finite number, boolean, null, array or plain object)',
       );
     }
-    return `${key}: ${JSON.stringify(value)}`;
+    return `${yamlKey(key)}: ${JSON.stringify(value)}`;
   });
 }
 

@@ -27,6 +27,7 @@ describe('composeMarkdown', () => {
       '---\nx: 1\n---\nbody\n',
     ],
     ['lone CR kept', ['a\rb'], 'a\rb\n'],
+    ['a run of CRs before LF to LF', ['a\r\r\nb\r\r\r\n'], 'a\nb\n'],
   ])('%s', (_label, parts, expected) => {
     expect(composeMarkdown(parts)).toBe(expected);
   });

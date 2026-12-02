@@ -103,11 +103,11 @@ export const instructions = composeMarkdown([
 Builds a `SKILL.md` for a plugin that ships a skill assembled from layers (a Claude plugin, say).
 
 - `name`: lower-case letters and digits in hyphen-separated words (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 64 characters. A name YAML would read as a number, boolean or null (`123`, `yes`, `null`) is written quoted.
-- `description`: trimmed and whitespace runs collapsed, then 1 to 1,024 characters. Written as a folded scalar, so `: `, `#` and quotes need no escaping. (jeeves keeps its own shipped skills' descriptions to 160 characters; that is jeeves' policy, not `renderSkill`'s.)
-- `frontmatter`: any further fields the target needs (`license`, `allowed-tools`, `metadata`, or one that doesn't exist yet), so a new plugin or field needs no jeeves release. Names start with a letter and use letters, digits, `_` and `-`; `name` and `description` are reserved. Values are JSON (`JsonValue`), each written on one line, which is valid YAML flow style, in the order given.
+- `description`: trimmed and each run of whitespace (any Unicode whitespace, including NBSP) collapsed to one space, then 1 to 1,024 characters. Written as a folded scalar, so `: `, `#` and quotes need no escaping. (jeeves keeps its own shipped skills' descriptions to 160 characters; that is jeeves' policy, not `renderSkill`'s.)
+- `frontmatter`: any further fields the target needs (`license`, `allowed-tools`, `metadata`, or one that doesn't exist yet), so a new plugin or field needs no jeeves release. Names start with a letter and use letters, digits, `_` and `-`; `name` and `description` are reserved. A key YAML would read as a boolean or null (`on`, `Null`, `yes`) is written quoted. Values are JSON (`JsonValue`), each written on one line, which is valid YAML flow style, in the order given.
 - `body` is normalized with `composeMarkdown`.
 
-The result is read back with `validateSkillFrontmatter`; any problem throws an error naming the field.
+Any invalid input throws an error naming the field. The result is also read back with `validateSkillFrontmatter` (jeeves' own line reader, which checks `name` and `description`); the tests check every field through a real YAML parser under YAML 1.1 and 1.2.
 
 ```ts
 import { composeMarkdown, renderSkill } from '@karmaniverous/jeeves/content';

@@ -7,8 +7,8 @@
  * Typed with its own structural type ({@link MarkdownPlugin}), which both
  * Rollup's and Vite's `Plugin` accept, so neither becomes a dependency (spec
  * Decision 103). A queried id (`foo.md?raw`, `?url`) keeps its bundler
- * meaning and is left alone. A leading UTF-8 BOM is removed; every other
- * byte is kept, CRLF included.
+ * meaning and is left alone, as is a `\0` virtual id. A leading UTF-8 BOM
+ * is removed; every other byte is kept, CRLF included.
  *
  * @module
  */
@@ -43,13 +43,14 @@ export interface MarkdownPlugin {
 const BOM = '\uFEFF';
 
 /**
- * Whether an id is an unqueried `.md` file.
+ * Whether an id is an unqueried `.md` file on disk.
  *
  * @param id - Module id.
- * @returns True for `…/foo.md`, false for `foo.md?raw` or any other id.
+ * @returns True for `…/foo.md`; false for `foo.md?raw`, a `\0` virtual
+ *   id, `foo.MD` (the extension is case-sensitive) or any other id.
  */
 const isMarkdownId = (id: string): boolean =>
-  !id.includes('?') && id.endsWith('.md');
+  !id.startsWith('\0') && !id.includes('?') && id.endsWith('.md');
 
 /**
  * Module source exporting `text` as its default export.
