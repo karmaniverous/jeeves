@@ -75,6 +75,7 @@ describe('markdownPlugin', () => {
   it.each([
     'foo.md?raw',
     'foo.md?url',
+    'foo.md?as=x.md',
     'foo.mdx',
     'foo.ts',
     'foo.md.ts',
