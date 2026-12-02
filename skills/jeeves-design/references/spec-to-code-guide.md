@@ -4,9 +4,23 @@ This document defines how developer and AI assistant collaborate to design, buil
 
 ## 1. The Spec Format
 
-A product that needs a spec (see the `jeeves-design` skill: _Do You Need a Spec?_) has a single spec file (`spec.md`), usually a plain document in a corpus. It memorializes the conclusions of design discussion (what exists, what's being built, what's been decided) and is read first by every thread that works on the product. It is the source of work items: the dev plan is the work list.
+A product that needs a spec (see the `jeeves-design` skill: _Do You Need a Spec?_) has one, usually plain documents in a corpus. It memorializes the conclusions of design discussion (what exists, what's being built, what's been decided) and is read first by every thread that works on the product. It is the source of work items: the dev plan is the work list.
+
+### Two Layouts
+
+- **Single file** (`spec.md`, template [`spec.md`](spec.md)): for small products. Current Version and Next Version are sections of one document.
+- **Split, versioned** (templates [`spec-index.md`](spec-index.md), [`decision-log.md`](decision-log.md), [`version.md`](version.md)): once a single file passes about 600 lines. Three kinds of file:
+  - **Index** (`<product>-spec.md`): a map of the files, their section states, and a locked **Current Version** that _points_ to the shipped package documentation (README, guides, changelog, skills) at the release tag, with a short capability summary. The shipped docs are updated in every PR and already describe what shipped; a second description of it would drift.
+  - **Decision log** (`<product>-decisions.md`, permanent): spec discipline, context and design principles (the box every version must fit), overview, Decisions and Open Questions numbered across versions and never renumbered, superseded documents, and the Lock Log for every file.
+  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged.
+
+  The backlog is the repo's issues: a version file lists the issues in scope instead of copying them. Section states, edit discipline and the Lock Log are the same in both layouts.
+
+A single file that grows past the threshold moves to the split layout at a release reconciliation (Stage 7), not mid-version.
 
 ### Section Reference
+
+The single-file layout's sections. In the split layout, Current Version is the index's pointer; Next Version is the version file; Design Decisions, Open Questions, Superseded Documents and the Lock Log are in the decision log; the Backlog is the repo's issues.
 
 | Section | Purpose | Default state |
 | --- | --- | --- |
@@ -68,7 +82,7 @@ Key principles:
 - Record initial design decisions
 - Identify open questions
 
-**Output:** A populated Next Version section with Scope, Architecture, initial Decisions, and a skeletal Dev Plan.
+**Output:** A populated Next Version section with Scope, Architecture, initial Decisions, and a skeletal Dev Plan. In the split layout: a new version file (`<product>-v<version>.md`, from the template) with Theme, Scope (the issues in scope, from the repo's backlog) and Design, initial Decisions and Open Questions appended to the decision log, the version file added to the index's map, and a skeletal Dev Plan.
 
 **Who drives:** Developer sets direction; assistant drafts, proposes, and challenges.
 
@@ -131,6 +145,7 @@ Key principles:
 - Update README, CHANGELOG, API docs
 - Verify that shipped content (skills, prompt rules) reflects new capabilities
 - Update spec to reflect any implementation-time decisions
+- In the split layout, the shipped docs are what the index's Current Version will point to: they must describe the version completely. When the version is implemented, the version file is frozen (locked whole, logged in the Lock Log) for the release gate.
 
 **Output:** Documentation that matches code. No stale references.
 
@@ -160,6 +175,16 @@ Key principles:
 - Close resolved Open Questions
 - Add any new backlog items discovered during implementation
 - If the shipped Next Version leaves an empty Backlog and no Open Questions, propose retiring the spec (fold what remains into README/docs)
+
+In the split layout, reconciliation instead:
+
+- Checks the shipped guides, README and skills against the code at the release tag, and files an issue for anything that differs
+- Moves the version file to `archive/` unchanged
+- Rewrites the index's Current Version pointer once (developer-approved): the release tag, the documentation links and the capability summary; then re-locks it (Lock Log entry)
+- Closes resolved Open Questions in the decision log
+- Starts the next version file when the developer names the next version (Stage 1)
+
+A single-file spec past about 600 lines moves to the split layout here: Current Version becomes the index's pointer; Overview, Vision (or other context), Design Decisions, Open Questions, Superseded Documents and the Lock Log move to the decision log with their numbers and states; Backlog entries become issues.
 
 **Output:** A clean spec ready for the next design cycle, or a retired one.
 
@@ -218,14 +243,14 @@ Before any release, these gates must pass:
 - [ ] Verification Checklist: all items checked
 - [ ] Design Decisions: no unrecorded decisions from implementation
 
-The spec is frozen (whole spec locked) from here until reconciliation.
+The spec is frozen (whole spec locked; in the split layout, the version file) from here until reconciliation.
 
 ### Release Gate (requires explicit developer approval)
 
 - [ ] Version bumped appropriately (semver)
 - [ ] Published to registry
 - [ ] GitHub release created
-- [ ] Spec archived as `spec-v{version}.md`
+- [ ] Spec archived as `spec-v{version}.md` (split layout: the version file stays locked; it moves to `archive/` at reconciliation)
 
 ## 5. Conversation Engine Patterns
 

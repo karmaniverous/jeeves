@@ -46,6 +46,10 @@ Design-first principles (converge on the design before coding, services-first ar
 - **Import `.md` as strings** with `markdownPlugin()` from `@karmaniverous/jeeves/build` in the Rollup and Vitest configs, and type them with `/// <reference types="@karmaniverous/jeeves/markdown" />` (or `compilerOptions.types`).
 - The [Markdown Content](https://docs.karmanivero.us/jeeves/documents/Markdown_Content.html) guide walks through the setup.
 
+## Jeeves Components
+
+Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, OpenClaw plugin, `-mcp` or `-claude` package)? Follow the component pattern in the [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) guide from `@karmaniverous/jeeves`: packages, depending on core, catalog, errors, config and redaction, auth, descriptor, content layers, plugin, service CLI, MCP and gates.
+
 ## Testing
 
 - **Unit tests** for pure services (no fs/process/network).
