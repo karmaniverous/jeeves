@@ -107,7 +107,7 @@ describe('executeConsumerStep', () => {
       runner: fakeRunner({ 'openclaw plugins inspect': failed() }).runner,
     });
     await expect(executeConsumerStep(checkStep, p)).rejects.toThrow(
-      /Can't read/,
+      /Can't check/,
     );
     expect(log).toEqual([]);
   });

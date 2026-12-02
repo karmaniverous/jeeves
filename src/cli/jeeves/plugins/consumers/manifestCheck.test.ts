@@ -71,27 +71,69 @@ describe('checkConsumerManifest', () => {
     );
   });
 
-  it.each<[string, Record<string, unknown> | undefined, string | undefined]>([
-    ['the plugin is not reported', undefined, undefined],
-    ['there is no schema and no root dir', {}, undefined],
-    ['the schema has no properties', { configJsonSchema: {} }, undefined],
-    ['the manifest file is unreadable', { rootDir: ROOT }, undefined],
-    ['the manifest file is not JSON', { rootDir: ROOT }, '{'],
-    ['the manifest file is not an object', { rootDir: ROOT }, '[]'],
-    ['the manifest has no configSchema', { rootDir: ROOT }, '{}'],
-  ])('fails when %s', async (_name, plugin, manifest) => {
-    const { result } = check(plugin, manifest);
-    await expect(result).rejects.toThrow(
-      new ConsumerConfigError(
-        `Can't read ${ID}'s openclaw.plugin.json configSchema after install. No plugin config was written; the parent slice stays. Re-run once fixed.`,
-      ),
-    );
-  });
+  const manifestPath = join(ROOT, 'openclaw.plugin.json');
+
+  it.each<
+    [string, Record<string, unknown> | undefined, string | undefined, string]
+  >([
+    [
+      'the plugin is not reported',
+      undefined,
+      undefined,
+      `OpenClaw does not report ${ID} as installed`,
+    ],
+    [
+      'there is no schema and no root dir',
+      {},
+      undefined,
+      'its inspect record has neither configJsonSchema nor rootDir',
+    ],
+    [
+      'the schema has no properties',
+      { configJsonSchema: {} },
+      undefined,
+      'its configSchema has no properties',
+    ],
+    [
+      'the manifest file is unreadable',
+      { rootDir: ROOT },
+      undefined,
+      `${manifestPath} can't be read`,
+    ],
+    [
+      'the manifest file is not JSON',
+      { rootDir: ROOT },
+      '{',
+      `${manifestPath} is not a JSON object`,
+    ],
+    [
+      'the manifest file is not an object',
+      { rootDir: ROOT },
+      '[]',
+      `${manifestPath} is not a JSON object`,
+    ],
+    [
+      'the manifest has no configSchema',
+      { rootDir: ROOT },
+      '{}',
+      'its configSchema has no properties',
+    ],
+  ])(
+    'fails, saying why, when %s (review 1)',
+    async (_name, plugin, manifest, why) => {
+      const { result } = check(plugin, manifest);
+      await expect(result).rejects.toThrow(
+        new ConsumerConfigError(
+          `Can't check ${ID}'s openclaw.plugin.json configSchema after install: ${why}. No plugin config was written; the parent slice stays. Re-run once fixed.`,
+        ),
+      );
+    },
+  );
 
   it('fails with the reason when inspect fails', async () => {
     const fake = fakeRunner({ [INSPECT]: failed('boom', 3) });
     await expect(
       checkConsumerManifest(fake.runner, () => undefined, ID, ['pluginKey']),
-    ).rejects.toThrow(`after install (${INSPECT} exited 3).`);
+    ).rejects.toThrow(`after install: ${INSPECT} exited 3.`);
   });
 });
