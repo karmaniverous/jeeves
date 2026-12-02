@@ -119,7 +119,8 @@
     },
     "./markdown": {
       "types": "./dist/markdown/index.d.ts"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",

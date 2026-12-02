@@ -27,12 +27,17 @@ const BLOCK_HOOKS = [
 /** Probe run with built-ins blocked: imports and exercises each export. */
 const BROWSER_PROBE = [
   `const content = await import('${pkg.name}/content');`,
-  `const expected = ['composeMarkdown', 'platformContent', 'renderSkill'];`,
+  `const expected = ['composeMarkdown', 'fileSource', 'packageSource', 'platformContent', 'renderSkill'];`,
   `if (JSON.stringify(Object.keys(content).sort()) !== JSON.stringify(expected)) throw new Error('exports: ' + Object.keys(content));`,
   `if (content.composeMarkdown(['a', 'b']) !== 'a\\n\\nb\\n') throw new Error('composeMarkdown');`,
   `const skill = content.renderSkill({ name: 'p', description: 'P.', body: 'B', frontmatter: { license: 'MIT' } });`,
   `if (skill !== '---\\nname: p\\ndescription: >-\\n  P.\\nlicense: "MIT"\\n---\\n\\nB\\n') throw new Error('renderSkill: ' + skill);`,
   `if (content.platformContent.destructiveConfirmation.trim() === '') throw new Error('platformContent');`,
+  `const part = content.packageSource('@scope/skills', 'intro', { onMissing: 'fallback', fallback: 'F' });`,
+  `if (part.kind !== 'package' || part.ref !== 'intro' || !Object.isFrozen(part)) throw new Error('packageSource');`,
+  `if (content.fileSource('a.md', { select: { heading: 'A' } }).select.heading !== 'A') throw new Error('fileSource');`,
+  `let invalid = false; try { content.packageSource('../x', 'a'); } catch { invalid = true; }`,
+  `if (!invalid) throw new Error('packageSource accepted a path as a package name');`,
   `const catalog = await import('${pkg.name}/catalog');`,
   `if (typeof catalog.defineCatalog !== 'function') throw new Error('catalog');`,
   `let blocked = false; try { await import('node:fs'); } catch { blocked = true; }`,

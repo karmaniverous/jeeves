@@ -112,9 +112,15 @@ describe('libraryEntries', () => {
 
   it('has one entry point per package.json export with code', () => {
     const exported = Object.values(pkg.exports).flatMap((e) =>
-      'import' in e ? [e.import.replace(/^\.\/dist\/|\.js$/g, '')] : [],
+      typeof e === 'object' && 'import' in e
+        ? [e.import.replace(/^\.\/dist\/|\.js$/g, '')]
+        : [],
     );
     expect(Object.keys(libraryEntries).sort()).toEqual(exported.sort());
+  });
+
+  it('exports ./package.json, so its folder can be found (spec 5.5)', () => {
+    expect(pkg.exports['./package.json']).toBe('./package.json');
   });
 
   it('exports /markdown as types only (spec 5.2)', () => {
