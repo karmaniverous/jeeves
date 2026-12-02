@@ -27,13 +27,20 @@ const postMock = vi.hoisted(() => vi.fn());
 
 vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
   const actual = await importOriginal<typeof PluginDepsModule>();
-  const { createServerConfigWriter } =
-    await import('./plugins/serverConfigWrite.js');
+  const { createConsumerSliceWriter } =
+    await import('./plugins/consumers/sliceWrite.js');
+  const { nodeReadTextFile } =
+    await import('./plugins/consumers/parentConfig.js');
   const { commandWorkflowDeps } = await import('./plugins/workflowTestKit.js');
   return {
     ...actual,
     createPluginWorkflowDeps: (dryRun: boolean) =>
-      commandWorkflowDeps(state, createServerConfigWriter(), dryRun),
+      commandWorkflowDeps(
+        state,
+        createConsumerSliceWriter(),
+        nodeReadTextFile,
+        dryRun,
+      ),
   };
 });
 
@@ -68,6 +75,7 @@ describe('jeeves update (post-plugin steps)', () => {
       ),
       [`npm view ${WPKG}`]: ok('"0.16.0"'),
       [`npm view ${WPKG}@0.16.0 jeeves.conversationHooks`]: ok(''),
+      [`npm view ${WPKG}@0.16.0 jeeves.consumerConfig`]: ok(''),
     });
   });
 

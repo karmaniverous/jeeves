@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ConsumerConfigResolution } from './consumers/consumerResolve.js';
 import {
   describePluginConfig,
   pluginConfigNotices,
@@ -11,7 +12,6 @@ const SEED = 'a'.repeat(64);
 
 const resolution: PluginConfigResolution = {
   ops: [],
-  secrets: [SEED],
   unknownPluginIds: ['jeeves-future-openclaw'],
   values: [
     {
@@ -20,14 +20,6 @@ const resolution: PluginConfigResolution = {
       value: '/cfg',
       source: 'option',
       secret: false,
-      write: true,
-    },
-    {
-      pluginId: S,
-      key: 'pluginKey',
-      value: SEED,
-      source: 'generated',
-      secret: true,
       write: true,
     },
     {
@@ -41,60 +33,67 @@ const resolution: PluginConfigResolution = {
   ],
 };
 
+const consumers: ConsumerConfigResolution = {
+  writes: [
+    {
+      path: '/cfg/jeeves-server/config.json',
+      parent: 'server',
+      changes: [{ consumerId: S, next: { key: SEED } }],
+      set: [`consumers.${S}: key (secret)`],
+    },
+  ],
+  ops: [],
+  secrets: [SEED],
+  values: [
+    {
+      pluginId: S,
+      key: 'pluginKey',
+      value: SEED,
+      source: 'generated',
+      secret: true,
+      write: true,
+    },
+  ],
+  checks: [],
+  warnings: ['something to check'],
+  notices: ['something dropped'],
+};
+
 describe('describePluginConfig', () => {
-  it('lists values with provenance and redacts secrets', () => {
-    const lines = describePluginConfig(resolution);
+  it('lists values with provenance, slice writes, warnings and notices, redacted', () => {
+    const lines = describePluginConfig(resolution, consumers);
     expect(lines).toEqual([
       'Plugin config:',
       `  ${S}.configRoot = "/cfg" (option; write)`,
-      `  ${S}.pluginKey = <redacted> (generated; write)`,
       `  ${S}.apiUrl = "http://x" (existing; keep)`,
+      `  ${S}.pluginKey = <redacted> (generated; write)`,
+      `  consumers.${S}: key (secret) (/cfg/jeeves-server/config.json; values not shown; write)`,
+      '  warning: something to check',
+      '  notice: something dropped',
       '  jeeves-future-openclaw: no known config schema; config left unchanged',
     ]);
     expect(lines.join('\n')).not.toContain(SEED);
   });
 
-  it('prints nothing for an empty resolution', () => {
+  it('prints nothing for nothing', () => {
+    expect(describePluginConfig()).toEqual([]);
     expect(
-      describePluginConfig({
-        ops: [],
-        values: [],
-        secrets: [],
-        unknownPluginIds: [],
-      }),
+      describePluginConfig({ ops: [], values: [], unknownPluginIds: [] }),
     ).toEqual([]);
   });
 });
 
-describe('server key lines and notices', () => {
-  const withServer: PluginConfigResolution = {
-    ...resolution,
-    unknownPluginIds: [],
-    serverKeyWrite: {
-      path: '/cfg/jeeves-server/config.json',
-      value: SEED,
-      expect: { kind: 'absent' },
-    },
-    warnings: ['something to check'],
-  };
-
-  it('describes the planned server write and warnings, redacted', () => {
-    const lines = describePluginConfig(withServer);
-    expect(lines.slice(-2)).toEqual([
-      '  jeeves-server keys._plugin = <redacted> (/cfg/jeeves-server/config.json; currently unset; write)',
-      '  warning: something to check',
-    ]);
-    expect(lines.join('\n')).not.toContain(SEED);
-  });
-
-  it('repeats warnings and adds the restart notice only after a live write', () => {
-    expect(pluginConfigNotices(withServer, true)).toEqual([
+describe('pluginConfigNotices', () => {
+  it('repeats warnings and notices, and adds the restart notice only after a live write', () => {
+    expect(pluginConfigNotices(consumers, true)).toEqual([
       'Warning: something to check',
+      'Notice: something dropped',
     ]);
-    const live = pluginConfigNotices(withServer, false);
-    expect(live).toHaveLength(2);
-    expect(live[1]).toContain('Restart jeeves-server');
+    const live = pluginConfigNotices(consumers, false);
+    expect(live.at(-1)).toBe(
+      `Updated consumers.${S} in /cfg/jeeves-server/config.json (values not shown). Restart jeeves-server to apply it.`,
+    );
     expect(live.join('\n')).not.toContain(SEED);
-    expect(pluginConfigNotices(resolution, false)).toEqual([]);
+    expect(pluginConfigNotices(undefined, false)).toEqual([]);
   });
 });

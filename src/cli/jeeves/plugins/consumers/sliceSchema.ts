@@ -1,0 +1,129 @@
+/**
+ * The JSON Schema keyword subset a consumer may use for its config slice,
+ * and its compilation to Zod with `z.fromJSONSchema`. Pure.
+ *
+ * @remarks
+ * Zod marks `z.fromJSONSchema` semi-experimental, so only a documented subset
+ * is accepted (spec 5.8): `type` (`object`, `string`, `number`, `integer`,
+ * `boolean`, `array`), `properties`, `required`, `additionalProperties`
+ * (boolean), `items`, `enum`, `const`, `minLength`, `maxLength`, `pattern`,
+ * `minimum`, `maximum`, `minItems`, `maxItems`, `default`, `description`.
+ * Any other keyword fails, at any depth. The root must be `type: "object"`
+ * (a slice is an object). A type-specific keyword needs the matching `type`
+ * beside it (`minLength`, `maxLength`, `pattern`: `string`; `minimum`,
+ * `maximum`: `number` or `integer`; `items`, `minItems`, `maxItems`:
+ * `array`; `properties`, `required`, `additionalProperties`: `object`), and
+ * `minItems`/`maxItems` need `items`: Zod 4.6.7 silently drops those
+ * constraints otherwise, so they are refused rather than lost. Each keyword
+ * has a test, so a Zod change fails jeeves' CI instead of reaching a user.
+ *
+ * @module
+ */
+
+import { z } from 'zod';
+
+const count = z.int().nonnegative().optional();
+
+/** Type-specific keywords and the `type` values they need. */
+const KEYWORD_TYPES: Readonly<Record<string, readonly string[]>> = {
+  minLength: ['string'],
+  maxLength: ['string'],
+  pattern: ['string'],
+  minimum: ['number', 'integer'],
+  maximum: ['number', 'integer'],
+  items: ['array'],
+  minItems: ['array'],
+  maxItems: ['array'],
+  properties: ['object'],
+  required: ['object'],
+  additionalProperties: ['object'],
+};
+
+/**
+ * Strict schema of the supported subset (recursive through `properties` and
+ * `items`): any other keyword is an error.
+ */
+export const sliceJsonSchemaSchema = z
+  .strictObject({
+    /** One of the supported JSON types. */
+    type: z
+      .enum(['object', 'string', 'number', 'integer', 'boolean', 'array'])
+      .optional(),
+    /** Object properties. */
+    get properties() {
+      return z.record(z.string(), sliceJsonSchemaSchema).optional();
+    },
+    /** Required property names. */
+    required: z.array(z.string()).optional(),
+    /** Whether properties not listed are allowed. */
+    additionalProperties: z.boolean().optional(),
+    /** Array item schema. */
+    get items() {
+      return sliceJsonSchemaSchema.optional();
+    },
+    /** Allowed values. */
+    enum: z.array(z.unknown()).min(1).optional(),
+    /** The only allowed value. */
+    const: z.unknown().optional(),
+    /** Minimum string length. */
+    minLength: count,
+    /** Maximum string length. */
+    maxLength: count,
+    /** String pattern (a JavaScript regular expression source). */
+    pattern: z.string().optional(),
+    /** Inclusive lower bound. */
+    minimum: z.number().optional(),
+    /** Inclusive upper bound. */
+    maximum: z.number().optional(),
+    /** Minimum array length. */
+    minItems: count,
+    /** Maximum array length. */
+    maxItems: count,
+    /** Default value (documentation; the declaration's `defaults` are written). */
+    default: z.unknown().optional(),
+    /** Description. */
+    description: z.string().optional(),
+  })
+  .superRefine((schema, ctx) => {
+    for (const [keyword, types] of Object.entries(KEYWORD_TYPES)) {
+      if (!(keyword in schema)) continue;
+      if (schema.type === undefined || !types.includes(schema.type)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [keyword],
+          message: `${keyword} needs type ${types.map((t) => `"${t}"`).join(' or ')} beside it`,
+        });
+      }
+    }
+    if (
+      (schema.minItems !== undefined || schema.maxItems !== undefined) &&
+      schema.items === undefined
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['items'],
+        message: 'minItems and maxItems need items beside them',
+      });
+    }
+  });
+
+/** A schema in the supported subset. */
+export type SliceJsonSchema = z.infer<typeof sliceJsonSchemaSchema>;
+
+/** The root slice schema: the subset, with `type: "object"`. */
+export const sliceRootSchema = sliceJsonSchemaSchema.refine(
+  (schema) => schema.type === 'object',
+  { error: 'The slice schema must have type "object"', path: ['type'] },
+);
+
+/**
+ * Compile a slice schema (already checked against the subset) to Zod.
+ *
+ * @param schema - Slice schema.
+ * @returns The Zod schema.
+ * @throws Error with Zod's message when `z.fromJSONSchema` rejects it (e.g.
+ *   an invalid `pattern`).
+ */
+export function compileSliceSchema(schema: SliceJsonSchema): z.ZodType {
+  return z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]);
+}

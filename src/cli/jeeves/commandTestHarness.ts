@@ -115,12 +115,14 @@ export function useCommandTest(
  * @param entries - `plugins.entries` (default none).
  * @param installed - Whether `SPKG@0.14.0` is already installed.
  * @param hooks - The package's `jeeves.conversationHooks` output.
+ * @param consumerConfig - Its `jeeves.consumerConfig` output (default none).
  * @returns A script for `fakeRunner`.
  */
 export const serverPluginScript = (
   entries?: Record<string, unknown>,
   installed = false,
   hooks = '',
+  consumerConfig = '',
 ): Record<string, CommandResult> => ({
   'openclaw --version': ok('OpenClaw 2026.9.6'),
   'openclaw config get plugins': ok(
@@ -131,6 +133,7 @@ export const serverPluginScript = (
   ),
   [`npm view ${SPKG}`]: ok('"0.14.0"'),
   [`npm view ${SPKG}@0.14.0 jeeves.conversationHooks`]: ok(hooks),
+  [`npm view ${SPKG}@0.14.0 jeeves.consumerConfig`]: ok(consumerConfig),
 });
 
 /**
@@ -155,3 +158,55 @@ export function writeServerConfig(configRoot: string, value: unknown): void {
     JSON.stringify(value, null, 2) + '\n',
   );
 }
+
+/**
+ * A `jeeves-server-openclaw` consumer declaration, shaped like the one
+ * jeeves-server 3.17 is expected to publish: a `key` seed synced with the
+ * plugin's `pluginKey`, and a defaulted `scope`.
+ */
+export const SERVER_DECLARATION = {
+  parent: 'server',
+  schema: {
+    type: 'object',
+    properties: {
+      key: { type: 'string', minLength: 1 },
+      scope: { type: 'string', enum: ['all', 'read'] },
+    },
+    additionalProperties: false,
+  },
+  defaults: { scope: 'all' },
+  secrets: { key: 'pluginKey' },
+};
+
+/**
+ * Fake OpenClaw for installing a server plugin that declares consumer
+ * config: as {@link serverPluginScript}, the package at 0.14.0 declaring
+ * `declaration`, and an installed 0.13.0 (so it is reinstalled) whose
+ * manifest `configSchema` declares `manifestFields`.
+ *
+ * @param entries - `plugins.entries` (default none).
+ * @param declaration - The `jeeves.consumerConfig` value.
+ * @param manifestFields - Fields the installed manifest declares.
+ * @returns A script for `fakeRunner`.
+ */
+export const consumerScript = (
+  entries?: Record<string, unknown>,
+  declaration: unknown = SERVER_DECLARATION,
+  manifestFields: readonly string[] = ['configRoot', 'apiUrl', 'pluginKey'],
+): Record<string, CommandResult> => ({
+  ...serverPluginScript(entries, false, '', JSON.stringify(declaration)),
+  'openclaw plugins inspect --all --json': ok(
+    JSON.stringify([
+      {
+        ...npmRecord(S, SPKG, '0.13.0'),
+        plugin: {
+          id: S,
+          version: '0.13.0',
+          configJsonSchema: {
+            properties: Object.fromEntries(manifestFields.map((f) => [f, {}])),
+          },
+        },
+      },
+    ]),
+  ),
+});

@@ -50,6 +50,10 @@ const rootAndCatalog: Stage = {
     `if (JSON.stringify(redactConfig(secret, { paths: ['keys.*.key'] })) !== JSON.stringify({ keys: { a: { key: REDACTED } }, consumers: { c: { $secrets: ['s'], s: REDACTED } } })) throw new Error('redactConfig failed');`,
     `const queried = await createConfigQueryHandler(() => secret, { redact: { paths: ['keys.*.key'] } })({ path: '$..key' });`,
     `if (JSON.stringify(queried.body) !== JSON.stringify({ result: [REDACTED], count: 1 })) throw new Error('config query redaction failed: ' + JSON.stringify(queried.body));`,
+    // Consumer config (spec 5.8): the parent's consumer area keeps $secrets.
+    `const { consumersSchema } = await import('${pkg.name}');`,
+    `const parsedConsumers = consumersSchema.parse({ c: { $secrets: ['s'], s: 'v', n: 1 } });`,
+    `if (JSON.stringify(parsedConsumers) !== JSON.stringify({ c: { $secrets: ['s'], s: 'v', n: 1 } })) throw new Error('consumersSchema failed: ' + JSON.stringify(parsedConsumers));`,
   ].join('\n'),
   typeProbe: [
     `import { createPluginToolset, createServiceCli, type RedactConfigOptions, type ServiceCliOptions } from '${pkg.name}';`,
@@ -57,6 +61,8 @@ const rootAndCatalog: Stage = {
     `const probeCliOptions: ServiceCliOptions = { catalog: probeCatalog };`,
     `export const probeCli = (descriptor: Parameters<typeof createServiceCli>[0]) => createServiceCli(descriptor, probeCliOptions);`,
     `export const probeRedact: RedactConfigOptions = { paths: ['keys.*.key'], marker: '***' };`,
+    `import { consumersSchema, type ConsumerConfigs } from '${pkg.name}';`,
+    `export const probeConsumers: ConsumerConfigs = consumersSchema.parse({ c: { $secrets: ['s'] } });`,
   ].join('\n'),
 };
 

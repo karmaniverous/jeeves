@@ -8,6 +8,7 @@
 
 import { formatCommand } from './commandLine.js';
 import { entryPath, restoreLoadOp } from './configPatch.js';
+import { describeConsumerStep } from './consumers/consumerSteps.js';
 import { MIGRATION_SWEEP_LINE } from './migrationSweep.js';
 import {
   BATCH_FILE_PLACEHOLDER,
@@ -19,7 +20,7 @@ import {
   pluginInstallArgs,
 } from './openclawCommands.js';
 import type { PlanStep } from './plan.js';
-import { redactSecrets, SECRET_PLACEHOLDER } from './secrets.js';
+import { redactSecrets } from './secrets.js';
 
 /**
  * Display form of a batch write: the command line (temp file placeholder)
@@ -77,10 +78,9 @@ export function describeStep(step: PlanStep): string[] {
       return [MIGRATION_SWEEP_LINE];
     case 'removeDir':
       return [`remove legacy plugin copy: ${step.path}`];
-    case 'serverKeyWrite':
-      return [
-        `set keys._plugin = ${SECRET_PLACEHOLDER} in ${step.write.path} (${step.write.expect.kind === 'absent' ? 'currently unset' : 'replacing the current seed'}; backup ${step.write.path}.bak-<timestamp> first, then atomic write; restart jeeves-server afterwards)`,
-      ];
+    case 'consumerSliceWrite':
+    case 'consumerManifestCheck':
+      return describeConsumerStep(step);
     case 'repairAfterUninstall': {
       const lines = step.pluginIds.map(
         (id) =>

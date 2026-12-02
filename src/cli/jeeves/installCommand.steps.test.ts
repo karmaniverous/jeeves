@@ -26,13 +26,20 @@ const postMock = vi.hoisted(() => vi.fn());
 
 vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
   const actual = await importOriginal<typeof PluginDepsModule>();
-  const { createServerConfigWriter } =
-    await import('./plugins/serverConfigWrite.js');
+  const { createConsumerSliceWriter } =
+    await import('./plugins/consumers/sliceWrite.js');
+  const { nodeReadTextFile } =
+    await import('./plugins/consumers/parentConfig.js');
   const { commandWorkflowDeps } = await import('./plugins/workflowTestKit.js');
   return {
     ...actual,
     createPluginWorkflowDeps: (dryRun: boolean) =>
-      commandWorkflowDeps(state, createServerConfigWriter(), dryRun),
+      commandWorkflowDeps(
+        state,
+        createConsumerSliceWriter(),
+        nodeReadTextFile,
+        dryRun,
+      ),
   };
 });
 

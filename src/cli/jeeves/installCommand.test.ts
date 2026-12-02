@@ -23,20 +23,27 @@ import { registerInstallCommand } from './installCommand.js';
 import { fakeRunner, ok } from './plugins/fakePorts.js';
 import { MissingPluginConfigError } from './plugins/pluginConfigResolve.js';
 import type * as PluginDepsModule from './plugins/pluginDeps.js';
-import { type CommandTestPorts, S } from './plugins/workflowTestKit.js';
+import { type CommandTestPorts, S, SPKG } from './plugins/workflowTestKit.js';
 import type * as PostPluginModule from './postPluginSteps.js';
 
 const state = vi.hoisted((): CommandTestPorts => ({}));
 
 vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
   const actual = await importOriginal<typeof PluginDepsModule>();
-  const { createServerConfigWriter } =
-    await import('./plugins/serverConfigWrite.js');
+  const { createConsumerSliceWriter } =
+    await import('./plugins/consumers/sliceWrite.js');
+  const { nodeReadTextFile } =
+    await import('./plugins/consumers/parentConfig.js');
   const { commandWorkflowDeps } = await import('./plugins/workflowTestKit.js');
   return {
     ...actual,
     createPluginWorkflowDeps: (dryRun: boolean) =>
-      commandWorkflowDeps(state, createServerConfigWriter(), dryRun),
+      commandWorkflowDeps(
+        state,
+        createConsumerSliceWriter(),
+        nodeReadTextFile,
+        dryRun,
+      ),
   };
 });
 
@@ -79,9 +86,9 @@ describe('jeeves install (plugin config)', () => {
     const cfg = join(paths.dir, 'cfg');
     await run('-c', cfg);
     expect(installs()).toEqual([]);
-    // No server config: plugin side kept, with a warning; nothing created.
+    // A server plugin before 3.17 declares nothing: Q16 warning, no write.
     expect(out.join('\n')).toContain(
-      `Warning: ${serverConfigPath(cfg)} not found`,
+      `Warning: ${SPKG}@0.14.0 declares no jeeves.consumerConfig`,
     );
     expect(existsSync(serverConfigPath(cfg))).toBe(false);
     expect(batch()).toEqual([
@@ -121,6 +128,7 @@ describe('jeeves install (plugin config)', () => {
         pkgs.flatMap((p) => [
           [`npm view ${p}`, ok('"1.0.0"')],
           [`npm view ${p}@1.0.0 jeeves.conversationHooks`, ok('')],
+          [`npm view ${p}@1.0.0 jeeves.consumerConfig`, ok('')],
         ]),
       ),
     });

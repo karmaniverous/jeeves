@@ -25,7 +25,6 @@ const plan = () =>
         { path: `${META}.config.configRoot`, value: '/srv/cfg' },
       ],
       values: [],
-      secrets: [],
       unknownPluginIds: [],
     },
   );
@@ -36,8 +35,8 @@ const short = (line: string): string =>
     line,
   )?.[1] ?? line;
 
-const noServerWrite = (): Promise<string> =>
-  Promise.reject(new Error('must not write the server config'));
+const noSliceWrite = (): Promise<string> =>
+  Promise.reject(new Error('must not write a parent config'));
 
 const setup = (runner = fakeRunner(), dryRun = false) => {
   const temp = fakeTempFiles();
@@ -52,7 +51,8 @@ const setup = (runner = fakeRunner(), dryRun = false) => {
       removeDir: () => undefined,
     },
     tempFiles: temp.files,
-    serverConfig: noServerWrite,
+    consumerSlices: noSliceWrite,
+    readTextFile: () => undefined,
     log: (l: string) => log.push(l),
     dryRun,
     clock: () => now,
@@ -116,7 +116,6 @@ describe('executePlan (install plan order)', () => {
       {
         ops: [{ path: `${WATCHER}.config.configRoot`, value: '/srv/cfg' }],
         values: [],
-        secrets: [],
         unknownPluginIds: [],
       },
     );

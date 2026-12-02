@@ -203,7 +203,9 @@ Component services wire this into their HTTP server to expose config for diagnos
 
 ### Redaction
 
-`redactConfig(config, { paths, marker? })` returns a deep copy (the config as JSON sees it: a `Date` becomes its string, a class instance a plain object) with each string at a dot path (`keys.*.key`, `api.apiKey`; `*` is one segment, over object keys and array indices) replaced by the marker, `REDACTED` (`'[REDACTED]'`) by default. It also always redacts, in every slice under `consumers`, each field that slice's `$secrets` lists. Pass the same `{ paths, marker? }` as `redact` to the handlers: `createConfigQueryHandler(getConfig, { redact })` redacts the whole config **before** the JSONPath, so `?path=$.keys` can't reach a secret; `createConfigApplyHandler(descriptor, configPath, { redact })` redacts the config it returns and refuses (400, `JEEVES_CONFIG_REDACTED_WRITE`, each path named, nothing written) a patch that writes the marker back at a redacted path. Consumer `$secrets` fields are redacted with or without the option; without it, a config with no consumer secrets is returned exactly as before.
+`redactConfig(config, { paths, marker? })` returns a deep copy (the config as JSON sees it: a `Date` becomes its string, a class instance a plain object) with each string at a dot path (`keys.*.key`, `api.apiKey`; `*` is one segment, over object keys and array indices) replaced by the marker, `REDACTED` (`'[REDACTED]'`) by default. It also always redacts, in every slice under `consumers`, each field that slice's `$secrets` lists. Pass the same `{ paths, marker? }` as `redact` to the handlers: `createConfigQueryHandler(getConfig, { redact })` redacts the whole config **before** the JSONPath, so `?path=$.keys` can't reach a secret; `createConfigApplyHandler(descriptor, configPath, { redact })` redacts the config it returns and refuses (400, `JEEVES_CONFIG_REDACTED_WRITE`, each path named, nothing written) a patch that writes the marker back at a redacted path. Consumer `$secrets` fields are redacted, and the default marker refused there, with or without the option; without it, a config with no consumer secrets is returned exactly as before.
+
+A parent component takes its consumers' slices (see [Consumer config](#consumer-config)) by adding `consumers: consumersSchema.optional()` to its config schema; `ConsumerConfigs` is its type. The schema keeps every slice field and `$secrets`, so the handlers can redact them.
 
 ## Managed Blocks
 
@@ -307,13 +309,13 @@ OpenClaw must already be installed; `jeeves` checks for it and never installs it
 1. Renders the SOUL.md/AGENTS.md managed blocks (your content outside the markers is kept) and the core config if it's missing. It never writes TOOLS.md, HEARTBEAT.md, anything under `skills/` or the spec templates (those ship with the jeeves-design skill in jeeves-tools).
 2. For each plugin (default: `runner`, `watcher`, `server`, `meta` at `latest`), resolves an exact version with `npm view`. A plugin is skipped in step 3 when that exact version is already installed. The CLI reads OpenClaw's install records once with `openclaw plugins inspect --all --json` (no plugin code is loaded) and skips a plugin only if its record has `source: "npm"`, names the same package, and records the same version, and the loaded plugin reports that version too. A v0.x path install, a leftover legacy copy, or any record it cannot read means a reinstall. `--force-reinstall` always reinstalls.
 
-   Then it writes, with **one** `openclaw config set --batch-file <file>` call before any install, every plugin's config (`plugins.entries.<id>.config.<key>`: `configRoot`, `apiUrl`, the server `pluginKey`, and any other value the CLI resolves, see [Plugin config](#plugin-config)) and `plugins.entries.<id>.hooks.allowConversationAccess: true` for plugins that [declare conversation hooks](#declaring-conversation-hooks). With a running gateway, `openclaw plugins install` activates the plugin at once, and the plugins read their config (e.g. `configRoot`) and hook policy at registration: anything written afterwards is too late, and a manifest default (the watcher's `configRoot`) would win. `plugins.entries` is also the only source CLI contexts such as `openclaw doctor --lint` see (they don't have `JEEVES_CONFIG_ROOT`). One batch for all plugins matters because every config write and every install makes a running gateway hot reload, and OpenClaw 2026.9.6 stalls the gateway for 20-30 s on each reload ([openclaw/openclaw#159698](https://github.com/openclaw/openclaw/issues/159698)); this way each plugin costs one reload (its install) instead of two. When nothing is installed, a migration sweep (`openclaw plugins inspect --all --json`; its output is not shown and a failure is only logged) runs first. Every batch file is created owner-only in a fresh temp directory (mode `0600` in a `0700` directory on Linux/macOS; on Windows the directory ACL is reduced to the current user with `icacls`) and deleted afterwards, so no value, secret or not, appears on a command line. Every write targets a leaf path, so unrelated keys are kept. `plugins.installs` is never written.
+   Then it writes, with **one** `openclaw config set --batch-file <file>` call before any install, every plugin's config (`plugins.entries.<id>.config.<key>`: `configRoot`, `apiUrl` and any other value the CLI resolves, see [Plugin config](#plugin-config); a consumer plugin's secrets come after the install, see [Consumer config](#consumer-config)) and `plugins.entries.<id>.hooks.allowConversationAccess: true` for plugins that [declare conversation hooks](#declaring-conversation-hooks). With a running gateway, `openclaw plugins install` activates the plugin at once, and the plugins read their config (e.g. `configRoot`) and hook policy at registration: anything written afterwards is too late, and a manifest default (the watcher's `configRoot`) would win. `plugins.entries` is also the only source CLI contexts such as `openclaw doctor --lint` see (they don't have `JEEVES_CONFIG_ROOT`). One batch for all plugins matters because every config write and every install makes a running gateway hot reload, and OpenClaw 2026.9.6 stalls the gateway for 20-30 s on each reload ([openclaw/openclaw#159698](https://github.com/openclaw/openclaw/issues/159698)); this way each plugin costs one reload (its install) instead of two. When nothing is installed, a migration sweep (`openclaw plugins inspect --all --json`; its output is not shown and a failure is only logged) runs first. Every batch file is created owner-only in a fresh temp directory (mode `0600` in a `0700` directory on Linux/macOS; on Windows the directory ACL is reduced to the current user with `icacls`) and deleted afterwards, so no value, secret or not, appears on a command line. Every write targets a leaf path, so unrelated keys are kept. `plugins.installs` is never written.
 
 3. Runs `openclaw plugins install npm:<pkg>@<version> --pin --accept-capabilities --force` for each plugin not already installed at its version, each followed by a migration sweep (see below). `--force` is required for any non-ClawHub source, and it also overwrites an existing install, which is how updates land.
 
    Before the first install, the CLI probes for a running gateway once with `openclaw gateway status --require-rpc`. If one answers, it waits before every install until the gateway answers that probe again (after the config batch it pauses 3 s first, so that write's reload has started), because hot reloads stack. If an install exits non-zero with a lost gateway connection (`1006`, `gateway closed`, or the transient `upgrade is unfinished` warning), the gateway usually finishes the install a few seconds later, so the CLI doesn't fail at once: it waits for the gateway to answer, then checks `openclaw plugins list --json` for the plugin, enabled, at the requested version. If that holds, it logs a warning and continues. Otherwise it fails, naming the plugin and what it saw (gateway not answering, plugin missing, wrong version, disabled). Each wait uses 2 s, 4 s, 8 s, then 15 s steps and gives up after 3 minutes. Any other install failure (an npm 404, an unknown version, ...) fails at once.
 
-4. Removes any legacy `<openclaw dir>/extensions/<id>` copy left by the v0.x installer, but only if its `package.json` names the expected package.
+4. For a plugin that declares [consumer config](#consumer-config), checks that its installed `openclaw.plugin.json` declares each secret field, then writes those secrets to its plugin config in one more batch. Then removes any legacy `<openclaw dir>/extensions/<id>` copy left by the v0.x installer, but only if its `package.json` names the expected package.
 
    OpenClaw can refuse to edit a plugin's config until it finishes that plugin's data/settings upgrade (`Plugin "<id>" data/settings upgrade is unfinished: ... has not converged`). This happens when the gateway started with `plugins.entries.<id>` configured before the package was installed (for example after an earlier failed run): OpenClaw records a pending migration for that plugin, installing it does not clear the record, and a refused `openclaw config set` doesn't either. OpenClaw resolves such records in the startup preflight of ordinary CLI commands (not `config`, and not `plugins list`), which is why a sweep runs `plugins inspect` right after each install. The config batch goes through a retry: only that refusal is retried: the sweep runs again, then the same batch file is resubmitted after 2s, 4s, 8s, 16s, then every 30s, for up to 120s of waiting in total, with one log line per retry. If the plugin still hasn't converged, the command fails and names the plugin; wait and rerun it (the writes are idempotent). Any other error fails at once. The `openclaw config unset` repairs after an uninstall follow the same rule. A dry run never retries.
 
@@ -325,7 +327,7 @@ Plugin specs can be short (`watcher`, `watcher@1.2.3`, `runner@^1`) or full (`@k
 
 `jeeves update` runs steps 2 to 6 for the named packages, or for every Jeeves plugin that has a `plugins.entries` record, at `latest`. It takes the same plugin options as `jeeves install` (including `--plugin-config` and `--force-reinstall`) and fills in missing plugin config with the same precedence: existing values are kept unless you pass them, and a missing required value fails the command before anything changes.
 
-`jeeves uninstall` removes the SOUL.md/AGENTS.md managed blocks (and any legacy TOOLS.md block) and the core `config.schema.json`, then runs `openclaw plugins uninstall <id> --force` for every Jeeves plugin that has a `plugins.entries` record (the plugins are useless without the rest of the platform). If OpenClaw is not installed at all, the plugin and skills steps print "OpenClaw not installed; skipped" and exit 0 (and `jeeves status` reports skills as skipped). SOUL.md and AGENTS.md are rewritten atomically. OpenClaw leaves `plugins.entries.<id> = { enabled: false }` behind and can delete `plugins.load`, so the CLI then unsets the leftover entry and restores `plugins.load` from its value before the uninstall. The core `config.json` is left in place, and so is everything under `skills/` and `jeeves-core/templates/`: neither install nor uninstall touches them (skills and templates written by v0.x stay where they are).
+`jeeves uninstall` removes the SOUL.md/AGENTS.md managed blocks (and any legacy TOOLS.md block) and the core `config.schema.json`, then runs `openclaw plugins uninstall <id> --force` for every Jeeves plugin that has a `plugins.entries` record (the plugins are useless without the rest of the platform). If OpenClaw is not installed at all, the plugin and skills steps print "OpenClaw not installed; skipped" and exit 0 (and `jeeves status` reports skills as skipped). SOUL.md and AGENTS.md are rewritten atomically. OpenClaw leaves `plugins.entries.<id> = { enabled: false }` behind and can delete `plugins.load`, so the CLI then unsets the leftover entry and restores `plugins.load` from its value before the uninstall. A consumer plugin's slice of its parent's config stays too, and the CLI names each one it leaves (`consumers.<id>` and its file). The core `config.json` is left in place, and so is everything under `skills/` and `jeeves-core/templates/`: neither install nor uninstall touches them (skills and templates written by v0.x stay where they are).
 
 With the gateway running, OpenClaw applies plugin changes live, and the CLI says so ("Plugin changes were applied live ...; no restart needed"). When a change wasn't applied live, and after OpenClaw dist patches (which load at startup), the CLI tells you to restart the gateway. It never restarts it itself, because it can't know how you run it (console, service, container). There is no `--restart` option.
 
@@ -354,7 +356,6 @@ The plugins read their settings from `plugins.entries.<id>.config` in `openclaw.
 | `jeeves-runner-openclaw` | `apiUrl` | no | `http://127.0.0.1:1937` | `--runner-api-url <url>` |
 | `jeeves-watcher-openclaw` | `apiUrl` | no | `http://127.0.0.1:1936` | `--watcher-api-url <url>` |
 | `jeeves-server-openclaw` | `apiUrl` | no | `http://127.0.0.1:1934` | `--server-api-url <url>` |
-| `jeeves-server-openclaw` | `pluginKey` (secret) | no | kept in step with the server's `keys._plugin`, see [Server plugin key](#server-plugin-key) | `--server-plugin-key <seed>` |
 | `jeeves-meta-openclaw` | `apiUrl` | no | `http://127.0.0.1:1938` | `--meta-api-url <url>` |
 
 For each key, the first of these wins:
@@ -366,38 +367,40 @@ For each key, the first of these wins:
 
 An existing value is never overwritten unless you pass it explicitly. If a required value has no source, the command fails before it writes anything and lists the missing options. `configRoot` is written as an absolute path.
 
-The `--plugin-config` file has the same shape as the options:
+The `--plugin-config` file has the same shape as the options, plus a section per consumer plugin for its secrets (see [Consumer config](#consumer-config)):
 
 ```json
 {
   "configRoot": "/srv/jeeves/config",
   "watcher": { "apiUrl": "http://127.0.0.1:1936" },
-  "server": { "pluginKey": "<seed>" }
+  "jeeves-server-openclaw": { "pluginKey": "<seed>" }
 }
 ```
 
-Unknown keys are rejected (every plugin's `configSchema` sets `additionalProperties: false`). A file is a better place for `pluginKey` than the command line, where it lands in your shell history.
+Unknown keys are rejected (every plugin's `configSchema` sets `additionalProperties: false`); a key other than `configRoot`, a component name or a Jeeves plugin id is an error. A file is a better place for a secret than the command line, where it lands in your shell history.
 
-Secrets are never printed and never passed on a command line. `openclaw` receives them in the owner-only batch file described above. The dry run, logs and error messages show `<redacted>` in place of `pluginKey` and `keys._plugin`.
+Secrets are never printed and never passed on a command line. `openclaw` receives them in the owner-only batch file described above. The dry run, logs and error messages show `<redacted>` in their place.
 
-#### Server plugin key
+#### Consumer config
 
-The server plugin's `pluginKey` must equal `keys._plugin` in `{configRoot}/jeeves-server/config.json`, or jeeves-server rejects the plugin. `jeeves install` and `jeeves update` keep both ends in step:
+A plugin can own a slice of its parent component's config (`consumers.<plugin id>` in `{configRoot}/jeeves-<parent>/config.json`), declared in its own `package.json` as `jeeves.consumerConfig`. `jeeves install` and `jeeves update` read the declaration with `npm view <pkg>@<version> jeeves.consumerConfig --json` for the exact version they install; a plugin that declares nothing reads and writes nothing. For a declaring plugin they fill the declared defaults where the slice has none, keep each declared secret equal on both ends (the slice field and the plugin's config field), record the secret fields in the slice's `$secrets`, check the slice against the declared JSON Schema, and write only that slice. An update whose existing slice no longer matches the new schema writes nothing and fails, naming the field; fields the new version no longer declares stay, with a notice. See the [consumer config guide](guides/consumer-config.md) for the declaration, the supported schema keywords and the parent side.
 
-| Server `keys._plugin` | Plugin `pluginKey` | Result |
+| Slice field | Plugin field | Result |
 | --- | --- | --- |
-| set | not set | the plugin gets the server's key |
-| set | same key | nothing to write |
-| set | different key | fails before any change, unless you pass `--server-plugin-key` |
-| not set | set | the plugin's key is copied into the server config |
+| set | not set | the plugin gets the slice's value |
+| set | same value | nothing to write |
+| set | different value | fails before any change, unless you pass a value |
+| not set | set | the plugin's value is copied into the slice |
 | not set | not set | a new random 256-bit hex seed is generated and written to both ends |
-| server config missing, or `keys._plugin` not a literal (e.g. `${VAR}`) | set, or passed | only the plugin side is written (or kept), with a warning; the server config is never created or touched |
-| server config missing, or `keys._plugin` not a literal | not set | fails before any change (a generated key could not be synced) |
-| server config not valid JSON | set, nothing passed | nothing changes, with a warning; otherwise fails |
+| a `${VAR}` reference (or not a string) | set, or passed | only the plugin side is written (or kept), with a warning; the slice field is never overwritten |
+| parent config missing, or the slice field a `${VAR}` reference | not set | fails before any change (a generated value could not be synced) |
+| parent config not a JSON object | set, nothing passed | nothing changes, with a warning; otherwise fails |
 
-`--server-plugin-key <seed>` (or `server.pluginKey` in `--plugin-config`) writes that seed to both ends; it is how you resolve a conflict.
+A value passed under the plugin's own section of `--plugin-config` (`{ "<plugin id>": { "<plugin field>": "<seed>" } }`) is written to both ends; it is how you resolve a conflict. A missing parent config is never created: the plugin side is written with a warning.
 
-A server config write is planned first and runs before any `openclaw` command. Under the file's `config.json.lock` (the lock the Jeeves services use), the CLI re-reads the file and writes nothing if `keys._plugin` changed since the plan. It copies the file to `config.json.bak-<UTC timestamp>` beside it, then replaces it atomically (temp file + rename, original file mode kept). Only `keys._plugin` changes (for the object form `{ "key": ..., ... }`, only `key`); key order, indentation, line endings and the final newline are kept. jeeves-server reads this file with `JSON.parse`, so it cannot contain comments. Restart jeeves-server afterwards; the CLI tells you so and never restarts it. The dry run shows the file and `keys._plugin = <redacted>` and writes nothing.
+The slice is written first, before any `openclaw` command: under the file's `config.json.lock` (the lock the Jeeves services use), the CLI re-reads the file and writes nothing if the slice changed since the plan. It copies the file to `config.json.bak-<UTC timestamp>` beside it, then replaces it atomically (temp file + rename, original file mode kept). Only `consumers.<plugin id>` changes; key order, indentation, line endings and the final newline are kept. The parent reads the file with `JSON.parse`, so it cannot contain comments. The secrets reach the plugin config only after the install, once the installed `openclaw.plugin.json` is checked to declare each secret field in its `configSchema` (under `--dry-run` this check is skipped and says so). If the install or the check fails, the command fails and the slice stays; re-run it, the writes are idempotent. Restart the parent afterwards; the CLI tells you so and never restarts it.
+
+jeeves 0.13 removed `--server-plugin-key` and `server.pluginKey`: `jeeves-server-openclaw` 3.17 declares its key as consumer config. An older `jeeves-server-openclaw` declares nothing, so the CLI warns that it doesn't manage its key and writes nothing to the server's config for it; keep such a host on the 0.12 CLI until `jeeves` and `jeeves-server*` are aligned. The old `keys._plugin` stays in the server's config.
 
 ### Dry run and failures
 
@@ -415,23 +418,28 @@ $ jeeves install watcher --dry-run
 [dry-run] remove legacy plugin copy: /home/jeeves/.openclaw/extensions/jeeves-watcher-openclaw
 ```
 
-With plugin config (fresh box, `--config-root` passed, server config without `keys._plugin`, so a key is generated for both ends):
+With plugin config and consumer config (fresh box, `--config-root` passed, a server plugin version that declares its key as consumer config, and a server config without that slice, so a key is generated for both ends):
 
 ```text
 $ jeeves install server --config-root /srv/jeeves/config --dry-run
+…
+  @karmaniverous/jeeves-server-openclaw@3.17.0 (consumer of server)
 …
 Plugin config:
   jeeves-server-openclaw.configRoot = "/srv/jeeves/config" (option; write)
   jeeves-server-openclaw.apiUrl = "http://127.0.0.1:1934" (default; write)
   jeeves-server-openclaw.pluginKey = <redacted> (generated; write)
-  jeeves-server keys._plugin = <redacted> (/srv/jeeves/config/jeeves-server/config.json; currently unset; write)
+  consumers.jeeves-server-openclaw: key (secret) (/srv/jeeves/config/jeeves-server/config.json; values not shown; write)
 …
-[dry-run] set keys._plugin = <redacted> in /srv/jeeves/config/jeeves-server/config.json (currently unset; backup /srv/jeeves/config/jeeves-server/config.json.bak-<timestamp> first, then atomic write; restart jeeves-server afterwards)
-…
+[dry-run] set in /srv/jeeves/config/jeeves-server/config.json (values not shown; backup /srv/jeeves/config/jeeves-server/config.json.bak-<timestamp> first, then atomic write):
+[dry-run]   consumers.jeeves-server-openclaw: key (secret)
 [dry-run] openclaw config set --batch-file <private temp file>
-[dry-run]   batch file content: [{"path":"plugins.entries.jeeves-server-openclaw.config.configRoot","value":"/srv/jeeves/config"},{"path":"plugins.entries.jeeves-server-openclaw.config.apiUrl","value":"http://127.0.0.1:1934"},{"path":"plugins.entries.jeeves-server-openclaw.config.pluginKey","value":"<redacted>"},{"path":"plugins.entries.jeeves-server-openclaw.hooks.allowConversationAccess","value":true}]
-[dry-run] openclaw plugins install npm:@karmaniverous/jeeves-server-openclaw@0.14.0 --pin --accept-capabilities --force
+[dry-run]   batch file content: [{"path":"plugins.entries.jeeves-server-openclaw.config.configRoot","value":"/srv/jeeves/config"},{"path":"plugins.entries.jeeves-server-openclaw.config.apiUrl","value":"http://127.0.0.1:1934"}]
+[dry-run] openclaw plugins install npm:@karmaniverous/jeeves-server-openclaw@3.17.0 --pin --accept-capabilities --force
 [dry-run] openclaw plugins inspect --all --json (lets OpenClaw clear pending plugin migrations)
+[dry-run] check jeeves-server-openclaw's openclaw.plugin.json configSchema declares pluginKey (after install; skipped under --dry-run)
+[dry-run] openclaw config set --batch-file <private temp file>
+[dry-run]   batch file content: [{"path":"plugins.entries.jeeves-server-openclaw.config.pluginKey","value":"<redacted>"}]
 ```
 
 A live run stops at the first failing step. A non-zero exit from any `openclaw` or `npm` command makes `jeeves` exit 1 and print the command and its error output. Commands are spawned with an argument vector and no shell, so the same invocation works on Linux, macOS and Windows.
@@ -447,7 +455,7 @@ The OpenClaw directory follows OpenClaw's own resolution: `OPENCLAW_STATE_DIR`, 
 3. `npm install -g @karmaniverous/jeeves`
 4. `jeeves install --config-root /srv/jeeves/config --dry-run`. Review the files, the plugin config and the exact `openclaw` commands. Add `--<component>-api-url` options if a service is not on its default port.
 5. `jeeves install --config-root /srv/jeeves/config`
-6. Restart the gateway if `jeeves` asks you to. It does so only when OpenClaw did not report every plugin change as applied live by the running gateway (`Applied in Gateway generation <n>`). Restart jeeves-server if `jeeves` reports it updated `keys._plugin`. `jeeves` never restarts either.
+6. Restart the gateway if `jeeves` asks you to. It does so only when OpenClaw did not report every plugin change as applied live by the running gateway (`Applied in Gateway generation <n>`). Restart a parent service (e.g. jeeves-server) if `jeeves` reports it updated its config. `jeeves` never restarts either.
 
 ### Remote use (jeeves-tools)
 
@@ -539,6 +547,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 - [Migrating to 0.8](guides/migrating-to-0.8.md) — the endpoint catalog, new plugin options, behaviour corrections and deprecations
 - [Adopting the Endpoint Catalog](guides/endpoint-catalog.md) — catalog, routes, OpenAPI, client and plugin tools, step by step
 - [Markdown Content](guides/content.md) — content in `.md` files, its layers, `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`
+- [Consumer Config](guides/consumer-config.md) — a plugin's slice of its parent's config: the declaration, supported schema keywords, secrets, `--plugin-config`, and `consumersSchema` for parents
 - [Migrating to 0.7](guides/migrating-to-0.7.md) — `patch-openclaw`, `jeeves skills`, the bootstrap size report, hoisted script helpers and the fetch timeout
 - [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) — step-by-step integration
 - [API Reference](https://docs.karmanivero.us/jeeves) — types, functions, constants

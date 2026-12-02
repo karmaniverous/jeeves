@@ -11,13 +11,13 @@ describe('pluginConfigFromOptions', () => {
   it('collects only passed options into the input shape', () => {
     expect(
       pluginConfigFromOptions(
-        { watcherApiUrl: 'http://127.0.0.1:2000', serverPluginKey: 'k' },
+        { watcherApiUrl: 'http://127.0.0.1:2000', serverApiUrl: 'http://s:1' },
         'cfg',
       ),
     ).toEqual({
       configRoot: resolve('cfg'),
       watcher: { apiUrl: 'http://127.0.0.1:2000' },
-      server: { pluginKey: 'k' },
+      server: { apiUrl: 'http://s:1' },
     });
     expect(pluginConfigFromOptions({})).toEqual({});
   });
@@ -51,7 +51,35 @@ describe('loadPluginConfigFile', () => {
     expect(() => load('{"watcher":{"pluginKey":"x"}}')).toThrow(
       /Invalid --plugin-config p\.json/,
     );
-    expect(() => load('{"other":{}}')).toThrow(/Invalid --plugin-config/);
+    // server.pluginKey was removed in 0.13: secrets go under the consumer.
+    expect(() => load('{"server":{"pluginKey":"x"}}')).toThrow(
+      /Invalid --plugin-config/,
+    );
+    expect(() => load('{"other":{}}')).toThrow(/Unrecognized key: "other"/);
+  });
+
+  it('accepts consumer sections keyed by plugin id (Q15)', () => {
+    expect(
+      load(
+        JSON.stringify({
+          'jeeves-server-openclaw': { pluginKey: 'a' },
+          'jeeves-other-openclaw': { pluginKey: 'b' },
+        }),
+      ),
+    ).toEqual({
+      'jeeves-server-openclaw': { pluginKey: 'a' },
+      'jeeves-other-openclaw': { pluginKey: 'b' },
+    });
+  });
+
+  it.each([
+    ['a non-string value', { 'jeeves-x-openclaw': { k: 1 } }],
+    ['an empty value', { 'jeeves-x-openclaw': { k: '' } }],
+    ['a non-object section', { 'jeeves-x-openclaw': 'k' }],
+  ])('rejects a consumer section with %s', (_label, value) => {
+    expect(() => load(JSON.stringify(value))).toThrow(
+      /must map plugin-config field names to non-empty strings/,
+    );
   });
 
   it('reports unreadable JSON', () => {

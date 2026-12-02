@@ -36,7 +36,8 @@ vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
       commandWorkflowDeps(
         state,
         () =>
-          Promise.reject(new Error('uninstall never writes the server config')),
+          Promise.reject(new Error('uninstall never writes a parent config')),
+        () => undefined,
         dryRun,
       ),
   };
@@ -99,6 +100,18 @@ describe('jeeves uninstall', () => {
       `openclaw config unset plugins.entries.${W}`,
     ]);
     expect(out.some((l) => l.includes('Restart the gateway'))).toBe(true);
+  });
+
+  it('leaves a consumer slice in place and names it (spec 5.8)', async () => {
+    const parent = join(dir, 'cfg', 'jeeves-server');
+    mkdirSync(parent, { recursive: true });
+    const config = JSON.stringify({ consumers: { [W]: { key: 'k' } } });
+    writeFileSync(join(parent, 'config.json'), config);
+    await run();
+    expect(readFileSync(join(parent, 'config.json'), 'utf-8')).toBe(config);
+    expect(out).toContain(
+      `  Notice: consumers.${W} in ${join(parent, 'config.json')} was left in place; remove it there if it is no longer needed.`,
+    );
   });
 
   it('dry run shows the plugin removal and changes nothing', async () => {

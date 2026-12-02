@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { pluginConfigCliOptionsSchema } from './pluginConfigInput.js';
 import {
   componentOf,
+  consumerSection,
   inputValue,
   optionKey,
   PLUGIN_CONFIG_FIELDS,
@@ -32,7 +33,7 @@ describe('descriptor table consistency', () => {
 
   it.each([
     ['--runner-api-url', 'runnerApiUrl'],
-    ['--server-plugin-key', 'serverPluginKey'],
+    ['--meta-api-url', 'metaApiUrl'],
   ])('optionKey(%s) → %s', (option, key) => {
     expect(optionKey(option)).toBe(key);
   });
@@ -52,13 +53,21 @@ describe('componentOf', () => {
 describe('inputValue', () => {
   const input = pluginConfigInputSchema.parse({
     configRoot: '/c',
-    server: { pluginKey: 'k' },
+    server: { apiUrl: 'http://s:1' },
+    'jeeves-server-openclaw': { pluginKey: 'k' },
   });
 
   it('reads shared and per-component values', () => {
     expect(inputValue(input, 'runner', 'configRoot')).toBe('/c');
-    expect(inputValue(input, 'server', 'pluginKey')).toBe('k');
-    expect(inputValue(input, 'server', 'apiUrl')).toBeUndefined();
+    expect(inputValue(input, 'server', 'apiUrl')).toBe('http://s:1');
+    expect(inputValue(input, 'server', 'pluginKey')).toBeUndefined();
     expect(inputValue(input, 'meta', 'apiUrl')).toBeUndefined();
+  });
+
+  it('reads a consumer section by plugin id, empty when absent', () => {
+    expect(consumerSection(input, 'jeeves-server-openclaw')).toEqual({
+      pluginKey: 'k',
+    });
+    expect(consumerSection(input, 'jeeves-other-openclaw')).toEqual({});
   });
 });

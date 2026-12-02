@@ -6,10 +6,12 @@
  * A plan is computed from read-only state (config slice, resolved versions,
  * install records, declared hooks, legacy directories) and then either
  * printed (`--dry-run`) or executed by {@link executePlan}. Step order encodes
- * the safety rules: legacy copies are removed only after the npm install
- * succeeded; plugin config and hook grants are written in one batch before
- * the installs (a running gateway activates each plugin at once, and every
- * config write costs one gateway hot reload); config repair runs only after
+ * the safety rules: consumer slices are written to their parents' config
+ * first; legacy copies are removed only after the npm install succeeded;
+ * plugin config and hook grants are written in one batch before the installs
+ * (a running gateway activates each plugin at once, and every config write
+ * costs one gateway hot reload); consumer secrets reach plugin config only
+ * after the installs and the manifest check; config repair runs only after
  * uninstall succeeded. Config writes
  * are `configSetBatch` steps, run as `openclaw config set --batch-file` with an
  * owner-only temp file, so no value (secret or not) is on a command line.
@@ -18,6 +20,9 @@
  */
 
 import { computeHookAccessOps, type PluginsConfig } from './configPatch.js';
+import type { CompiledDeclaration } from './consumers/consumerDeclaration.js';
+import type { ConsumerConfigResolution } from './consumers/consumerResolve.js';
+import type { SliceFileWrite } from './consumers/sliceWrite.js';
 import {
   type ConfigSetOperation,
   OPENCLAW_BIN,
@@ -25,7 +30,6 @@ import {
 } from './openclawCommands.js';
 import type { PluginConfigResolution } from './pluginConfigResolve.js';
 import type { PluginTarget } from './pluginSpec.js';
-import type { ServerKeyWrite } from './serverKeySync.js';
 
 /** A plan step. */
 export type PlanStep =
@@ -52,7 +56,17 @@ export type PlanStep =
       kind: 'migrationSweep';
     }
   | { kind: 'removeDir'; path: string }
-  | { kind: 'serverKeyWrite'; write: ServerKeyWrite }
+  | {
+      /** Write consumer slices into one parent config file. */
+      kind: 'consumerSliceWrite';
+      write: SliceFileWrite;
+    }
+  | {
+      /** Check the installed manifest declares the secret fields. */
+      kind: 'consumerManifestCheck';
+      pluginId: string;
+      fields: string[];
+    }
   | {
       kind: 'repairAfterUninstall';
       before: PluginsConfig;
@@ -69,6 +83,8 @@ export interface ResolvedTarget extends PluginTarget {
   installed?: boolean;
   /** Conversation hooks the package declares (non-empty: grant access). */
   conversationHooks: string[];
+  /** Its `jeeves.consumerConfig` declaration, when it makes one. */
+  consumerConfig?: CompiledDeclaration;
 }
 
 /** An installed plugin to uninstall. */
@@ -101,36 +117,42 @@ const configBatch = (
  * @param targets - Resolved targets.
  * @param plugins - Current `plugins` config slice.
  * @param config - Resolved plugin config to write (optional).
- * @returns The server `keys._plugin` write (if planned; first, so a failure
- *   there, e.g. a held lock, leaves OpenClaw untouched); then one config
- *   batch (preceded by a sweep when nothing is installed) with every resolved
+ * @param consumers - Resolved consumer config to write (optional).
+ * @returns The consumer slice writes (first, so a failure there, e.g. a held
+ *   lock, leaves OpenClaw untouched); then one config batch (preceded by a
+ *   sweep when nothing is installed) with every resolved
  *   `plugins.entries.<id>.config` value and hook access for targets that
  *   declare conversation hooks; then, per target not yet installed at its
- *   version, the `openclaw plugins install` and a migration sweep; then
+ *   version, the `openclaw plugins install` and a migration sweep; then the
+ *   consumer manifest checks and one batch with the consumer secrets; then
  *   legacy removals.
  *
- *   Everything is written before the installs: a running gateway activates
- *   each plugin as soon as it is installed and plugins read their config
- *   (e.g. `configRoot`) and hook policy at registration, so both must
- *   already be there (the config also overrides manifest defaults, e.g. the
- *   watcher's `configRoot`). Hook access is the documented per-plugin
- *   opt-in `plugins.entries.<id>.hooks.allowConversationAccess` (OpenClaw
+ *   Plugin config and hook access are written before the installs: a
+ *   running gateway activates each plugin as soon as it is installed and
+ *   plugins read their config (e.g. `configRoot`) and hook policy at
+ *   registration, so both must already be there (the config also overrides
+ *   manifest defaults, e.g. the watcher's `configRoot`). Hook access is the
+ *   documented per-plugin opt-in
+ *   `plugins.entries.<id>.hooks.allowConversationAccess` (OpenClaw
  *   `docs/gateway/config-extensions.md`, `docs/plugins/hooks.md`): without
  *   it OpenClaw blocks a non-bundled plugin's conversation hooks such as
  *   `before_prompt_build`. One batch for all plugins means one gateway hot
  *   reload for the config plus one per install, instead of two per plugin
  *   (each reload stalls the gateway: https://github.com/openclaw/openclaw/issues/159698).
- *   Re-running after a later failure converges: the server then has the key
- *   and the plugin side copies it.
+ *   Consumer secrets wait for the manifest check (spec 5.8, Q10): the
+ *   manifest is inside the package. Re-running after a later failure
+ *   converges: the parent then has the value and the plugin side copies it.
  */
 export function buildInstallPlan(
   targets: readonly ResolvedTarget[],
   plugins: PluginsConfig,
   config?: PluginConfigResolution,
+  consumers?: ConsumerConfigResolution,
 ): PlanStep[] {
-  const steps: PlanStep[] = config?.serverKeyWrite
-    ? [{ kind: 'serverKeyWrite', write: config.serverKeyWrite }]
-    : [];
+  const steps: PlanStep[] = (consumers?.writes ?? []).map((write) => ({
+    kind: 'consumerSliceWrite',
+    write,
+  }));
   const toInstall = targets.filter((t) => t.installed !== true);
   const ops = [
     ...(config?.ops ?? []),
@@ -141,10 +163,11 @@ export function buildInstallPlan(
         .map((t) => t.pluginId),
     ),
   ];
-  if (ops.length > 0) {
-    if (toInstall.length === 0) steps.push({ kind: 'migrationSweep' });
-    steps.push(configBatch(ops, config?.secrets ?? []));
+  const secretOps = consumers?.ops ?? [];
+  if (toInstall.length === 0 && ops.length + secretOps.length > 0) {
+    steps.push({ kind: 'migrationSweep' });
   }
+  if (ops.length > 0) steps.push(configBatch(ops, []));
   for (const t of toInstall) {
     steps.push({
       kind: 'pluginInstall',
@@ -153,6 +176,12 @@ export function buildInstallPlan(
       version: t.version,
     });
     steps.push({ kind: 'migrationSweep' });
+  }
+  for (const check of consumers?.checks ?? []) {
+    steps.push({ kind: 'consumerManifestCheck', ...check });
+  }
+  if (secretOps.length > 0) {
+    steps.push(configBatch(secretOps, consumers?.secrets ?? []));
   }
   for (const t of targets) {
     if (t.legacyDir) steps.push({ kind: 'removeDir', path: t.legacyDir });

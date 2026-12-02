@@ -33,21 +33,15 @@ describe('createPluginWorkflowDeps', () => {
 describe('createPluginConfigRequest', () => {
   const tempDir = useTempDir('jeeves-plugin-deps-');
 
-  it('reads keys._plugin from the server config under a config root', () => {
+  it('reads parent config files with node fs, undefined when missing', () => {
     const root = tempDir();
     mkdirSync(join(root, 'jeeves-server'), { recursive: true });
-    writeFileSync(
-      join(root, 'jeeves-server', 'config.json'),
-      '{"keys":{"_plugin":"seed"}}',
-    );
+    const path = join(root, 'jeeves-server', 'config.json');
+    writeFileSync(path, '{"port":1}');
     const request = createPluginConfigRequest({}, {});
-    expect(request.readServerKey(root)).toEqual({
-      kind: 'literal',
-      value: 'seed',
-    });
-    expect(request.readServerKey(join(root, 'missing'))).toEqual({
-      kind: 'noFile',
-    });
+    expect(request.readTextFile(path)).toBe('{"port":1}');
+    expect(request.readTextFile(join(root, 'missing'))).toBeUndefined();
+    expect(request.generateSecret()).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('carries options, file values and an inherited root only when given', () => {

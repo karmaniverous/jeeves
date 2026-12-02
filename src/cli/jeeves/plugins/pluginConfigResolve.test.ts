@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import type { PluginsConfig } from './configPatch.js';
@@ -8,18 +6,18 @@ import {
   type PluginConfigRequest,
   resolvePluginConfig,
 } from './pluginConfigResolve.js';
-import { ServerPluginKeyError } from './serverKeySync.js';
 import { M, R, S, W } from './workflowTestKit.js';
 
 const ALL = [R, W, S, M];
-const SEED = 'f'.repeat(64);
 
 function request(over: Partial<PluginConfigRequest> = {}): PluginConfigRequest {
   return {
     options: {},
     file: {},
-    readServerKey: () => ({ kind: 'absent' }),
-    generateSecret: () => SEED,
+    readTextFile: () => undefined,
+    generateSecret: () => {
+      throw new Error('built-in plugin config never generates');
+    },
     ...over,
   };
 }
@@ -41,7 +39,7 @@ const valueOf = (
 ) => res.values.find((v) => v.pluginId === id && v.key === key);
 
 describe('resolvePluginConfig', () => {
-  it('fills a fresh box: shared configRoot, default apiUrls, generated pluginKey', () => {
+  it('fills a fresh box: shared configRoot and default apiUrls (no pluginKey: consumer config)', () => {
     const res = resolvePluginConfig(
       {},
       ALL,
@@ -63,23 +61,13 @@ describe('resolvePluginConfig', () => {
         path: `plugins.entries.${S}.config.apiUrl`,
         value: 'http://127.0.0.1:1934',
       },
-      { path: `plugins.entries.${S}.config.pluginKey`, value: SEED },
       { path: `plugins.entries.${M}.config.configRoot`, value: '/srv/cfg' },
       {
         path: `plugins.entries.${M}.config.apiUrl`,
         value: 'http://127.0.0.1:1938',
       },
     ]);
-    expect(valueOf(res, S, 'pluginKey')).toMatchObject({
-      source: 'generated',
-      secret: true,
-    });
-    expect(res.secrets).toEqual([SEED]);
-    expect(res.serverKeyWrite).toEqual({
-      path: join('/srv/cfg', 'jeeves-server', 'config.json'),
-      value: SEED,
-      expect: { kind: 'absent' },
-    });
+    expect(res.values.every((v) => !v.secret)).toBe(true);
   });
 
   it.each([
@@ -148,7 +136,6 @@ describe('resolvePluginConfig', () => {
       [S]: {
         configRoot: '/old',
         apiUrl: 'http://s:1',
-        pluginKey: 'existing-seed',
       },
     });
     const res = resolvePluginConfig(
@@ -156,41 +143,10 @@ describe('resolvePluginConfig', () => {
       [S],
       request({
         inheritedConfigRoot: '/inherited',
-        readServerKey: () => ({ kind: 'literal', value: 'existing-seed' }),
-        generateSecret: () => {
-          throw new Error('must not generate');
-        },
       }),
     );
     expect(res.ops).toEqual([]);
     expect(res.values.every((v) => v.source === 'existing')).toBe(true);
-    expect(res.secrets).toEqual(['existing-seed']);
-    expect(res.serverKeyWrite).toBeUndefined();
-  });
-
-  it('fails when the plugin and server keys differ, naming no key', () => {
-    const run = () =>
-      resolvePluginConfig(
-        withConfig({ [S]: { configRoot: '/c', pluginKey: 'plugin-seed' } }),
-        [S],
-        request({
-          readServerKey: () => ({ kind: 'literal', value: 'server-seed' }),
-        }),
-      );
-    expect(run).toThrow(ServerPluginKeyError);
-    expect(run).not.toThrow(/plugin-seed|server-seed/);
-  });
-
-  it('collects the warning for a server end it cannot write', () => {
-    const res = resolvePluginConfig(
-      withConfig({ [S]: { configRoot: '/c', pluginKey: 'plugin-seed' } }),
-      [S],
-      request({ readServerKey: () => ({ kind: 'noFile' }) }),
-    );
-    expect(res.serverKeyWrite).toBeUndefined();
-    expect(res.warnings).toEqual([
-      expect.stringContaining(join('/c', 'jeeves-server', 'config.json')),
-    ]);
   });
 
   it('--config-root overwrites an existing configRoot', () => {
@@ -215,69 +171,6 @@ describe('resolvePluginConfig', () => {
       source: 'jeeves config root',
       write: true,
     });
-  });
-
-  it("takes pluginKey from the server's keys._plugin under the resolved configRoot", () => {
-    const roots: string[] = [];
-    const res = resolvePluginConfig(
-      {},
-      [S],
-      request({
-        options: { configRoot: '/cfg' },
-        readServerKey: (root) => {
-          roots.push(root);
-          return { kind: 'literal', value: 'server-seed' };
-        },
-      }),
-    );
-    expect(roots).toEqual(['/cfg']);
-    expect(valueOf(res, S, 'pluginKey')).toMatchObject({
-      value: 'server-seed',
-      source: 'server config',
-    });
-    expect(res.secrets).toEqual(['server-seed']);
-    expect(res.serverKeyWrite).toBeUndefined();
-  });
-
-  it('takes pluginKey from --plugin-config below a CLI option', () => {
-    const fromFile = resolvePluginConfig(
-      {},
-      [S],
-      request({
-        options: { configRoot: '/c' },
-        file: { server: { pluginKey: 'file-seed' } },
-      }),
-    );
-    expect(valueOf(fromFile, S, 'pluginKey')).toMatchObject({
-      value: 'file-seed',
-      source: 'file',
-      write: true,
-    });
-    expect(fromFile.serverKeyWrite?.value).toBe('file-seed');
-
-    const both = resolvePluginConfig(
-      {},
-      [S],
-      request({
-        options: { configRoot: '/c', server: { pluginKey: 'opt-seed' } },
-        file: { server: { pluginKey: 'file-seed' } },
-      }),
-    );
-    expect(valueOf(both, S, 'pluginKey')).toMatchObject({
-      value: 'opt-seed',
-      source: 'option',
-    });
-    expect(both.secrets).toEqual(['opt-seed']);
-  });
-
-  it('treats an explicit pluginKey as a secret', () => {
-    const res = resolvePluginConfig(
-      {},
-      [S],
-      request({ options: { configRoot: '/c', server: { pluginKey: 'mine' } } }),
-    );
-    expect(res.secrets).toEqual(['mine']);
-    expect(res.serverKeyWrite?.value).toBe('mine');
   });
 
   it('fails with every missing required option before returning anything', () => {

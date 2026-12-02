@@ -15,6 +15,10 @@ import { dryRunSuffix } from '../cliOutput.js';
 import { resolveOpenClawDist } from '../openclawPatch/resolveOpenclawDist.js';
 import type { ApplyReport } from './applyReport.js';
 import { configuredPluginIds } from './configPatch.js';
+import {
+  type ConsumerConfigResolution,
+  resolveConsumerConfig,
+} from './consumers/consumerResolve.js';
 import { executePlan, type ExecutePlanContext } from './executePlan.js';
 import { findLegacyExtension } from './legacyExtensions.js';
 import {
@@ -71,21 +75,24 @@ export interface PreparedInstall {
   resolved: ResolvedTarget[];
   /** Resolved plugin config (when requested). */
   config?: PluginConfigResolution;
+  /** Resolved consumer config (when plugin config is requested). */
+  consumers?: ConsumerConfigResolution;
   /** Plan to print or execute. */
   plan: PlanStep[];
 }
 
 /**
  * Compute an install/update without mutating anything: preflight, config
- * read, target resolution (version, install record, declared hooks), plugin
- * config resolution, plan.
+ * read, target resolution (version, install record, declared hooks and
+ * consumer config), plugin and consumer config resolution, plan.
  *
  * @param deps - Workflow dependencies.
  * @param targets - Plugins to install (range resolved via npm).
  * @param options - Plugin config request and reinstall policy.
  * @returns The prepared install.
  * @throws MissingPluginConfigError before any mutation when required plugin
- *   config is missing.
+ *   config is missing; ConsumerConfigError when a consumer's slice can't be
+ *   written safely.
  */
 export async function prepareInstall(
   deps: PluginWorkflowDeps,
@@ -98,18 +105,23 @@ export async function prepareInstall(
   const resolved = await resolveTargets(deps, targets, {
     ...(options.forceReinstall ? { forceReinstall: true } : {}),
   });
-  const config = options.configRequest
+  const request = options.configRequest;
+  const config = request
     ? resolvePluginConfig(
         plugins,
         resolved.map((t) => t.pluginId),
-        options.configRequest,
+        request,
       )
     : undefined;
-  if (config) for (const line of describePluginConfig(config)) deps.log(line);
+  const consumers = request
+    ? resolveConsumerConfig(resolved, plugins, config, request)
+    : undefined;
+  for (const line of describePluginConfig(config, consumers)) deps.log(line);
   return {
     resolved,
     ...(config ? { config } : {}),
-    plan: buildInstallPlan(resolved, plugins, config),
+    ...(consumers ? { consumers } : {}),
+    plan: buildInstallPlan(resolved, plugins, config, consumers),
   };
 }
 

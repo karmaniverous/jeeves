@@ -65,7 +65,7 @@ export function addPluginOptions(command: OptionTarget): void {
     ]),
     [
       '--plugin-config <file>',
-      'JSON file with plugin config: { configRoot, runner: { apiUrl }, watcher, server: { apiUrl, pluginKey }, meta }',
+      'JSON file with plugin config: { configRoot, runner: { apiUrl }, watcher, server, meta, "<consumer plugin id>": { <secret field>: value } }',
     ],
     [
       '--force-reinstall',
