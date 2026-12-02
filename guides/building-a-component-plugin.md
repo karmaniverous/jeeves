@@ -76,7 +76,7 @@ A thin HTTP client: every tool calls the service through the SDK or the toolset.
 
 ### 11. MCP
 
-The service calls `registerMcpEndpoint` (from `/mcp`) with a tool selection, `authenticate`, and instructions and skill text assembled from content (a function evaluating a recipe, so an updated part is served with no restart). A destructive entry refuses an unconfirmed call with an error (jeeves-server: 428 `<C>_CONFIRMATION_REQUIRED`), never a 2xx that did nothing, and previews only on an explicit `dryRun: true`; the instructions carry `platformContent.destructiveConfirmation`. See [MCP endpoint](endpoint-catalog.md#8-mcp-endpoint-in-service).
+The service calls `registerMcpEndpoint` (from `/mcp`) with a tool selection, `authenticate`, and instructions and skill text assembled from content (a function evaluating a recipe, so an updated part is served with no restart). A destructive entry refuses an unconfirmed call with an error (jeeves-server: 428 `<C>_CONFIRMATION_REQUIRED`), never a 2xx that did nothing, and previews only on an explicit `dryRun: true`; the instructions carry `platformContent.destructiveConfirmation`. See _MCP endpoint in `service`_ in [Adopting the Endpoint Catalog](endpoint-catalog.md).
 
 ### 12. Gates
 
