@@ -88,7 +88,7 @@ const droppedFields = (
   declared === undefined
     ? []
     : Object.keys(existing ?? {}).filter(
-        (key) => key !== SECRETS_KEY && !(key in declared),
+        (key) => key !== SECRETS_KEY && !Object.hasOwn(declared, key),
       );
 
 /** `$secrets` after this install: declared fields plus those already listed. */

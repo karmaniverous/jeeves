@@ -66,7 +66,23 @@ export const consumerDeclarationSchema = z
       error: 'Two secrets map to one plugin-config field',
       path: ['secrets'],
     },
-  );
+  )
+  .superRefine((d, ctx) => {
+    // Fields the installer writes must be ones the schema lists, so they are
+    // validated and never reported as dropped.
+    const properties = d.schema.properties;
+    if (properties === undefined) return;
+    for (const key of ['defaults', 'secrets'] as const) {
+      for (const field of Object.keys(d[key] ?? {})) {
+        if (Object.hasOwn(properties, field)) continue;
+        ctx.addIssue({
+          code: 'custom',
+          path: [key, field],
+          message: `${key}.${field} is not in schema.properties`,
+        });
+      }
+    }
+  });
 
 /** A consumer's declaration. */
 export type ConsumerDeclaration = z.infer<typeof consumerDeclarationSchema>;

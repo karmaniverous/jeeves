@@ -75,6 +75,13 @@ function checkValues(
   const keyword =
     'enum' in schema ? 'enum' : 'const' in schema ? 'const' : undefined;
   if (keyword === undefined) return;
+  if ('enum' in schema && 'const' in schema) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['const'],
+      message: "enum and const can't be combined",
+    });
+  }
   for (const other of Object.keys(KEYWORD_TYPES)) {
     if (other in schema) {
       ctx.addIssue({
@@ -161,7 +168,7 @@ export const sliceJsonSchemaSchema = z
     }
     checkValues(schema, ctx);
     for (const field of schema.required ?? []) {
-      if (!(field in (schema.properties ?? {}))) {
+      if (!Object.hasOwn(schema.properties ?? {}, field)) {
         ctx.addIssue({
           code: 'custom',
           path: ['required'],
@@ -190,8 +197,24 @@ export const sliceRootSchema = sliceJsonSchemaSchema.refine(
   { error: 'The slice schema must have type "object"', path: ['type'] },
 );
 
+/** A copy of a schema without its `default` keywords (at any depth). */
+function withoutDefaults(schema: SliceJsonSchema): SliceJsonSchema {
+  const copy: SliceJsonSchema = { ...schema };
+  delete copy.default;
+  if (copy.properties) {
+    copy.properties = Object.fromEntries(
+      Object.entries(copy.properties).map(([k, v]) => [k, withoutDefaults(v)]),
+    );
+  }
+  if (copy.items) copy.items = withoutDefaults(copy.items);
+  return copy;
+}
+
 /**
  * Compile a slice schema (already checked against the subset) to Zod.
+ * `default` keywords are documentation only (the declaration's `defaults`
+ * are what is written), so they are left out: Zod would otherwise fill them
+ * in while validating and a `required` field would never be missing.
  *
  * @param schema - Slice schema.
  * @returns The Zod schema.
@@ -199,5 +222,7 @@ export const sliceRootSchema = sliceJsonSchemaSchema.refine(
  *   an invalid `pattern`).
  */
 export function compileSliceSchema(schema: SliceJsonSchema): z.ZodType {
-  return z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]);
+  return z.fromJSONSchema(
+    withoutDefaults(schema) as Parameters<typeof z.fromJSONSchema>[0],
+  );
 }
