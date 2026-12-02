@@ -192,6 +192,15 @@ describe('apiKey (Q25c)', () => {
     expect(hint).not.toHaveBeenCalled();
   });
 
+  it('never calls resolve for a command whose entry takes no key', async () => {
+    const resolve = vi.fn(() => Promise.reject(new Error('unreadable')));
+    const options = { catalog: catalogWith(BEARER), apiKey: { resolve } };
+    await run(['status', '-p', srv.port], options);
+    expect(resolve).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+    expect(srv.seen).toHaveLength(1);
+  });
+
   it('reports a failing resolve as the command failure', async () => {
     const options = {
       catalog: catalogWith(BEARER),
@@ -212,6 +221,14 @@ describe('apiKey (Q25c)', () => {
     [
       'createServiceCli: apiKey.flags must be commander flags',
       { catalog: catalogWith(BEARER), apiKey: { flags: '--no-key <k>' } },
+    ],
+    [
+      'createServiceCli: apiKey.flags must be commander flags',
+      { catalog: catalogWith(BEARER), apiKey: { flags: 'key <k>' } },
+    ],
+    [
+      'createServiceCli: (options) Unrecognized key: "extra"',
+      { catalog: catalogWith(BEARER), extra: 1 },
     ],
     [
       'createServiceCli: apiKey.envVar must be an environment variable name',
