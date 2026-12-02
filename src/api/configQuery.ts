@@ -12,6 +12,11 @@
 import { JSONPath } from 'jsonpath-plus';
 
 import { errorBody } from './errorBody.js';
+import {
+  parseRedactOptions,
+  type RedactConfigOptions,
+  redactForResponse,
+} from './redactConfig.js';
 
 /** Code of the 400 sent for an invalid JSONPath. */
 export const JEEVES_CONFIG_QUERY_INVALID = 'JEEVES_CONFIG_QUERY_INVALID';
@@ -35,6 +40,19 @@ export type ConfigQueryHandler = (query: {
 }) => Promise<ConfigQueryResponse>;
 
 /**
+ * Options of {@link createConfigQueryHandler}.
+ *
+ * @interface
+ */
+export interface ConfigQueryHandlerOptions {
+  /**
+   * Redact these paths (and the marker) in every response. Consumer slices'
+   * `$secrets` fields are redacted with or without it.
+   */
+  redact?: RedactConfigOptions;
+}
+
+/**
  * Create a config query handler.
  *
  * @remarks
@@ -45,14 +63,26 @@ export type ConfigQueryHandler = (query: {
  * The 400 is Fastify's error body ({@link errorBody}) with code
  * {@link JEEVES_CONFIG_QUERY_INVALID}.
  *
+ * The whole config is passed through {@link redactConfig} **before** the
+ * JSONPath is applied, so no expression (`$.keys`, `$..key`) reaches a
+ * redacted value: with `options.redact`, its paths and marker; without it,
+ * only consumer slices' `$secrets` fields (a config with no `consumers` key
+ * is returned as before).
+ *
  * @param getConfig - Function that returns the current config object.
+ * @param options - `redact`; validated here (`TypeError` when invalid).
  * @returns A config query handler function.
  */
 export function createConfigQueryHandler(
   getConfig: () => unknown,
+  options: ConfigQueryHandlerOptions = {},
 ): ConfigQueryHandler {
+  const redact =
+    options.redact === undefined
+      ? undefined
+      : parseRedactOptions(options.redact);
   return (query: { path?: string }): Promise<ConfigQueryResponse> => {
-    const config = getConfig();
+    const config = redactForResponse(getConfig(), redact);
 
     if (!query.path) {
       return Promise.resolve({ status: 200, body: config });

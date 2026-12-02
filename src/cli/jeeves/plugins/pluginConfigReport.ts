@@ -7,7 +7,7 @@
  */
 
 import type { PluginConfigResolution } from './pluginConfigResolve.js';
-import { REDACTED } from './secrets.js';
+import { SECRET_PLACEHOLDER } from './secrets.js';
 
 /**
  * Describe resolved plugin config.
@@ -20,13 +20,13 @@ export function describePluginConfig(
   resolution: PluginConfigResolution,
 ): string[] {
   const lines = resolution.values.map((v) => {
-    const shown = v.secret ? REDACTED : JSON.stringify(v.value);
+    const shown = v.secret ? SECRET_PLACEHOLDER : JSON.stringify(v.value);
     return `  ${v.pluginId}.${v.key} = ${shown} (${v.source}; ${v.write ? 'write' : 'keep'})`;
   });
   const server = resolution.serverKeyWrite;
   if (server) {
     lines.push(
-      `  jeeves-server keys._plugin = ${REDACTED} (${server.path}; ${server.expect.kind === 'absent' ? 'currently unset' : 'replace'}; write)`,
+      `  jeeves-server keys._plugin = ${SECRET_PLACEHOLDER} (${server.path}; ${server.expect.kind === 'absent' ? 'currently unset' : 'replace'}; write)`,
     );
   }
   for (const warning of resolution.warnings ?? []) {

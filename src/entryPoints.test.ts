@@ -82,6 +82,14 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'ComposeContentOptions',
     'ContentLogger',
     'composeContent',
+    // 0.13.0 (spec 5.9): config redaction, the handlers' option types and
+    // the refused write-back's code.
+    'REDACTED',
+    'redactConfig',
+    'RedactConfigOptions',
+    'ConfigQueryHandlerOptions',
+    'ConfigApplyHandlerOptions',
+    'JEEVES_CONFIG_REDACTED_WRITE',
   ],
   catalog: [
     'AuthScheme',
