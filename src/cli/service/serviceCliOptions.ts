@@ -25,7 +25,9 @@ export type ApiKeyResolver = (
 ) => string | undefined | Promise<string | undefined>;
 
 /**
- * Text printed on stderr after a refused call.
+ * Text printed on stderr after a 401 or 403 from a command that takes the
+ * key (never from one whose entry declares no key scheme, such as `status`
+ * with `auth: 'none'`).
  *
  * @param status - The refusal's HTTP status.
  * @param context - `keySent`: whether the call carried a key (so a hint
@@ -91,7 +93,10 @@ const apiKeyOptionsSchema = z
     resolve: z
       .custom<ApiKeyResolver>(isFunction, { error: 'must be a function' })
       .optional(),
-    /** Text printed on stderr after a 401 or 403 failure. */
+    /**
+     * Text printed on stderr after a 401 or 403 failure of a command that
+     * takes the key.
+     */
     hint: z
       .custom<ApiKeyHint>(isFunction, { error: 'must be a function' })
       .optional(),

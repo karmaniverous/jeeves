@@ -1,8 +1,8 @@
 /**
  * One service call from `status`, `config` or `config apply`: resolve the
  * key when the command's entry takes one, call, print the JSON result, or
- * print the redacted failure (and the component's hint after a 401 or 403)
- * on stderr with exit code 1.
+ * print the redacted failure on stderr with exit code 1 (and, when the
+ * command takes the key, the component's hint after a 401 or 403).
  *
  * @module
  */
