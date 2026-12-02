@@ -2,12 +2,11 @@
  * How the service CLI's `status`, `config` and `config apply` reach the
  * running service at `http://127.0.0.1:<port>`: bare `fetchJson`/`postJson`
  * as in 0.12.0, or, given a catalog, its client with the standard entries,
- * carrying an API key where each entry's auth declares one (spec 5.11).
+ * carrying an API key where each entry's auth declares one (spec 5.11,
+ * 5.16 Q25b).
  *
  * @module
  */
-
-import { Option } from '@commander-js/extra-typings';
 
 import type { ClientAuth } from '../../catalog/clientAuth.js';
 import { CatalogClientError } from '../../catalog/clientError.js';
@@ -29,16 +28,19 @@ export type ServiceApiRequest =
   | { entry: 'config'; path?: string }
   | { entry: 'configApply'; patch: Record<string, unknown>; replace?: true };
 
-/** What the commands need: whether they take a key, and how to call. */
+/** What the commands need: whether each takes a key, and how to call. */
 export interface ServiceApi {
-  /** The env variable the key falls back to; set only when a key is taken. */
-  keyEnv?: string;
+  /**
+   * Whether a command's entry takes a key: it declares a `bearer`, `header`
+   * or `query` scheme (never without a catalog).
+   */
+  takesKey: (entry: ServiceApiEntry) => boolean;
   /**
    * Call the service.
    *
    * @param port - Service port.
    * @param request - Entry and input.
-   * @param key - API key (`--api-key`, else the env variable).
+   * @param key - API key (flag, variable or `resolve`).
    * @returns The response body.
    */
   call: (
@@ -77,16 +79,6 @@ export function keyAuth(
   }
   return undefined;
 }
-
-/**
- * The key's env variable: `JEEVES_<NAME>_API_KEY`, the component name
- * upper-cased with each run of other characters as `_`.
- *
- * @param name - Component name.
- * @returns The variable name.
- */
-export const apiKeyEnv = (name: string): string =>
-  `JEEVES_${name.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
 
 /** Today's requests: bare JSON over HTTP. */
 function bareCall(port: string, request: ServiceApiRequest): Promise<unknown> {
@@ -130,17 +122,26 @@ function keyForms(key: string): string[] {
 }
 
 /**
+ * Text with every form of the key removed.
+ *
+ * @param text - Text that may hold the key.
+ * @param key - The key in use, if any.
+ * @returns The text, redacted.
+ */
+export const redactKey = (text: string, key?: string): string =>
+  redactSecrets(text, key ? keyForms(key) : []);
+
+/**
  * Build the commands' service access.
  *
- * @param name - Component name (for the key's env variable).
  * @param catalog - The component's catalog; without it, bare requests.
  * @returns The service access.
  * @throws Error when the catalog lacks a standard entry.
  */
-export function serviceApi(name: string, catalog?: Catalog): ServiceApi {
+export function serviceApi(catalog?: Catalog): ServiceApi {
   const failure = (err: unknown, key?: string): string =>
-    redactSecrets(failureText(err), key ? keyForms(key) : []);
-  if (!catalog) return { call: bareCall, failure };
+    redactKey(failureText(err), key);
+  if (!catalog) return { takesKey: () => false, call: bareCall, failure };
 
   const entries = new Map(catalog.entries.map((e) => [e.name, e]));
   const standard = ENTRIES.map((entryName) => {
@@ -151,7 +152,9 @@ export function serviceApi(name: string, catalog?: Catalog): ServiceApi {
       );
     return entry;
   });
-  const takesKey = standard.some((e) => keyAuth(e, 'k') !== undefined);
+  const keyed = new Set(
+    standard.filter((e) => keyAuth(e, 'k') !== undefined).map((e) => e.name),
+  );
 
   const call = (
     port: string,
@@ -171,38 +174,5 @@ export function serviceApi(name: string, catalog?: Catalog): ServiceApi {
     >;
     return client[entryName](input);
   };
-  return { ...(takesKey ? { keyEnv: apiKeyEnv(name) } : {}), call, failure };
-}
-
-/**
- * Add `--api-key <key>` to a command when the service takes a key.
- *
- * @param command - A command that calls the service.
- * @param api - The service access.
- */
-export function addKeyOption(
-  command: { addOption: (option: Option) => unknown },
-  api: ServiceApi,
-): void {
-  if (api.keyEnv)
-    command.addOption(
-      new Option('--api-key <key>', `API key (default: $${api.keyEnv})`),
-    );
-}
-
-/**
- * The key a call sends: `--api-key`, else the env variable; none when the
- * service takes no key.
- *
- * @param command - The running command.
- * @param api - The service access.
- * @returns The key, if any.
- */
-export function keyFor(
-  command: { opts: () => object },
-  api: ServiceApi,
-): string | undefined {
-  const { apiKey } = command.opts() as { apiKey?: string };
-  const fromEnv = api.keyEnv && process.env[api.keyEnv];
-  return apiKey || fromEnv || undefined;
+  return { takesKey: (entry) => keyed.has(entry), call, failure };
 }

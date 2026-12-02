@@ -1,21 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CatalogClientError } from '../../catalog/clientError.js';
-import { apiKeyEnv, serviceApi } from './serviceApi.js';
-
-describe('apiKeyEnv', () => {
-  it.each([
-    ['watcher', 'JEEVES_WATCHER_API_KEY'],
-    ['server', 'JEEVES_SERVER_API_KEY'],
-    ['my-thing.v2', 'JEEVES_MY_THING_V2_API_KEY'],
-    ['my--thing', 'JEEVES_MY_THING_API_KEY'],
-  ])('%s -> %s', (name, env) => {
-    expect(apiKeyEnv(name)).toBe(env);
-  });
-});
+import { serviceApi } from './serviceApi.js';
 
 describe('serviceApi failure text', () => {
-  const { failure } = serviceApi('watcher');
+  const { failure } = serviceApi();
 
   it.each([
     [new Error('boom k1'), 'boom <redacted>'],
@@ -81,7 +70,7 @@ describe('serviceApi bare calls', () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response('{}', { status: 200 }));
-    await serviceApi('watcher').call('1', { entry: 'config' });
+    await serviceApi().call('1', { entry: 'config' });
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:1/config');
     fetch.mockRestore();
   });

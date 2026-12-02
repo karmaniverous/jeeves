@@ -6,7 +6,8 @@
  * a component descriptor. Components add domain-specific commands
  * via `descriptor.customCliCommands`. Given the component's catalog,
  * `status`, `config` and `config apply` call the service through its
- * catalog client and take an API key where the entries declare auth.
+ * catalog client, each taking an API key when its own entry declares auth;
+ * `apiKey` keeps a component's own key flag, variable, sources and hint.
  *
  * @module
  */
@@ -16,7 +17,6 @@ import { join } from 'node:path';
 
 import { Command } from '@commander-js/extra-typings';
 
-import type { Catalog } from '../../catalog/types.js';
 import type { JeevesComponentDescriptor } from '../../component/descriptor.js';
 import { getComponentConfigDir, init } from '../../init.js';
 import { getErrorMessage } from '../../utils.js';
@@ -24,20 +24,21 @@ import {
   DEFAULT_CONFIG_ROOT,
   DEFAULT_WORKSPACE,
 } from '../jeeves/cliDefaults.js';
-import { addKeyOption, keyFor, serviceApi } from './serviceApi.js';
+import { type ServiceApiEntry, serviceApi } from './serviceApi.js';
+import { runServiceCall, type ServiceCallContext } from './serviceCall.js';
+import {
+  parseServiceCliOptions,
+  type ServiceCliOptions,
+} from './serviceCliOptions.js';
 import { registerServiceCommands } from './serviceCommands.js';
+import { addKeyOptions, serviceKey } from './serviceKey.js';
 
-/** Options of {@link createServiceCli}. */
-export interface ServiceCliOptions {
-  /**
-   * The component's catalog, with the standard entries (`status`, `config`,
-   * `configApply`). With it, `status`, `config` and `config apply` call the
-   * service through its catalog client; when one of those entries declares
-   * auth, they take `--api-key <key>`, falling back to
-   * `JEEVES_<NAME>_API_KEY`. Without it, requests are bare JSON over HTTP.
-   */
-  catalog?: Catalog;
-}
+export type {
+  ApiKeyHint,
+  ApiKeyResolver,
+  ServiceCliApiKeyOptions,
+  ServiceCliOptions,
+} from './serviceCliOptions.js';
 
 /**
  * Create a standard service CLI program from a component descriptor.
@@ -59,15 +60,28 @@ export interface ServiceCliOptions {
  *
  * @param descriptor - The component descriptor.
  * @param options - `catalog`: route the service calls through the catalog
- *   client, with an API key where its entries declare auth.
+ *   client, with an API key on each command whose entry declares auth;
+ *   `apiKey`: that key's flag, variable, extra sources and refusal hint.
  * @returns A Commander program ready for custom commands and `.parse()`.
- * @throws Error when `catalog` lacks a standard entry.
+ * @throws TypeError when an option is invalid; Error when `catalog` lacks a
+ *   standard entry.
  */
 export function createServiceCli(
   descriptor: JeevesComponentDescriptor,
   options: ServiceCliOptions = {},
 ): Command {
-  const api = serviceApi(descriptor.name, options.catalog);
+  const { catalog, apiKey } = parseServiceCliOptions(options);
+  const ctx: ServiceCallContext = {
+    api: serviceApi(catalog),
+    key: serviceKey(descriptor.name, apiKey),
+  };
+  /** Add the key options to a command whose entry takes a key. */
+  const keyed = (
+    command: Parameters<typeof addKeyOptions>[0],
+    entry: ServiceApiEntry,
+  ): void => {
+    if (ctx.api.takesKey(entry)) addKeyOptions(command, ctx.key);
+  };
 
   const program = new Command()
     .name(`jeeves-${descriptor.name}`)
@@ -98,16 +112,15 @@ export function createServiceCli(
     .description('Probe service health and version')
     .option('-p, --port <port>', 'Service port', String(descriptor.defaultPort))
     .action(async (opts, command) => {
-      const key = keyFor(command, api);
-      try {
-        const result = await api.call(opts.port, { entry: 'status' }, key);
-        console.log(JSON.stringify(result, null, 2));
-      } catch (err: unknown) {
-        console.error(`Service unreachable: ${api.failure(err, key)}`);
-        process.exitCode = 1;
-      }
+      await runServiceCall(
+        ctx,
+        command.opts(),
+        opts.port,
+        { entry: 'status' },
+        'Service unreachable',
+      );
     });
-  addKeyOption(statusCmd, api);
+  keyed(statusCmd, 'status');
 
   // --- config ---
   const configCmd = program
@@ -116,21 +129,16 @@ export function createServiceCli(
     .argument('[jsonpath]', 'JSONPath expression')
     .option('-p, --port <port>', 'Service port', String(descriptor.defaultPort))
     .action(async (jsonpath, opts, command) => {
-      const key = keyFor(command, api);
       const query = jsonpath ? { path: jsonpath } : {};
-      try {
-        const result = await api.call(
-          opts.port,
-          { entry: 'config', ...query },
-          key,
-        );
-        console.log(JSON.stringify(result, null, 2));
-      } catch (err: unknown) {
-        console.error(`Config query failed: ${api.failure(err, key)}`);
-        process.exitCode = 1;
-      }
+      await runServiceCall(
+        ctx,
+        command.opts(),
+        opts.port,
+        { entry: 'config', ...query },
+        'Config query failed',
+      );
     });
-  addKeyOption(configCmd, api);
+  keyed(configCmd, 'config');
 
   configCmd
     .command('validate')
@@ -155,7 +163,6 @@ export function createServiceCli(
     .option('-f, --file <path>', 'Config patch file (JSON)')
     .option('--replace', 'Replace entire config instead of merging')
     .action(async (opts, command) => {
-      const key = keyFor(command, api);
       let patch: Record<string, unknown> = {};
 
       if (opts.file) {
@@ -174,19 +181,15 @@ export function createServiceCli(
       }
 
       const replace = opts.replace ? { replace: true as const } : {};
-      try {
-        const result = await api.call(
-          opts.port,
-          { entry: 'configApply', patch, ...replace },
-          key,
-        );
-        console.log(JSON.stringify(result, null, 2));
-      } catch (err: unknown) {
-        console.error(`Config apply failed: ${api.failure(err, key)}`);
-        process.exitCode = 1;
-      }
+      await runServiceCall(
+        ctx,
+        command.opts(),
+        opts.port,
+        { entry: 'configApply', patch, ...replace },
+        'Config apply failed',
+      );
     });
-  addKeyOption(applyCmd, api);
+  keyed(applyCmd, 'configApply');
 
   // --- init ---
   program
