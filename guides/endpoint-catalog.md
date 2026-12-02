@@ -273,7 +273,7 @@ const program = createServiceCli(descriptor, { catalog });
 
 From 0.13.0, with `catalog` the service CLI's `status`, `config` and `config apply` call the service through this client at `http://127.0.0.1:<port>`, using the standard entries (`status`, `config`, `configApply`; creation throws if one is missing). Each command takes `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (the component name upper-cased, other characters as `_`, e.g. `JEEVES_WATCHER_API_KEY`), only when **its own** entry declares a `bearer`, `header` or `query` scheme: with `standardEntries`' usual `auth: 'none'` on `status`, `status` takes no key. The key goes where the entry declares it, never as a cookie. A refused call exits 1 with `HTTP <status> <code>: <message>`; no output contains the key. `--file`/stdin and `--replace` are unchanged. Each command prints the entry's schema-parsed response: `status` keeps `name`, `version`, `uptime`, `status` and `health` and drops other top-level keys (put a component's own fields in `health`, and make a `healthSchema` loose or name every field); the `config` and `configApply` responses are loose, so their output is unchanged. Without `catalog`, the requests and output are unchanged.
 
-**Keeping your CLI's contract.** A component that replaced these commands to send a credential can drop its replacement and keep its flag, variable, key sources and refusal hint with the `apiKey` option (needs `catalog`; invalid options throw a `TypeError` naming the field). jeeves-server keeps `--key`, `JEEVES_SERVER_KEY`, a `-c` config file to read the key from and its 401/403 hint this way:
+**Keeping your CLI's contract.** A component that replaced these commands to send a credential can drop its replacement and keep its flag, variable, key sources and refusal hint with the `apiKey` option (needs `catalog`; invalid options throw a `TypeError` naming the field). For example, jeeves-server's 3.16 CLI takes `--key`, `JEEVES_SERVER_KEY`, and `-c` to derive the key from a server config's `keys._plugin` seed, with a hint after a 401 or 403; it can keep all four like this (3.17 moves the plugin key into its consumer slice, so read the key from wherever your config keeps it):
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -292,14 +292,16 @@ const program = createServiceCli(descriptor, {
       new Option('-c, --config <path>', 'Read the key from this config'),
     ],
     // Called only when neither --key nor JEEVES_SERVER_KEY gives a key:
-    // the config file holds a seed, and the key is derived from it.
+    // the config file holds a seed (a string, or { key, scopes }), and the
+    // key is derived from it; a missing or blank seed gives no key.
     resolve: (opts) => {
       if (typeof opts.config !== 'string') return undefined;
       const { keys } = JSON.parse(readFileSync(opts.config, 'utf8')) as {
-        keys?: Record<string, string>;
+        keys?: Record<string, string | { key?: string }>;
       };
-      const seed = keys?._plugin;
-      return seed === undefined ? undefined : computeInsiderKey(seed);
+      const entry = keys?._plugin;
+      const seed = typeof entry === 'string' ? entry : entry?.key;
+      return seed?.trim() ? computeInsiderKey(seed) : undefined;
     },
     hint: (status, { keySent }) =>
       !keySent
@@ -311,7 +313,7 @@ const program = createServiceCli(descriptor, {
 });
 ```
 
-Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or a blank string means no key, and a blank flag or variable falls through to the next source). A `resolve` that throws fails the command like a refused call: `<what failed>: <message>`, exit 1, nothing sent. `options` takes commander `Option` objects: import `Option` from `@commander-js/extra-typings` (or `commander`) and declare that package as a dependency of your service, since jeeves doesn't re-export it. The extra `options` go on each keyed command, after its own (flags that clash with `-p`, `-f` or `--replace` throw a `TypeError` at creation); put them after the subcommand (`config apply -c cfg.json`, not `config -c cfg.json apply`), as commander gives an option before a subcommand to the parent command. `hint(status, { keySent })` is printed on stderr after a 401 or 403, below the failure line; `keySent` says whether the call carried a key, so the hint can tell "provide a key" from "the key was refused". The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
+Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or a blank string means no key, and a blank flag or variable falls through to the next source). A `resolve` that throws fails the command like a refused call: `<what failed>: <message>`, exit 1, nothing sent. `options` takes commander `Option` objects: import `Option` from `@commander-js/extra-typings` (or `commander`) and declare that package as a dependency of your service, since jeeves doesn't re-export it. The extra `options` go on each keyed command, after its own (flags that clash with `-p`, `-f` or `--replace` throw a `TypeError` at creation); put them after the subcommand (`config apply -c cfg.json`, not `config -c cfg.json apply`), as commander gives an option before a subcommand to the parent command. `hint(status, { keySent })` is printed on stderr after a 401 or 403 from a command that takes the key (never from `status` when its entry has `auth: 'none'`), below the failure line; `keySent` says whether the call carried a key, so the hint can tell "provide a key" from "the key was refused". The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
 
 ## 7. Plugin tools in `openclaw`
 

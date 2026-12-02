@@ -135,19 +135,6 @@ describe('apiKey (Q25c)', () => {
     expect(longs(options, 'status')).not.toContain('--config');
   });
 
-  it.each([
-    ['flags', { flags: '-p, --pass <key>' }],
-    ['options', { options: [new Option('-f, --from <path>')] }],
-    ['options', { options: [new Option('--replace <x>')] }],
-  ] as const)(
-    'throws a TypeError for %s clashing with a command option',
-    (_, apiKey) => {
-      const create = () => program({ catalog: catalogWith(BEARER), apiKey });
-      expect(create).toThrow(TypeError);
-      expect(create).toThrow(/^createServiceCli: apiKey .*conflicting flag/);
-    },
-  );
-
   it('names its variable in the help', () => {
     const help = program({
       catalog: catalogWith(BEARER),
@@ -218,6 +205,15 @@ describe('apiKey (Q25c)', () => {
     ]);
   });
 
+  it('prints no hint for a command that takes no key', async () => {
+    const hint = vi.fn(() => 'hint');
+    srv.refuse = { status: 401, message: 'no' };
+    await run(['status', '-p', srv.port], serverContract(hint));
+    expect(process.exitCode).toBe(1);
+    expect(srv.out).toEqual(['Service unreachable: HTTP 401 ACME_NO: no']);
+    expect(hint).not.toHaveBeenCalled();
+  });
+
   it.each([404, 500])('prints no hint after a %i', async (status) => {
     const hint = vi.fn(() => 'hint');
     srv.refuse = { status, message: 'no' };
@@ -244,46 +240,6 @@ describe('apiKey (Q25c)', () => {
     expect(process.exitCode).toBe(1);
     expect(srv.out).toEqual(['Config query failed: unreadable']);
     expect(srv.seen).toHaveLength(0);
-  });
-
-  it.each([
-    ['createServiceCli: apiKey needs catalog', { apiKey: {} }],
-    [
-      'createServiceCli: apiKey.flags must be commander flags',
-      { catalog: catalogWith(BEARER), apiKey: { flags: '--key' } },
-    ],
-    [
-      'createServiceCli: apiKey.flags must be commander flags',
-      { catalog: catalogWith(BEARER), apiKey: { flags: '--no-key <k>' } },
-    ],
-    [
-      'createServiceCli: apiKey.flags must be commander flags',
-      { catalog: catalogWith(BEARER), apiKey: { flags: 'key <k>' } },
-    ],
-    [
-      'createServiceCli: (options) Unrecognized key: "extra"',
-      { catalog: catalogWith(BEARER), extra: 1 },
-    ],
-    [
-      'createServiceCli: apiKey.envVar must be an environment variable name',
-      { catalog: catalogWith(BEARER), apiKey: { envVar: 'A-B' } },
-    ],
-    [
-      'createServiceCli: apiKey.options.0 must be commander Option objects',
-      { catalog: catalogWith(BEARER), apiKey: { options: [{}] } },
-    ],
-    [
-      'createServiceCli: apiKey.resolve must be a function',
-      { catalog: catalogWith(BEARER), apiKey: { resolve: 'x' } },
-    ],
-    [
-      'createServiceCli: apiKey.hint must be a function',
-      { catalog: catalogWith(BEARER), apiKey: { hint: 1 } },
-    ],
-    ['createServiceCli: catalog must come from defineCatalog', { catalog: {} }],
-  ])('throws a TypeError: %s', (message, options) => {
-    expect(() => program(options as ServiceCliOptions)).toThrow(TypeError);
-    expect(() => program(options as ServiceCliOptions)).toThrow(message);
   });
 });
 

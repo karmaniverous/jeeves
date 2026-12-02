@@ -33,14 +33,16 @@ export async function runServiceCall(
   request: ServiceApiRequest,
   failPrefix: string,
 ): Promise<void> {
+  const keyed = ctx.api.takesKey(request.entry);
   let key: string | undefined;
   try {
-    if (ctx.api.takesKey(request.entry)) key = await resolveKey(opts, ctx.key);
+    if (keyed) key = await resolveKey(opts, ctx.key);
     const result = await ctx.api.call(port, request, key);
     console.log(JSON.stringify(result, null, 2));
   } catch (err: unknown) {
     console.error(`${failPrefix}: ${ctx.api.failure(err, key)}`);
-    const hint = hintFor(err, ctx.key, key !== undefined);
+    // Only a command that takes the key hints about it.
+    const hint = keyed && hintFor(err, ctx.key, key !== undefined);
     if (hint) console.error(redactKey(hint, key));
     process.exitCode = 1;
   }

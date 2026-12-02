@@ -108,7 +108,7 @@ describe('options', () => {
 
   it('mcpClient refuses them too, and a path not starting with /', async () => {
     await expect(mcpClient(app, headers as McpClientOptions)).rejects.toThrow(
-      /^mcpClient: \(options\) Unrecognized key: "authorization"/,
+      /^mcpClient: \(options\) Unrecognized key: "authorization" \(the options are \{ headers, path, modern \}\)$/,
     );
     await expect(mcpClient(app, { path: 'mcp' })).rejects.toThrow(
       /^mcpClient: path /,

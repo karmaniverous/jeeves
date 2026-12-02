@@ -14,7 +14,10 @@ import { MCP_PATH } from '../mcpPath.js';
 const requestShape = {
   /** Headers sent with every request (e.g. `authorization`). */
   headers: z.record(z.string(), z.string()).optional(),
-  /** The endpoint's path, as registered (default `MCP_PATH`, `/mcp`). */
+  /**
+   * The endpoint's path, as registered; must start with `/` (default
+   * `MCP_PATH`, `/mcp`).
+   */
   path: z.string().startsWith('/').optional(),
 };
 
@@ -47,6 +50,7 @@ export type McpClientOptions = z.infer<typeof mcpClientOptionsSchema>;
  * Validate options, filling in the defaults.
  *
  * @param fn - The helper's name, for the error.
+ * @param keys - The option names, for the error.
  * @param schema - Its options schema.
  * @param options - The options as given.
  * @returns The parsed options.
@@ -54,6 +58,7 @@ export type McpClientOptions = z.infer<typeof mcpClientOptionsSchema>;
  */
 function parse<T extends z.ZodType>(
   fn: string,
+  keys: string,
   schema: T,
   options: unknown,
 ): z.infer<T> {
@@ -61,7 +66,7 @@ function parse<T extends z.ZodType>(
   if (parsed.success) return parsed.data;
   const issue = parsed.error.issues[0];
   throw new TypeError(
-    `${fn}: ${issue.path.join('.') || '(options)'} ${issue.message} (the options are { headers, path })`,
+    `${fn}: ${issue.path.join('.') || '(options)'} ${issue.message} (the options are { ${keys} })`,
   );
 }
 
@@ -78,6 +83,7 @@ export function requestOptions(options: McpRequestOptions = {}): {
 } {
   const { headers = {}, path = MCP_PATH } = parse(
     'rpcTo',
+    'headers, path',
     mcpRequestOptionsSchema,
     options,
   );
@@ -100,6 +106,11 @@ export function clientOptions(options: McpClientOptions = {}): {
     headers = {},
     path = MCP_PATH,
     modern = false,
-  } = parse('mcpClient', mcpClientOptionsSchema, options);
+  } = parse(
+    'mcpClient',
+    'headers, path, modern',
+    mcpClientOptionsSchema,
+    options,
+  );
   return { headers, path, modern };
 }
