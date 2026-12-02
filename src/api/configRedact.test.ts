@@ -189,11 +189,47 @@ describe('createConfigApplyHandler redaction', () => {
     });
   });
 
-  it('without the option, nothing about writing changes', async () => {
+  it('without the option, the marker is accepted outside consumer $secrets', async () => {
     const handler = createConfigApplyHandler(descriptor());
-    const { status } = await handler({ patch: { api: { apiKey: REDACTED } } });
+    const { status } = await handler({
+      patch: {
+        api: { apiKey: REDACTED },
+        consumers: { c: { label: REDACTED } },
+      },
+    });
     expect(status).toBe(200);
-    expect(JSON.parse(onDisk())).toMatchObject({ api: { apiKey: REDACTED } });
+    expect(JSON.parse(onDisk())).toMatchObject({
+      api: { apiKey: REDACTED },
+      consumers: { c: { label: REDACTED } },
+    });
+  });
+
+  it('without the option, refuses a round trip writing the marker into a consumer secret (Q18)', async () => {
+    const before = onDisk();
+    const handler = createConfigApplyHandler(descriptor());
+    const fetched = (await createConfigQueryHandler(() => config)({}))
+      .body as typeof config;
+    expect(fetched.consumers.c.key).toBe(REDACTED);
+    const { status, body } = await handler({
+      patch: { ...fetched, port: 1935 },
+      replace: true,
+    });
+    expect(status).toBe(400);
+    expect(body).toMatchObject({
+      code: JEEVES_CONFIG_REDACTED_WRITE,
+      message: 'The patch writes the redaction marker back at: consumers.c.key',
+    });
+    expect(onDisk()).toBe(before);
+  });
+
+  it('without the option, refuses a merge patch with the marker at a consumer secret (Q18)', async () => {
+    const before = onDisk();
+    const handler = createConfigApplyHandler(descriptor());
+    const { status } = await handler({
+      patch: { consumers: { c: { key: REDACTED } } },
+    });
+    expect(status).toBe(400);
+    expect(onDisk()).toBe(before);
   });
 
   it('redacts a consumer secret whose $secrets the schema strips (review N1)', async () => {

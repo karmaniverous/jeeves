@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+export { type ConsumerConfigs, consumersSchema } from './consumers.js';
 export { substituteEnvVars } from './substituteEnvVars.js';
 export {
   type ConfigProvenance,
