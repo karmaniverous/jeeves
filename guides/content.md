@@ -176,7 +176,7 @@ A `ContentRecipe` is an ordered list of parts, defined once in the layer that ow
 - **`fileSource(path, options?)`**: a file, absolute or relative to the root of the package that evaluates the recipe (the nearest folder with a `package.json` at or above `from`, so a nested one such as `dist/esm/package.json` counts; outside any package, the folder `from` is in). A relative path in a recipe shared between packages therefore names a different file in each evaluating package: for a shared recipe's own parts use bundled strings or `packageSource`, and keep `fileSource` for files the evaluating package or its operator owns;
 - **`packageSource(pkg, ref, options?)`**: a part of an installed package. `ref` is a part name from the package's `jeeves.content` map, or a path inside the package (`skills/jeeves-design/SKILL.md`): a `ref` containing `/` or ending in `.md` is a path, anything else a name.
 
-The factories and types come from the browser-safe `/content` entry point and only describe a part (frozen plain data, validated, no I/O), so a recipe can live in a browser-safe package.
+The factories and types come from the browser-safe `/content` entry point and only describe a part (frozen plain data, validated, no I/O), so a recipe can live in a browser-safe package. The package that defines a recipe depends on `@karmaniverous/jeeves` as a regular dependency, not a dev dependency: its consumers evaluate the recipe at run time, and a Rollup config that externalises only `dependencies` would otherwise bundle jeeves into it.
 
 ```ts
 // <c>-mcp/src/guide.ts
@@ -237,7 +237,7 @@ A catalog route that serves the same document returns `composeContent(GUIDE, { c
 
 - A package part is looked up **only** from `from`, in the building package's own dependencies. A content package a plugin's skill draws on is a pinned `devDependency` of the plugin package, so the built file depends on the lockfile, not on the build machine's global installs.
 - Nothing is cached.
-- A missing part fails the build: `'omit'` and `'throw'` both throw; `'fallback'` still uses its fallback.
+- A missing part fails the build: `'omit'` and `'throw'` both throw; `'fallback'` still uses its fallback. A part that may be absent in both contexts (an operator's optional local file, say) uses `onMissing: 'fallback', fallback: ''`.
 
 ```ts
 // <c>-claude/scripts/build-skill.ts
