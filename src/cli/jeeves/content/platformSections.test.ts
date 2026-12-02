@@ -8,7 +8,7 @@ import {
 import {
   PLATFORM_SECTIONS,
   type PlatformSectionId,
-} from './platformContent.js';
+} from './platformSections.js';
 import { renderPlatformContent } from './renderPlatformContent.js';
 
 const ids = Object.keys(PLATFORM_SECTIONS) as PlatformSectionId[];

@@ -1,11 +1,12 @@
 /**
- * Static Jeeves platform content as pure data (internal to the jeeves CLI):
- * the SOUL/AGENTS managed-section bodies (no skills, no templates).
+ * The SOUL/AGENTS managed-section bodies as pure data (internal to the jeeves
+ * CLI; no skills, no templates). Not the exported `platformContent` parts.
  *
  * @remarks
- * Markdown sources live in the package's `content/` directory and are
- * inlined into the CLI bundle at build time (rollup md plugin). Not part of
- * the library API: `jeeves install` is the sole writer of this content.
+ * Markdown sources live in the repo's `content/` directory, are inlined into
+ * the CLI bundle at build time (`markdownPlugin`) and are not shipped as
+ * files. Not part of the library API: `jeeves install` is the sole writer of
+ * this content.
  * The spec templates ship with the `jeeves-design` skill in this package's
  * `skills/` folder.
  * No I/O.

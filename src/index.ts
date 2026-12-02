@@ -5,8 +5,9 @@
  * Provides service discovery, config resolution, the
  * `JeevesComponentDescriptor` schema, pure managed-block primitives, service
  * handlers, and OpenClaw plugin helpers (tool toolset, `before_prompt_build`
- * prompt context, conversation-hook checks, lifecycle disposal). The static
- * platform content is internal to the `jeeves` CLI and not exported.
+ * prompt context, conversation-hook checks, lifecycle disposal), and the
+ * browser-safe content tools of `@karmaniverous/jeeves/content`, re-exported
+ * here. The SOUL/AGENTS blocks are internal to the `jeeves` CLI.
  * Importing it registers no process handlers or timers.
  *
  * @packageDocumentation
@@ -77,6 +78,14 @@ export {
   WATCHER_PORT,
   WORKSPACE_FILES,
 } from './constants/index.js';
+export {
+  composeMarkdown,
+  type JsonValue,
+  platformContent,
+  type PlatformContentName,
+  renderSkill,
+  type RenderSkillInput,
+} from './content/index.js';
 export {
   computeInsiderKey,
   computeOutsiderKeyWithExpiry,

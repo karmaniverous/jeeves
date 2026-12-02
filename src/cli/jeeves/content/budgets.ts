@@ -14,7 +14,7 @@
  * @module
  */
 
-import type { PlatformSectionId } from './platformContent.js';
+import type { PlatformSectionId } from './platformSections.js';
 
 /** OpenClaw's default per-file bootstrap limit (`bootstrapMaxChars`). */
 export const BOOTSTRAP_FILE_MAX_CHARS = 20_000;

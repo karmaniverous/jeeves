@@ -8,7 +8,8 @@
  * jeeves-server link keys (#149) and the parser's unknownArgs and
  * valuelessArgs (#151), Lock Log 2026-10-29, and 0.10.0's error-body builder
  * and codes (#164, spec 5c), plus config apply's read and write failure
- * codes (#167, spec 5d.2). Without those the list must stay exactly
+ * codes (#167, spec 5d.2), and 0.13.0's `/content` re-exports (spec 5.13).
+ * Without those the list must stay exactly
  * equal. Type-level compatibility is checked separately by
  * `typeCompat.baseline.test.ts`, generated from `api-0.7.0.d.ts` (the 0.7.0
  * built declarations, kept verbatim beside this test). Never regenerate the
@@ -42,12 +43,20 @@ const ADDED_IN_0100 = {
   JEEVES_CONFIG_WRITE_FAILED: 'string',
 } as const;
 
+/** Runtime exports 0.13.0 re-exports from `/content` (spec 5.13): name to kind. */
+const ADDED_IN_0130 = {
+  composeMarkdown: 'function',
+  platformContent: 'object',
+  renderSkill: 'function',
+} as const;
+
 describe('0.7.0 baseline: root export surface', () => {
   it('runtime exports and their kinds', async () => {
     const surface = Object.fromEntries(
       Object.keys(root)
         .filter((name) => !ADDED_IN_080.includes(name))
         .filter((name) => !(name in ADDED_IN_0100))
+        .filter((name) => !(name in ADDED_IN_0130))
         .sort()
         .map((name) => [name, typeof (root as Record<string, unknown>)[name]]),
     );
@@ -63,6 +72,11 @@ describe('0.7.0 baseline: root export surface', () => {
 
   it('adds the #164 error-body builder and codes, and the #167 codes', () => {
     for (const [name, kind] of Object.entries(ADDED_IN_0100))
+      expect(typeof (root as Record<string, unknown>)[name]).toBe(kind);
+  });
+
+  it('adds the 0.13.0 /content re-exports', () => {
+    for (const [name, kind] of Object.entries(ADDED_IN_0130))
       expect(typeof (root as Record<string, unknown>)[name]).toBe(kind);
   });
 });

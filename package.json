@@ -44,12 +44,12 @@
     "fastify": "^5.12.8",
     "fs-extra": "^11.4.1",
     "git-cliff": "^2.14.2",
-    "knip": "^6.49.0",
+    "knip": "^6.50.0",
     "lefthook": "^2.2.4",
     "prettier": "^3.10.1",
     "release-it": "^21.1.3",
     "rimraf": "^6.1.4",
-    "rollup": "^4.68.9",
+    "rollup": "^4.69.2",
     "rollup-plugin-dts": "^6.5.1",
     "tslib": "^2.9.1",
     "tsx": "^4.23.15",
@@ -59,6 +59,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2",
+    "yaml": "^2.9.1",
     "zod-openapi": "^6.0.3"
   },
   "peerDependencies": {
@@ -105,14 +106,32 @@
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js",
       "default": "./dist/mcp/index.js"
+    },
+    "./build": {
+      "types": "./dist/build/index.d.ts",
+      "import": "./dist/build/index.js",
+      "default": "./dist/build/index.js"
+    },
+    "./content": {
+      "types": "./dist/content/index.d.ts",
+      "import": "./dist/content/index.js",
+      "default": "./dist/content/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts"
     }
   },
   "files": [
     "dist",
-    "content",
+    "content/platform",
     "skills",
     "skills-self-hosted"
   ],
+  "jeeves": {
+    "content": {
+      "destructiveConfirmation": "content/platform/destructive-confirmation.md"
+    }
+  },
   "homepage": "https://github.com/karmaniverous/jeeves#readme",
   "keywords": [
     "jeeves",

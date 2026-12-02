@@ -4,7 +4,9 @@
     "./src/catalog/index.ts",
     "./src/openapi/index.ts",
     "./src/fastify/index.ts",
-    "./src/mcp/index.ts"
+    "./src/mcp/index.ts",
+    "./src/build/index.ts",
+    "./src/content/index.ts"
   ],
   "highlightLanguages": [
     "bash",
@@ -36,6 +38,7 @@
     "./guides/migrating-to-0.9.md",
     "./guides/migrating-to-0.8.md",
     "./guides/endpoint-catalog.md",
+    "./guides/content.md",
     "./guides/migrating-to-0.7.md",
     "./CHANGELOG.md"
   ],

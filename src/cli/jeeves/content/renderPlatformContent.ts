@@ -21,7 +21,7 @@ import {
 import {
   PLATFORM_SECTIONS,
   type PlatformSectionId,
-} from './platformContent.js';
+} from './platformSections.js';
 
 /** Options for rendering platform content. */
 export interface RenderPlatformContentOptions {

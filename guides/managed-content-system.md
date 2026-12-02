@@ -41,7 +41,7 @@ Marker sets: `SOUL_MARKERS`, `AGENTS_MARKERS` (both `position: 'bottom'`), and `
 
 ## Content Lives in the CLI
 
-The content bodies are private to the `jeeves` CLI. Markdown sources live in `content/` and are inlined into the CLI bundle at build time. The library does not export them, and nothing but `jeeves install` renders them. That keeps one writer for platform content (spec v1 §2.2, decision log #5).
+The content bodies are private to the `jeeves` CLI. Markdown sources live in `content/` and are inlined into the CLI bundle at build time (since 0.13.0 the package no longer ships them as files). The library does not export them (its exported `platformContent` parts are a different thing: see [Markdown Content](content.md)), and nothing but `jeeves install` renders them. That keeps one writer for platform content (spec v1 §2.2, decision log #5).
 
 `jeeves install` renders:
 
@@ -71,7 +71,7 @@ OpenClaw truncates each bootstrap file at `agents.defaults.bootstrapMaxChars` (d
 | AGENTS block                 | 7,500  |
 | Both blocks together         | 15,000 |
 
-Each budget measures the full rendered block (markers, stamp, and title included) and is at most half the per-file limit. `src/cli/jeeves/content/platformContent.test.ts` fails the build if content outgrows them. To add content, trim elsewhere or move it out of the bootstrap files (for example into a plugin skill).
+Each budget measures the full rendered block (markers, stamp, and title included) and is at most half the per-file limit. `src/cli/jeeves/content/platformSections.test.ts` fails the build if content outgrows them. To add content, trim elsewhere or move it out of the bootstrap files (for example into a plugin skill).
 
 ## Where Other Content Goes
 

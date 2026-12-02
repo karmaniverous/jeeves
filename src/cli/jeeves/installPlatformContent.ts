@@ -23,7 +23,7 @@ import {
   generateJsonSchema,
 } from '../../discovery/config.js';
 import { atomicWrite } from '../../managed/fileOps.js';
-import type { PlatformSectionId } from './content/platformContent.js';
+import type { PlatformSectionId } from './content/platformSections.js';
 import {
   renderPlatformContent,
   upsertPlatformSection,

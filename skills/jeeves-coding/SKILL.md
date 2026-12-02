@@ -36,6 +36,15 @@ Design-first principles (converge on the design before coding, services-first ar
 - Validate at load time — fail fast with clear error messages.
 - `init` commands generate config with `$schema` pointer already in place.
 
+## Content
+
+**Test:** is this a document someone reads in its own right (a skill, a guide, MCP server instructions, always-on rules)? Then it is content: it lives in `.md` files and is never written in TypeScript, even when it has one part. Text that only means something next to the code that emits it (a log or error message, a script header, a test input) is not content and stays inline.
+
+- **Parts live at the layer that shares them.** Platform-wide parts come from `@karmaniverous/jeeves` (`platformContent`). A component's common parts (always-on rules, the core of its guide) live in `<c>-core`. Parts every MCP-based delivery shares live in `<c>-mcp`. Parts only one delivery uses (`<c>-claude`, `<c>-openclaw`, the service) live in that package. One `content/` directory per package, files named for what they hold.
+- **Each delivering package assembles its own output** from the layers it needs: `composeMarkdown(parts)` joins parts, `renderSkill({ name, description, body, frontmatter? })` builds a `SKILL.md` (both from `@karmaniverous/jeeves/content`, browser-safe).
+- **Import `.md` as strings** with `markdownPlugin()` from `@karmaniverous/jeeves/build` in the Rollup and Vitest configs, and type them with `/// <reference types="@karmaniverous/jeeves/markdown" />` (or `compilerOptions.types`).
+- The [Markdown Content](https://docs.karmanivero.us/jeeves/documents/Markdown_Content.html) guide walks through the setup.
+
 ## Testing
 
 - **Unit tests** for pure services (no fs/process/network).

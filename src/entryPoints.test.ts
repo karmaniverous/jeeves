@@ -21,6 +21,8 @@ const ENTRIES = {
   openapi: 'openapi/index.ts',
   fastify: 'fastify/index.ts',
   mcp: 'mcp/index.ts',
+  build: 'build/index.ts',
+  content: 'content/index.ts',
 } as const;
 
 const oldDeclarations = readFileSync(
@@ -35,6 +37,16 @@ const rootAt070 = [
     .map((s) => s.trim())
     .filter(Boolean),
 );
+
+/** `/content` (spec 5.3, 5.13), also re-exported from the root. */
+const CONTENT = [
+  'JsonValue',
+  'PlatformContentName',
+  'RenderSkillInput',
+  'composeMarkdown',
+  'platformContent',
+  'renderSkill',
+];
 
 /** Spec 5.1, as amended 2026-10-28 and 2026-10-29 (#149, #151). */
 const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
@@ -57,6 +69,8 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'HandlerLogger',
     'JEEVES_CONFIG_READ_FAILED',
     'JEEVES_CONFIG_WRITE_FAILED',
+    // 0.13.0 (spec 5.13): the /content re-exports.
+    ...CONTENT,
   ],
   catalog: [
     'AuthScheme',
@@ -150,6 +164,9 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'prepareCatalogMcpServer',
     'registerMcpEndpoint',
   ],
+  // 0.13.0 (spec 5.1, 5.13).
+  build: ['MarkdownPlugin', 'markdownPlugin'],
+  content: CONTENT,
 };
 
 const files = Object.values(ENTRIES).map((e) => join(src, e));
