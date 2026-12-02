@@ -175,6 +175,22 @@ describe('createConsumerSliceWriter (fake files)', () => {
     );
     expect(events).toEqual(['lock /cfg/config.json', 'read /cfg/config.json']);
   });
+
+  it('refuses a file that is no longer valid JSON without echoing it (review 1)', async () => {
+    const { files, events } = fakeFiles('{"consumers":{"x":{"key":"s3cr3t"');
+    const error: unknown = await createConsumerSliceWriter(
+      files,
+      () => NOW,
+    )(write([{ consumerId: ALPHA, next: { k: 'v' } }])).catch(
+      (e: unknown) => e,
+    );
+    expect(String(error)).toContain(
+      '/cfg/config.json is not valid JSON; nothing was written.',
+    );
+    expect(String(error)).not.toContain('s3cr3t');
+    expect(error instanceof Error && error.cause).toBeUndefined();
+    expect(events).toEqual(['lock /cfg/config.json', 'read /cfg/config.json']);
+  });
 });
 
 describe('createConsumerSliceWriter (node files)', () => {

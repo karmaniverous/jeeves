@@ -4,9 +4,12 @@
  * `jeeves install`/`jeeves update` call this.
  *
  * @remarks
- * - Locked with core `withFileLock` (the `<file>.lock` convention the Jeeves
- *   services use), then the file is re-read and each slice must still be what
- *   the plan read (compared as JSON); otherwise nothing is written.
+ * - Locked with core `withFileLock` (`<file>.lock`), then the file is re-read
+ *   and each slice must still be what the plan read (compared as JSON);
+ *   otherwise nothing is written. The lock serializes `jeeves` CLI runs.
+ *   Core's config-apply handler does not take it, so against a service's own
+ *   `POST /config/apply` the re-check narrows the window rather than closing
+ *   it (a later version can make the handler take the same lock).
  * - Backup first: a copy beside the file, `config.json.bak-<UTC timestamp>`,
  *   never overwriting an existing file. One write per file, however many of
  *   its consumers change, so one backup.
@@ -88,7 +91,13 @@ export function detectIndent(text: string): string {
 
 /** The parsed file, or an error naming it. */
 function parseObject(text: string, path: string): Record<string, unknown> {
-  const raw: unknown = JSON.parse(text);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    // V8's message quotes the text around the error, which may be a secret.
+    throw new Error(`${path} is not valid JSON; nothing was written.`);
+  }
   if (!isRecord(raw)) throw new Error(`${path} is not a JSON object`);
   return raw;
 }
