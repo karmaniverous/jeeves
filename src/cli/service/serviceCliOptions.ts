@@ -125,10 +125,19 @@ const serviceCliOptionsSchema = z
     path: ['apiKey'],
   });
 
-/** `createServiceCli`'s options. */
+/**
+ * `createServiceCli`'s options: `catalog` and `apiKey`.
+ *
+ * @interface
+ */
 export type ServiceCliOptions = z.input<typeof serviceCliOptionsSchema>;
 
-/** {@link ServiceCliOptions}' `apiKey`. */
+/**
+ * {@link ServiceCliOptions}' `apiKey`: `flags`, `envVar`, `options`,
+ * `resolve` and `hint`.
+ *
+ * @interface
+ */
 export type ServiceCliApiKeyOptions = z.input<typeof apiKeyOptionsSchema>;
 
 /**

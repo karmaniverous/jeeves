@@ -51,8 +51,15 @@ export function rpcTo(
  * @returns The parsed message (`result` or `error`).
  */
 export function messageOf(res: { body: string }): {
+  /** The result, for a success. */
   result?: Record<string, unknown>;
-  error?: { code: number; message: string };
+  /** The error, for a failure. */
+  error?: {
+    /** JSON-RPC error code. */
+    code: number;
+    /** Error message. */
+    message: string;
+  };
 } {
   const data = /^data: (.*)$/m.exec(res.body);
   if (!data) throw new Error(`no SSE data: ${res.body}`);
@@ -73,9 +80,17 @@ export function resultOf(res: { body: string }): Record<string, unknown> {
 
 /** A 2025-era `initialize`'s params. */
 export const INITIALIZE = {
+  /** The 2025-era revision. */
   protocolVersion: '2025-06-18',
+  /** No client capabilities. */
   capabilities: {},
-  clientInfo: { name: 'test', version: '0' },
+  /** The client's name and version. */
+  clientInfo: {
+    /** Client name. */
+    name: 'test',
+    /** Client version. */
+    version: '0',
+  },
 };
 
 /**
@@ -116,7 +131,12 @@ export async function mcpClient(
   app: FastifyInstance,
   headers: Record<string, string> = {},
   modern = false,
-): Promise<{ mcp: Client; transport: StreamableHTTPClientTransport }> {
+): Promise<{
+  /** The connected client; `close()` it when done. */
+  mcp: Client;
+  /** Its transport. */
+  transport: StreamableHTTPClientTransport;
+}> {
   const mcp = new Client(
     { name: 'test', version: '0' },
     modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},
