@@ -71,7 +71,7 @@ openclaw plugins install npm:@karmaniverous/jeeves-{component}-openclaw@<version
 
 so you never need a plugin-specific installer.
 
-Upgrading to 0.13.0? See [Migrating to 0.13](guides/migrating-to-0.13.md). Building a component? [Building a Component Plugin](guides/building-a-component-plugin.md) describes the whole component pattern. Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md).
+Upgrading to 0.13.0? See [Migrating to 0.13](guides/migrating-to-0.13.md). Building a component? [Building a Component](guides/building-a-component.md) describes the whole component pattern. Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md).
 
 ## Entry Points
 
@@ -82,11 +82,12 @@ Upgrading to 0.13.0? See [Migrating to 0.13](guides/migrating-to-0.13.md). Build
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
 | `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint` (forwards the selected tools' credential headers, or `credentialHeaders`; `instructions` and `skill.text` may be functions resolved per request), `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
+| `@karmaniverous/jeeves/mcp/testing` | Test helpers for `/mcp` on a Fastify app, no socket: raw JSON-RPC (`rpcTo`, `messageOf`, `resultOf`, `INITIALIZE`) and a real MCP client (`mcpClient`, `injectFetchFor`, `textOf`); not browser-safe | `@modelcontextprotocol/client`; `fastify` (types only) |
 | `@karmaniverous/jeeves/content` | Browser-safe content tools: `composeMarkdown`, `renderSkill`, `platformContent`, and content recipes with their source descriptions (`fileSource`, `packageSource`, `ContentRecipe`), all also re-exported from the root, where Node-only `composeContent` evaluates recipes | - |
 | `@karmaniverous/jeeves/build` | `markdownPlugin` for Rollup and Vite/Vitest (Node only) | - |
 | `@karmaniverous/jeeves/markdown` | Types only: `declare module '*.md'` | - |
 
-The packages under **Needs** are optional peers: install them in the project that imports that entry point. The root and `/catalog` need none of them, so a catalog client (e.g. a component SDK built on `createCatalogClient`) installs no web server or OpenAPI library. `/fastify` uses `fastify` only for types and validates requests itself, so it needs nothing at run time beyond this package, `zod` and `@fastify/error` (a dependency of this package, which `defineError` wraps), even from a global install a service shares with the `jeeves` CLI. `/openapi` runs where you build the document, usually with `zod-openapi` as a dev dependency. `/mcp` needs `@modelcontextprotocol/server` (two packages: it and `@modelcontextprotocol/core`, with no web framework); a service that makes MCP optional imports `/mcp` with `await import()` and skips the endpoint when the peer is missing. `/catalog` and `/content` are browser-safe: the build fails if either imports a Node built-in.
+The packages under **Needs** are optional peers: install them in the project that imports that entry point. The root and `/catalog` need none of them, so a catalog client (e.g. a component SDK built on `createCatalogClient`) installs no web server or OpenAPI library. `/fastify` uses `fastify` only for types and validates requests itself, so it needs nothing at run time beyond this package, `zod` and `@fastify/error` (a dependency of this package, which `defineError` wraps), even from a global install a service shares with the `jeeves` CLI. `/openapi` runs where you build the document, usually with `zod-openapi` as a dev dependency. `/mcp` needs `@modelcontextprotocol/server` (two packages: it and `@modelcontextprotocol/core`, with no web framework); a service that makes MCP optional imports `/mcp` with `await import()` and skips the endpoint when the peer is missing. `/mcp/testing` needs `@modelcontextprotocol/client` (the same major as the server), usually as a dev dependency of the service's tests. `/catalog` and `/content` are browser-safe: the build fails if either imports a Node built-in.
 
 ## Markdown Content
 
@@ -252,7 +253,7 @@ The keys jeeves-server accepts on share and browse URLs, so other components (je
 
 ## Service CLI
 
-`createServiceCli(descriptor, options?)` builds a component's standard CLI (`start`, `status`, `config [jsonpath]`, `config validate`, `config apply`, `init`, `service …`); add your own commands with `descriptor.customCliCommands`. `status`, `config` and `config apply` call the running service at `http://127.0.0.1:<port>`. Pass `{ catalog }` (from 0.13.0) and they go through `createCatalogClient` with the standard entries; when one of them declares a bearer, header or query scheme, they take `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (e.g. `JEEVES_WATCHER_API_KEY`), sent where each entry declares it. A refused call exits 1 with `HTTP <status> <code>: <message>`; the key appears in no output. Without `catalog`, nothing changes.
+`createServiceCli(descriptor, options?)` builds a component's standard CLI (`start`, `status`, `config [jsonpath]`, `config validate`, `config apply`, `init`, `service …`); add your own commands with `descriptor.customCliCommands`. `status`, `config` and `config apply` call the running service at `http://127.0.0.1:<port>`. Pass `{ catalog }` (from 0.13.0) and they go through `createCatalogClient` with the standard entries; each command whose own entry declares a bearer, header or query scheme takes `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (e.g. `JEEVES_WATCHER_API_KEY`), sent where the entry declares it (`status`, usually `auth: 'none'`, takes none). The `apiKey` option keeps a component's own CLI contract: its flag (`flags`), variable (`envVar`), extra options with a `resolve` fallback, and a `hint` printed after a 401 or 403. A refused call exits 1 with `HTTP <status> <code>: <message>`; the key appears in no output. Without `catalog`, nothing changes.
 
 ## Service Management
 
@@ -550,7 +551,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 - [Markdown Content](guides/content.md) — content in `.md` files, its layers, `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`
 - [Consumer Config](guides/consumer-config.md) — a plugin's slice of its parent's config: the declaration, supported schema keywords, secrets, `--plugin-config`, and `consumersSchema` for parents
 - [Migrating to 0.7](guides/migrating-to-0.7.md) — `patch-openclaw`, `jeeves skills`, the bootstrap size report, hoisted script helpers and the fetch timeout
-- [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) — the component pattern (packages, catalog, errors, config and redaction, auth, content, plugin, service CLI, MCP, gates), then the OpenClaw plugin step by step
+- [Building a Component](https://docs.karmanivero.us/jeeves/documents/Building_a_Component.html) — the component pattern (packages, catalog, errors, config and redaction, auth, content, plugin, service CLI, MCP, gates), then the OpenClaw plugin step by step
 - [API Reference](https://docs.karmanivero.us/jeeves) — types, functions, constants
 
 <!-- /TYPEDOC_EXCLUDE -->

@@ -48,7 +48,7 @@ Design-first principles (converge on the design before coding, services-first ar
 
 ## Jeeves Components
 
-Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, OpenClaw plugin, `-mcp` or `-claude` package)? Follow the component pattern in the [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) guide from `@karmaniverous/jeeves`: packages, depending on core, catalog, errors, config and redaction, auth, descriptor, content layers, plugin, service CLI, MCP and gates.
+Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, OpenClaw plugin, `-mcp` or `-claude` package)? Follow the component pattern in the [Building a Component](https://docs.karmanivero.us/jeeves/documents/Building_a_Component.html) guide from `@karmaniverous/jeeves`: packages, depending on core, catalog, errors, config and redaction, auth, descriptor, content layers, plugin, service CLI, MCP and gates.
 
 ## Testing
 

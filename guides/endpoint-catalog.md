@@ -271,7 +271,42 @@ One method per entry, taking the merged `params`/`query`/`body` input (optional 
 const program = createServiceCli(descriptor, { catalog });
 ```
 
-From 0.13.0, with `catalog` the service CLI's `status`, `config` and `config apply` call the service through this client at `http://127.0.0.1:<port>`, using the standard entries (`status`, `config`, `configApply`; creation throws if one is missing). When one of those entries declares a `bearer`, `header` or `query` scheme, the three commands take `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (the component name upper-cased, other characters as `_`, e.g. `JEEVES_WATCHER_API_KEY`). The key goes where each entry declares it, none on an entry with `auth: 'none'`, never as a cookie. A refused call exits 1 with `HTTP <status> <code>: <message>`; no output contains the key. `--file`/stdin and `--replace` are unchanged. Each command prints the entry's schema-parsed response: `status` keeps `name`, `version`, `uptime`, `status` and `health` and drops other top-level keys (put a component's own fields in `health`, and make a `healthSchema` loose or name every field); the `config` and `configApply` responses are loose, so their output is unchanged. Without `catalog`, the requests and output are unchanged. A component that replaced these commands to send a credential can drop its replacement; that renames its flag and variable and loses whatever else the replacement did, so keep a replacement whose CLI is part of your contract, or note the change in your release.
+From 0.13.0, with `catalog` the service CLI's `status`, `config` and `config apply` call the service through this client at `http://127.0.0.1:<port>`, using the standard entries (`status`, `config`, `configApply`; creation throws if one is missing). Each command takes `--api-key <key>`, falling back to `JEEVES_<NAME>_API_KEY` (the component name upper-cased, other characters as `_`, e.g. `JEEVES_WATCHER_API_KEY`), only when **its own** entry declares a `bearer`, `header` or `query` scheme: with `standardEntries`' usual `auth: 'none'` on `status`, `status` takes no key. The key goes where the entry declares it, never as a cookie. A refused call exits 1 with `HTTP <status> <code>: <message>`; no output contains the key. `--file`/stdin and `--replace` are unchanged. Each command prints the entry's schema-parsed response: `status` keeps `name`, `version`, `uptime`, `status` and `health` and drops other top-level keys (put a component's own fields in `health`, and make a `healthSchema` loose or name every field); the `config` and `configApply` responses are loose, so their output is unchanged. Without `catalog`, the requests and output are unchanged.
+
+**Keeping your CLI's contract.** A component that replaced these commands to send a credential can drop its replacement and keep its flag, variable, key sources and refusal hint with the `apiKey` option (needs `catalog`; invalid options throw a `TypeError` naming the field). jeeves-server keeps `--key`, `JEEVES_SERVER_KEY`, a `-c` config file to read the key from and its 401/403 hint this way:
+
+```ts
+import { readFileSync } from 'node:fs';
+
+import { Option } from '@commander-js/extra-typings';
+import { createServiceCli } from '@karmaniverous/jeeves';
+
+const program = createServiceCli(descriptor, {
+  catalog,
+  apiKey: {
+    flags: '--key <key>', // default '--api-key <key>'
+    envVar: 'JEEVES_SERVER_KEY', // default 'JEEVES_SERVER_API_KEY'
+    options: [
+      new Option('-c, --config <path>', 'Read the key from this config'),
+    ],
+    // Called only when neither --key nor JEEVES_SERVER_KEY gives a key.
+    resolve: (opts) =>
+      typeof opts.config === 'string'
+        ? (
+            JSON.parse(readFileSync(opts.config, 'utf8')) as {
+              keys?: Record<string, string>;
+            }
+          ).keys?._plugin
+        : undefined,
+    hint: (status) =>
+      status === 401
+        ? 'Pass --key, set JEEVES_SERVER_KEY or use -c.'
+        : undefined,
+  },
+});
+```
+
+Each field changes only what it names. The key comes from the flag, then the variable, then `resolve` (sync or async; `undefined` or `''` means no key). The extra `options` go on each keyed command. `hint(status)` is printed on stderr after a 401 or 403, below the failure line. The key is removed from every failure and hint whatever its source, and the error text stays `HTTP <status> <code>: <message>`, so only a replacement's own error wording changes. Otherwise, a component that drops its replacement renames its flag and variable and loses whatever else the replacement did: note the change in your release.
 
 ## 7. Plugin tools in `openclaw`
 
@@ -338,6 +373,31 @@ registerMcpEndpoint(app, {
 - `instructions` are sent with the response that carries them (`initialize`, and `server/discover` in the 2026-07-28 revision); `skill` is served as a `text/markdown` resource. From 0.13.0 either text can be a function, `() => string | Promise<string>`, typically `composeContent` of a recipe in the `runtime` context (see [the content guide](./content.md)). Instructions are resolved only for a request whose response carries them, so a tool call costs no package read; the skill text is resolved on each read of the resource. An updated part reaches the next session's instructions and the next read with no restart. A function that throws is logged at `error` and the request is served without it: no instructions, or a skill read answered "resource not found".
 
 Install `@modelcontextprotocol/server` in `service`. Importing `/mcp` with `await import()` keeps it out of the startup path of a service that leaves it optional.
+
+**Testing `/mcp`** (from 0.13.0). `@karmaniverous/jeeves/mcp/testing` drives the endpoint on your app through `app.inject`, no socket: raw 2025-era JSON-RPC (`rpcTo`, `resultOf`, `messageOf`, `INITIALIZE`) and a real MCP client (`mcpClient`, `textOf`, `injectFetchFor`). It needs `@modelcontextprotocol/client` (an optional peer, the same major as the server; a dev dependency of `service`) and is not browser-safe.
+
+```ts
+import {
+  INITIALIZE,
+  mcpClient,
+  resultOf,
+  rpcTo,
+  textOf,
+} from '@karmaniverous/jeeves/mcp/testing';
+
+it('serves the guide raw, as the route does', async () => {
+  const app = await buildApp(); // registers the routes and /mcp
+  const init = resultOf(await rpcTo(app, 'initialize', INITIALIZE));
+  expect(init.instructions).toContain('# Acme');
+
+  const { mcp } = await mcpClient(app, { authorization: `Bearer ${KEY}` });
+  const text = textOf(
+    await mcp.callTool({ name: 'acme_guide', arguments: {} }),
+  );
+  expect(text).toBe((await app.inject('/guide')).body); // text/markdown: no decoding
+  await mcp.close();
+});
+```
 
 ## 9. Binary request bodies
 
