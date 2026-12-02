@@ -82,7 +82,7 @@ Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md). Upgra
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
 | `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint`, `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
-| `@karmaniverous/jeeves/content` | Browser-safe content tools: `composeMarkdown`, `renderSkill`, `platformContent` (also re-exported from the root) | - |
+| `@karmaniverous/jeeves/content` | Browser-safe content tools: `composeMarkdown`, `renderSkill`, `platformContent`, and content recipes with their source descriptions (`fileSource`, `packageSource`, `ContentRecipe`), all also re-exported from the root, where Node-only `composeContent` evaluates recipes | - |
 | `@karmaniverous/jeeves/build` | `markdownPlugin` for Rollup and Vite/Vitest (Node only) | - |
 | `@karmaniverous/jeeves/markdown` | Types only: `declare module '*.md'` | - |
 
@@ -90,7 +90,7 @@ The packages under **Needs** are optional peers: install them in the project tha
 
 ## Markdown Content
 
-Documents an assistant reads (skills, guides, MCP server instructions, always-on rules) live in `.md` files, assembled from parts at the layer that shares them: platform-wide parts in this package (`platformContent`), a component's common parts in `<c>-core`, delivery-specific parts in the delivering package. `markdownPlugin` (from `/build`) imports `.md` files as strings in Rollup and Vitest, `/markdown` types them, and `composeMarkdown` and `renderSkill` (from `/content`) join parts and build a `SKILL.md`. See [Markdown Content](guides/content.md).
+Documents an assistant reads (skills, guides, MCP server instructions, always-on rules) live in `.md` files, assembled from parts at the layer that shares them: platform-wide parts in this package (`platformContent`), a component's common parts in `<c>-core`, delivery-specific parts in the delivering package. `markdownPlugin` (from `/build`) imports `.md` files as strings in Rollup and Vitest, `/markdown` types them, and `composeMarkdown` and `renderSkill` (from `/content`) join parts and build a `SKILL.md`. A document defined once as a recipe (`fileSource`, `packageSource`) is evaluated by `composeContent` (root, Node only) at `runtime` in a service, reading installed packages (global first) fresh so an updated content package reaches users without a component release, or at `build` into a plugin's files from the plugin's own pinned dependencies. See [Markdown Content](guides/content.md).
 
 ## Endpoint Catalog
 

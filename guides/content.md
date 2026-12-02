@@ -4,7 +4,7 @@ title: Markdown Content
 
 # Markdown Content
 
-From 0.13.0 a component keeps the documents an assistant reads (skills, guides, MCP server instructions, always-on rules) in `.md` files and assembles them from parts. This guide covers the rule, the layers parts live in, and the tools: `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`.
+From 0.13.0 a component keeps the documents an assistant reads (skills, guides, MCP server instructions, always-on rules) in `.md` files and assembles them from parts. This guide covers the rule, the layers parts live in, and the tools: `markdownPlugin`, the `.md` types, `composeMarkdown`, `renderSkill` and `platformContent`; then recipes, which define a document once and evaluate it at run time in a service or at build into a plugin's files (`fileSource`, `packageSource`, `composeContent`), and content packages.
 
 ## The rule
 
@@ -20,6 +20,7 @@ Parts live at the layer that shares them, and each delivering package assembles 
 | Component | `<c>-core` | The component's common parts: always-on rules, the core of its guide |
 | Delivery family | `<c>-mcp` | Parts every MCP-based delivery shares (the service's `/mcp`, a Claude plugin), and the MCP tool selection |
 | Delivery | `<c>-claude`, `<c>-openclaw`, the service | Parts only that delivery uses |
+| External | a content package (`@karmaniverous/jeeves-skills`, …) | Parts maintained outside any component, read through [recipes](#recipes-one-definition-two-contexts) |
 
 Within a package, parts live in one `content/` directory at the package root, named for what they hold. `guides/` and `skills/` read directly stay where they are.
 
@@ -149,3 +150,151 @@ The same files ship in the package under `content/platform/`, named in `package.
   }
 }
 ```
+
+## Recipes: one definition, two contexts
+
+Some parts come from outside the component's own bundle: another package (a content package such as the planned `@karmaniverous/jeeves-skills`, or jeeves' own platform parts) or a file. And the same document is often delivered twice: a service serves it over `/mcp` at run time, and a plugin ships it as a `SKILL.md` file. So a document is defined once, as a **recipe**, and evaluated in the context of each delivery.
+
+### Where each delivery gets its text
+
+| Delivery | When its text is produced | Context |
+| --- | --- | --- |
+| `/mcp` instructions | at each `initialize` (once per client session) | runtime |
+| `/mcp` skill resource | at each resource read | runtime |
+| A catalog route serving the same text (e.g. a `guide` route and its tool) | at each call | runtime |
+| OpenClaw prompt context (`registerPromptContext`) | at each turn | runtime |
+| OpenClaw plugin skill (`skills` in `openclaw.plugin.json`) | files in the plugin package, written at build | build |
+| Claude plugin skill (`SKILL.md` in the plugin) | files in the plugin package, written at build | build |
+| MCP tool descriptions | from the catalog, built once | neither: catalog text, not content parts |
+| A content package used directly as skills (OpenClaw `skills.load.extraDirs`) | OpenClaw reads the files itself | outside core |
+
+### Defining a recipe
+
+A `ContentRecipe` is an ordered list of parts, defined once in the layer that owns the document (for an MCP guide, in `<c>-mcp`, so the service and the Claude plugin share it). A part is:
+
+- a **string**: static text, usually a bundled `.md` import;
+- **`fileSource(path, options?)`**: a file, absolute or relative to the root of the package that evaluates the recipe (the nearest folder with a `package.json` at or above `from`, so a nested one such as `dist/esm/package.json` counts; outside any package, the folder `from` is in). A relative path in a recipe shared between packages therefore names a different file in each evaluating package: for a shared recipe's own parts use bundled strings or `packageSource`, and keep `fileSource` for files the evaluating package or its operator owns;
+- **`packageSource(pkg, ref, options?)`**: a part of an installed package. `ref` is a part name from the package's `jeeves.content` map, or a path inside the package (`skills/jeeves-design/SKILL.md`): a `ref` containing `/` or ending in `.md` is a path, anything else a name.
+
+The factories and types come from the browser-safe `/content` entry point and only describe a part (frozen plain data, validated, no I/O), so a recipe can live in a browser-safe package.
+
+```ts
+// <c>-mcp/src/guide.ts
+import {
+  type ContentRecipe,
+  packageSource,
+  platformContent,
+} from '@karmaniverous/jeeves/content';
+
+import overview from '../content/overview.md';
+import tools from '../content/tools.md';
+
+export const GUIDE: ContentRecipe = [
+  overview,
+  tools,
+  packageSource('@karmaniverous/jeeves', 'destructiveConfirmation', {
+    onMissing: 'fallback',
+    fallback: platformContent.destructiveConfirmation,
+  }),
+  packageSource(
+    '@karmaniverous/jeeves-skills',
+    'skills/jeeves-design/SKILL.md',
+    { select: { heading: 'Specs' } },
+  ),
+];
+```
+
+Options, on either factory:
+
+- **`select: { heading }`** takes one section: the heading line and everything up to the next heading of the same or a higher level. Only ATX headings (`#` to `######`) count, lines in fenced code blocks are ignored, and `heading` is compared exactly (case-sensitive) with the heading's text without its `#`s, closing `#`s and surrounding whitespace. The first match wins.
+- **`onMissing`**: `'omit'` (default), `'fallback'` (with `fallback`, a static string) or `'throw'`.
+- **`scope`** (`packageSource` only): `'global'` or `'local'` overrides the context's lookup for that part. An escape hatch, not the normal form.
+
+Every part file loses a leading YAML front matter block (`---` on the first line, up to the next `---` line): front matter is never content, and a delivering package supplies its own through `renderSkill`. Each part file is capped at 256 KiB.
+
+### Evaluating it: `composeContent(recipe, { context, from })`
+
+`composeContent` (root, Node only) resolves every part and returns `composeMarkdown` of the results. A recipe of strings gives exactly `composeMarkdown`'s output in either context. `from` is the evaluating package's location, `import.meta.url`.
+
+**`context: 'runtime'`** is for long-running deliveries: a service's routes and `/mcp`, OpenClaw prompt context.
+
+- A package part is looked up under the global npm root first, then locally from `from`, so an operator's `npm install -g` of a newer content package wins over the component's pinned copy, with no component release and no restart.
+- Every read re-reads the package's `package.json` and checks the part file's path, size and modification time; the text is re-read only when one changed. An updated package (new files, a new map) is picked up on the next read.
+- A missing part follows its `onMissing` and never fails a request unless it says `'throw'`: `'omit'` leaves it out with one warning when it goes missing and one when it comes back; `'fallback'` uses its fallback, logged once at `info` (that's expected, not a fault).
+
+```ts
+import { composeContent, registerPromptContext } from '@karmaniverous/jeeves';
+
+registerPromptContext(api, {
+  content: () =>
+    composeContent(RULES, { context: 'runtime', from: import.meta.url }),
+});
+```
+
+A catalog route that serves the same document returns `composeContent(GUIDE, { context: 'runtime', from: import.meta.url })` per call, so it always agrees with every other runtime delivery of the recipe.
+
+**`context: 'build'`** is for plugin builds and other generated files.
+
+- A package part is looked up **only** from `from`, in the building package's own dependencies. A content package a plugin's skill draws on is a pinned `devDependency` of the plugin package, so the built file depends on the lockfile, not on the build machine's global installs.
+- Nothing is cached.
+- A missing part fails the build: `'omit'` and `'throw'` both throw; `'fallback'` still uses its fallback.
+
+```ts
+// <c>-claude/scripts/build-skill.ts
+import { writeFileSync } from 'node:fs';
+
+import { composeContent } from '@karmaniverous/jeeves';
+import { renderSkill } from '@karmaniverous/jeeves/content';
+import { GUIDE } from '@karmaniverous/<c>-mcp';
+
+const body = await composeContent(GUIDE, {
+  context: 'build',
+  from: import.meta.url,
+});
+writeFileSync(
+  'skills/<c>/SKILL.md',
+  renderSkill({ name: '<c>', description: '…', body }),
+);
+```
+
+Updates reach a plugin's users with a new plugin release.
+
+#### Which parts count as missing
+
+A part is missing when its package isn't installed (so a recipe can name a package before it exists), its `ref` is a name the package's map doesn't have, its file doesn't exist or is larger than 256 KiB, or its `select.heading` isn't in the file. Every path, given as `ref` or found in the map, must stay inside the package's own folder: absolute paths, `..` segments that leave it, and links that point outside it are rejected as missing parts. A rejected path and an oversized file are faults: they are logged as warnings even when the part has a fallback.
+
+#### The global npm root
+
+A service under NSSM or systemd may have no `npm` on its PATH, and with nvm4w the `npm` found may belong to a different Node, so `composeContent` tries, in order, once per process each:
+
+1. an explicit setting: the `globalRoot` option, else the `JEEVES_GLOBAL_ROOT` environment variable;
+2. the running Node's own prefix: the `node_modules` folder beside `node.exe` on Windows, `<prefix>/lib/node_modules` elsewhere;
+3. `npm root -g`.
+
+A package not found under one is looked for under the next, then locally from `from`. The first use of each root is logged at `info` with how it was found (`jeeves content: global root C:\nvm4w\nodejs\node_modules (Node prefix)`), so a misconfigured service is visible rather than silently serving its pinned copy. A setting that isn't a directory is warned about; if no root resolves, global lookup is skipped with one warning and local lookup still applies. A Node upgrade moves the prefix: restart the service. Pass `logger` (anything with `info` and `warn`, such as a Fastify `app.log`) to send these messages somewhere other than the console.
+
+#### When a client sees an update
+
+MCP sends `instructions` only in the `initialize` response, once per client session, and clients keep them for that session. So an updated part reaches **new sessions** (a new client, a reconnect, a restarted client) immediately, while a session already open keeps the instructions it started with. A skill resource or a route produces the current text on every **read or call**. None needs a release or restart of the delivering component. A plugin's files change only with a new plugin build.
+
+## Content packages
+
+A package names its parts in its `package.json`, with the files in `files`:
+
+```json
+{
+  "files": ["content"],
+  "jeeves": {
+    "content": {
+      "overview": "content/overview.md",
+      "specs": "content/specs.md"
+    }
+  }
+}
+```
+
+Named parts are the stable interface: a consumer that addresses a part by path ties itself to the package's layout, which then becomes that package's API. A Markdown-only package with no map (`skills/<name>/SKILL.md` folders with `references/`) works too, addressed by path. Packages are located by walking `node_modules` folders, never through `exports`, so a package's `exports` needn't list its Markdown files.
+
+jeeves is itself a content package: `@karmaniverous/jeeves` maps `destructiveConfirmation` to `content/platform/destructive-confirmation.md`. In a recipe, `packageSource('@karmaniverous/jeeves', 'destructiveConfirmation', { onMissing: 'fallback', fallback: platformContent.destructiveConfirmation })` follows a global jeeves update at runtime and uses the building package's own jeeves at build, with the bundled text as the fallback either way. A host whose global jeeves is still 0.12 has no `jeeves.content` map, so the part uses its fallback (logged at `info`) until the global jeeves is 0.13 or later.
+
+Sources only read operator-installed packages, the evaluating package's own dependencies and files. Nothing is fetched from the network.

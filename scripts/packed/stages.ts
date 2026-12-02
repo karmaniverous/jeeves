@@ -52,8 +52,11 @@ const rootAndCatalog: Stage = {
 };
 
 /**
- * `/content` (root re-exports included) and `/build`: no peers. The type
- * probe assigns `markdownPlugin()` to Rollup's `Plugin` (spec 5.1).
+ * `/content` (root re-exports included), the root's `composeContent` and
+ * `/build`: no peers. `composeContent` reads the installed jeeves' platform
+ * part through its `jeeves.content` map and by path, and `./package.json`
+ * resolves (spec 5.5). The type probe assigns `markdownPlugin()` to
+ * Rollup's `Plugin` (spec 5.1) and types a recipe.
  */
 const contentAndBuild: Stage = {
   label: 'content and build',
@@ -77,6 +80,14 @@ const contentAndBuild: Stage = {
     `const mod = await import('data:text/javascript;base64,' + Buffer.from(out.code).toString('base64'));`,
     `if (mod.default !== text) throw new Error('markdownPlugin failed: ' + JSON.stringify(mod.default));`,
     `if (markdownPlugin().transform('', file + '?raw') !== null) throw new Error('markdownPlugin took a queried id');`,
+    // composeContent reads the installed jeeves' own part (spec 5.5, 5.6).
+    `const { composeContent, packageSource: pkgSource } = root;`,
+    `const expected = composeMarkdown([platformContent.destructiveConfirmation]);`,
+    `for (const ref of ['destructiveConfirmation', '${pkg.jeeves.content.destructiveConfirmation}']) {`,
+    `  const built = await composeContent([pkgSource('${pkg.name}', ref)], { context: 'build', from: process.cwd() });`,
+    `  if (built !== expected) throw new Error('composeContent (' + ref + ') failed: ' + JSON.stringify(built));`,
+    `}`,
+    `if (!import.meta.resolve('${pkg.name}/package.json').endsWith('/package.json')) throw new Error('./package.json is not exported');`,
   ].join('\n'),
   typeProbe: [
     `import { markdownPlugin } from '${pkg.name}/build';`,
@@ -85,6 +96,11 @@ const contentAndBuild: Stage = {
     `export const probePlugin: RollupPlugin = markdownPlugin();`,
     `const probeMeta: JsonValue = { a: [1, 'b', null] };`,
     `export const probeSkill: string = renderSkill({ name: 'p', description: 'P.', body: '', frontmatter: { metadata: probeMeta } });`,
+    `import { composeContent, type ComposeContentOptions } from '${pkg.name}';`,
+    `import { fileSource, packageSource, type ContentRecipe } from '${pkg.name}/content';`,
+    `const probeRecipe: ContentRecipe = ['# Static', fileSource('content/a.md', { select: { heading: 'A' } }), packageSource('x', 'y', { onMissing: 'fallback', fallback: '' })];`,
+    `const probeOptions: ComposeContentOptions = { context: 'runtime', from: 'file:///app/index.js', globalRoot: '/g', logger: console };`,
+    `export const probeComposed: Promise<string> = composeContent(probeRecipe, probeOptions);`,
   ].join('\n'),
 };
 

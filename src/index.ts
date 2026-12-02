@@ -48,6 +48,11 @@ export {
   jeevesComponentDescriptorSchema,
 } from './component/index.js';
 export {
+  composeContent,
+  type ComposeContentOptions,
+  type ContentLogger,
+} from './compose/index.js';
+export {
   type ConfigProvenance,
   generateWorkspaceJsonSchema,
   loadWorkspaceConfig,
@@ -80,7 +85,13 @@ export {
 } from './constants/index.js';
 export {
   composeMarkdown,
+  type ContentPart,
+  type ContentRecipe,
+  type FileSource,
+  fileSource,
   type JsonValue,
+  type PackageSource,
+  packageSource,
   platformContent,
   type PlatformContentName,
   renderSkill,

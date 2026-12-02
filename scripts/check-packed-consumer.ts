@@ -61,7 +61,7 @@ import { PROBE_CATALOG, stages } from './packed/stages.js';
 const requiredFiles = [
   'package.json',
   ...Object.values(pkg.exports).flatMap((e) =>
-    [e.import, e.types]
+    (typeof e === 'string' ? [e] : [e.import, e.types])
       .filter((p) => p !== undefined)
       .map((p) => p.replace(/^\.\//, '')),
   ),
