@@ -250,7 +250,7 @@ The spec is frozen (whole spec locked; in the split layout, the version file) fr
 - [ ] Version bumped appropriately (semver)
 - [ ] Published to registry
 - [ ] GitHub release created
-- [ ] Spec archived as `spec-v{version}.md` (split layout: version file moved to `archive/`)
+- [ ] Spec archived as `spec-v{version}.md` (split layout: the version file stays locked; it moves to `archive/` at reconciliation)
 
 ## 5. Conversation Engine Patterns
 

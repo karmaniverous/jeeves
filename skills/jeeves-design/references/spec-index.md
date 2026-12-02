@@ -26,7 +26,7 @@ authors:
 | File | Holds | State |
 | --- | --- | --- |
 | [{package-name}-decisions.md]({package-name}-decisions.md) | Spec discipline, context, overview, Decisions, Open Questions, Lock Log | Per section (see its banners) |
-| [{package-name}-v{next-version}.md]({package-name}-v{next-version}.md) | The version under development: Scope, Design, Dev Plan, Release Sequence, Verification | ✏️ Open until the release gate |
+| [{package-name}-v{next-version}.md]({package-name}-v{next-version}.md) | The version under development: Theme, Scope, Design, Dev Plan, Release Sequence, Verification | ✏️ Open until the release gate |
 | [archive/]({archive-folder-url}) | Shipped version files, unchanged | 🔒 Locked |
 | [Issues]({repo-url}/issues) | The backlog | — |
 
@@ -42,6 +42,7 @@ Shipped as [{current-version}]({repo-url}/releases/tag/v{current-version}). What
 - [README]({repo-url}/blob/v{current-version}/README.md)
 - [Guides]({repo-url}/tree/v{current-version}/guides)
 - [CHANGELOG]({repo-url}/blob/v{current-version}/CHANGELOG.md)
+- [Skills]({repo-url}/tree/v{current-version}/skills) (if it ships any)
 
 In brief:
 
