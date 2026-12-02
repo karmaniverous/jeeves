@@ -47,12 +47,6 @@ describe('compileDeclaration', () => {
     ['a missing parent', { schema: valid.schema }],
     ['a bad parent name', { ...valid, parent: 'Server' }],
     ['an unknown top-level key', { ...valid, extra: true }],
-    ['$secrets as a defaults field', { ...valid, defaults: { $secrets: [] } }],
-    ['$secrets as a secrets field', { ...valid, secrets: { $secrets: 'k' } }],
-    [
-      'two secrets mapping to one plugin field',
-      { ...valid, secrets: { a: 'pluginKey', b: 'pluginKey' } },
-    ],
     [
       'a schema root that is not an object',
       { ...valid, schema: { type: 'string' } },
@@ -71,6 +65,31 @@ describe('compileDeclaration', () => {
     expect(String(error)).toContain(
       `${LABEL}: package.json jeeves.consumerConfig is malformed`,
     );
+  });
+
+  // An open schema (no properties), so only the rule under test can fire.
+  const open = { parent: 'server', schema: { type: 'object' } };
+
+  it.each<[string, unknown, string]>([
+    [
+      '$secrets as a defaults field',
+      { ...open, defaults: { $secrets: [] } },
+      'Invalid key in record\n  → at defaults.$secrets',
+    ],
+    [
+      '$secrets as a secrets field',
+      { ...open, secrets: { $secrets: 'k' } },
+      'Invalid key in record\n  → at secrets.$secrets',
+    ],
+    [
+      'two secrets mapping to one plugin field',
+      { ...open, secrets: { a: 'pluginKey', b: 'pluginKey' } },
+      'Two secrets map to one plugin-config field',
+    ],
+  ])('rejects %s for that reason alone', (_name, raw, message) => {
+    const error = thrown(() => compileDeclaration(raw, LABEL));
+    expect(error).toBeInstanceOf(ConsumerConfigError);
+    expect(String(error)).toContain(message);
   });
 
   it("rejects a schema z.fromJSONSchema can't compile", () => {
