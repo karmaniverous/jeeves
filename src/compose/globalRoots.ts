@@ -43,23 +43,46 @@ export const processGlobalRootDeps: GlobalRootDeps = {
   env: process.env,
   execPath: process.execPath,
   platform: process.platform,
-  npmRootGlobal: () =>
-    new Promise((done) => {
-      const child = spawn('npm', ['root', '-g'], {
-        stdio: ['ignore', 'pipe', 'ignore'],
-        windowsHide: true,
-        timeout: 15_000,
-      });
-      let out = '';
-      child.stdout?.on('data', (chunk: Buffer) => (out += chunk.toString()));
-      child.on('error', () => {
-        done(undefined);
-      });
-      child.on('close', (code) => {
-        done(npmRootFrom(code, out));
-      });
-    }),
+  npmRootGlobal: () => runNpmRootGlobal(),
 };
+
+/**
+ * Run `npm root -g`.
+ *
+ * @param spawnImpl - Process launcher (replaced in tests).
+ * @param timeoutMs - How long to wait for npm.
+ * @returns npm's answer, or `undefined` when npm fails or is too slow.
+ */
+export function runNpmRootGlobal(
+  spawnImpl: typeof spawn = spawn,
+  timeoutMs = 15_000,
+): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const child = spawnImpl('npm', ['root', '-g'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+    });
+    // On Windows npm runs under `cmd.exe`; killing that leaves npm holding
+    // stdout, so 'close' may never come. Settle on our own timer instead.
+    const timer = setTimeout(() => {
+      child.kill();
+      done(undefined);
+    }, timeoutMs);
+    timer.unref();
+    function done(answer: string | undefined): void {
+      clearTimeout(timer);
+      resolve(answer);
+    }
+    let out = '';
+    child.stdout?.on('data', (chunk: Buffer) => (out += chunk.toString()));
+    child.on('error', () => {
+      done(undefined);
+    });
+    child.on('close', (code) => {
+      done(npmRootFrom(code, out));
+    });
+  });
+}
 
 /**
  * `npm root -g`'s answer from its exit code and output.
