@@ -265,13 +265,14 @@ A part is missing when its package isn't installed (so a recipe can name a packa
 
 #### The global npm root
 
-A service under NSSM or systemd may have no `npm` on its PATH, and with nvm4w the `npm` found may belong to a different Node, so `composeContent` tries, in order, once per process each:
+A service under NSSM or systemd may have no `npm` on its PATH, and with nvm4w the `npm` found may belong to a different Node. An operator who knows the global folder names it: the `globalRoot` option, else the `JEEVES_GLOBAL_ROOT` environment variable. A setting is then the **only** global candidate: nothing else is tried, so `npm root -g` never runs, and a package not under it is looked for locally from `from`. A setting that isn't a directory is warned about once and global lookup is skipped, with no fallback to the candidates below.
 
-1. an explicit setting: the `globalRoot` option, else the `JEEVES_GLOBAL_ROOT` environment variable;
-2. the running Node's own prefix: the `node_modules` folder beside `node.exe` on Windows, `<prefix>/lib/node_modules` elsewhere;
-3. `npm root -g`.
+Without a setting, `composeContent` tries, in order, once per process each:
 
-A package not found under one is looked for under the next, then locally from `from`. The first use of each root is logged at `info` with how it was found (`jeeves content: global root C:\nvm4w\nodejs\node_modules (Node prefix)`), so a misconfigured service is visible rather than silently serving its pinned copy. A setting that isn't a directory is warned about; if no root resolves, global lookup is skipped with one warning and local lookup still applies. A Node upgrade moves the prefix: restart the service. Pass `logger` (anything with `info` and `warn`, such as a Fastify `app.log`) to send these messages somewhere other than the console.
+1. the running Node's own prefix: the `node_modules` folder beside `node.exe` on Windows, `<prefix>/lib/node_modules` elsewhere;
+2. `npm root -g`, only when the prefix lacks the package (it can take seconds; a setting rules it out).
+
+A package not found under one is looked for under the next, then locally from `from`. The first use of each root is logged at `info` with how it was found (`jeeves content: global root C:\nvm4w\nodejs\node_modules (Node prefix)`), so a misconfigured service is visible rather than silently serving its pinned copy. If no root resolves, global lookup is skipped with one warning and local lookup still applies. A Node upgrade moves the prefix: restart the service. Pass `logger` (anything with `info` and `warn`, such as a Fastify `app.log`) to send these messages somewhere other than the console.
 
 #### When a client sees an update
 

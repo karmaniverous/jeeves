@@ -1,7 +1,8 @@
 /**
- * The global root resolution order (setting, Node prefix, `npm root -g`),
- * each candidate's one `info` log, a package missing from one candidate
- * found in the next, and no candidate falling back to local with one warning.
+ * The global root resolution order (an explicit setting alone; else Node
+ * prefix, then `npm root -g`), each candidate's one `info` log, a package
+ * missing from one candidate found in the next, and no candidate falling
+ * back to local with one warning.
  *
  * @module
  */
@@ -76,28 +77,52 @@ const read = (name: string, globalRoot?: string) =>
   });
 
 describe('global roots', () => {
-  it('tries the setting, then the Node prefix, then npm root -g', async () => {
+  it('without a setting, tries the Node prefix, then npm root -g', async () => {
     reset({});
-    const setting = join(fx.root, 'setting');
-    expect(await read('in-setting', setting)).toBe('in-setting in setting\n');
+    expect(await read('in-prefix')).toBe(`in-prefix in ${PREFIX}\n`);
     expect(npmCalls).toBe(0);
-    expect(await read('in-prefix', setting)).toBe(`in-prefix in ${PREFIX}\n`);
-    expect(npmCalls).toBe(0);
-    expect(await read('in-npm', setting)).toBe('in-npm in npm\n');
-    expect(await read('in-npm', setting)).toBe('in-npm in npm\n');
+    expect(await read('in-npm')).toBe('in-npm in npm\n');
+    expect(await read('in-npm')).toBe('in-npm in npm\n');
     expect(npmCalls).toBe(1);
     expect(logger.infos).toEqual([
-      `jeeves content: global root ${setting} (globalRoot option)`,
       `jeeves content: global root ${join(fx.root, PREFIX)} (Node prefix)`,
       `jeeves content: global root ${join(fx.root, 'npm')} (npm root -g)`,
     ]);
     expect(logger.warns).toEqual([]);
   });
 
-  it('JEEVES_GLOBAL_ROOT is the setting; the option beats it', async () => {
-    reset({ JEEVES_GLOBAL_ROOT: join(fx.root, 'setting') });
-    expect(await read('in-setting')).toBe('in-setting in setting\n');
-    expect(logger.infos[0]).toContain('(JEEVES_GLOBAL_ROOT)');
+  it.each([
+    ['the globalRoot option', {}, 'setting', 'globalRoot option'],
+    [
+      'JEEVES_GLOBAL_ROOT',
+      { JEEVES_GLOBAL_ROOT: 'setting' },
+      undefined,
+      'JEEVES_GLOBAL_ROOT',
+    ],
+  ] as const)(
+    '%s is the only candidate: npm root -g never runs (spec 5.16, Q23)',
+    async (_, env, option, source) => {
+      reset(
+        Object.fromEntries(
+          Object.entries(env).map(([k, v]) => [k, join(fx.root, v)]),
+        ),
+      );
+      const setting = option && join(fx.root, option);
+      expect(await read('in-setting', setting)).toBe('in-setting in setting\n');
+      // Under the npm root and locally: found locally, not under npm's root.
+      expect(await read('in-npm', setting)).toBe(
+        'in-npm in app/node_modules\n',
+      );
+      // Only under the Node prefix: missing.
+      expect(await read('in-prefix', setting)).toBe('');
+      expect(npmCalls).toBe(0);
+      expect(logger.infos).toEqual([
+        `jeeves content: global root ${join(fx.root, 'setting')} (${source})`,
+      ]);
+    },
+  );
+
+  it('the option beats JEEVES_GLOBAL_ROOT', async () => {
     reset({ JEEVES_GLOBAL_ROOT: join(fx.root, 'nowhere') });
     expect(await read('in-setting', join(fx.root, 'setting'))).toBe(
       'in-setting in setting\n',
@@ -105,10 +130,12 @@ describe('global roots', () => {
     expect(logger.warns).toEqual([]);
   });
 
-  it('a setting that is not a directory is warned about once', async () => {
+  it('a setting that is not a directory is warned about once and global lookup is skipped', async () => {
     reset({ JEEVES_GLOBAL_ROOT: join(fx.root, 'nowhere') });
-    expect(await read('in-prefix')).toBe(`in-prefix in ${PREFIX}\n`);
-    expect(await read('in-prefix')).toBe(`in-prefix in ${PREFIX}\n`);
+    expect(await read('in-npm')).toBe('in-npm in app/node_modules\n');
+    expect(await read('in-npm')).toBe('in-npm in app/node_modules\n');
+    expect(npmCalls).toBe(0);
+    expect(logger.infos).toEqual([]);
     expect(logger.warns).toEqual([
       expect.stringMatching(
         /nowhere \(JEEVES_GLOBAL_ROOT\) is not a directory; skipped$/,
