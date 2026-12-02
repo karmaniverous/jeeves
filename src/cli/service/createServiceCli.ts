@@ -24,7 +24,7 @@ import {
   DEFAULT_CONFIG_ROOT,
   DEFAULT_WORKSPACE,
 } from '../jeeves/cliDefaults.js';
-import { type ServiceApiEntry, serviceApi } from './serviceApi.js';
+import { serviceApi, type ServiceApiEntry } from './serviceApi.js';
 import { runServiceCall, type ServiceCallContext } from './serviceCall.js';
 import {
   parseServiceCliOptions,
