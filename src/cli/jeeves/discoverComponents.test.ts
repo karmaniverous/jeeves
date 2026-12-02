@@ -2,12 +2,15 @@ import type * as ChildProcess from 'node:child_process';
 import { join, resolve } from 'node:path';
 
 import { Command } from '@commander-js/extra-typings';
-import spawn from 'cross-spawn';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const execSyncMock = vi.hoisted(() =>
   vi.fn<(command: string, options?: object) => string>(),
 );
+const spawnSyncMock = vi.hoisted(() =>
+  vi.fn<(...args: unknown[]) => { status: number | null }>(),
+);
+vi.mock('cross-spawn', () => ({ spawnSync: spawnSyncMock }));
 vi.mock('node:child_process', async (importOriginal) => ({
   ...(await importOriginal<typeof ChildProcess>()),
   execSync: execSyncMock,
@@ -228,11 +231,9 @@ describe('registerComponentProxies', () => {
 
 describe('runBin', () => {
   it('runs the bin with this Node, no shell, stdio inherited', () => {
-    const sync = vi
-      .spyOn(spawn, 'sync')
-      .mockReturnValue({ status: 7 } as ReturnType<typeof spawn.sync>);
+    spawnSyncMock.mockReturnValue({ status: 7 });
     expect(runBin('/g/cli.js', ['a b', '--x'])).toBe(7);
-    expect(sync).toHaveBeenCalledWith(
+    expect(spawnSyncMock).toHaveBeenCalledWith(
       process.execPath,
       ['/g/cli.js', 'a b', '--x'],
       { stdio: 'inherit', shell: false },

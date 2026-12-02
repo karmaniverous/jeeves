@@ -15,7 +15,7 @@
 import { statSync } from 'node:fs';
 import { posix, resolve, win32 } from 'node:path';
 
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 
 import type { ContentLogger } from './types.js';
 
@@ -58,10 +58,18 @@ export function runNpmRootGlobal(
   timeoutMs = 15_000,
 ): Promise<string | undefined> {
   return new Promise((resolve) => {
-    const child = spawnImpl('npm', ['root', '-g'], {
-      stdio: ['ignore', 'pipe', 'ignore'],
-      windowsHide: true,
-    });
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawnImpl('npm', ['root', '-g'], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        windowsHide: true,
+      });
+    } catch {
+      // cross-spawn 8 throws on Windows for a command cmd.exe can't run
+      // safely (e.g. `npm` resolving to a path containing `%` or `^`).
+      resolve(undefined);
+      return;
+    }
     // On Windows npm runs under `cmd.exe`; killing that leaves npm holding
     // stdout, so 'close' may never come. Settle on our own timer, and let go
     // of the pipe and the child so they can't keep this process alive.

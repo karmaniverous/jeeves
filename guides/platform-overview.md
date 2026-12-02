@@ -143,7 +143,7 @@ Since 0.7.0, core ships platform skills in two folders: `skills/` (`jeeves-platf
 
 ## Node.js Requirement
 
-Jeeves requires Node.js >= 22. The CLI enforces this at startup via `checkNodeVersion()`, which exits with a clear error message if the runtime doesn't meet the minimum.
+Jeeves requires Node.js >= 22.13 (its `engines`, set by its `cross-spawn` 8 dependency). The CLI checks the major version at startup via `checkNodeVersion()`, which exits with a clear error message below Node 22.
 
 ## Design Philosophy
 

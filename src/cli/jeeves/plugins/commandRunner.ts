@@ -11,7 +11,7 @@
  * @module
  */
 
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 
 import { formatCommand } from './commandLine.js';
 import { redactSecrets } from './secrets.js';
@@ -115,13 +115,13 @@ export const spawnCommandRunner: CommandRunner = (command, args, options) =>
     const filter = options?.echoFilter;
     const stream =
       options?.echo === true && secrets.length === 0 && filter === undefined;
-    child.stdout?.setEncoding('utf8');
-    child.stderr?.setEncoding('utf8');
-    child.stdout?.on('data', (chunk: string) => {
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
       stdout += chunk;
       if (stream) process.stdout.write(chunk);
     });
-    child.stderr?.on('data', (chunk: string) => {
+    child.stderr.on('data', (chunk: string) => {
       stderr += chunk;
       if (stream) process.stderr.write(chunk);
     });

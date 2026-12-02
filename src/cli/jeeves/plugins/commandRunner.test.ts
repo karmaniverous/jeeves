@@ -17,7 +17,7 @@ class FakeChild extends EventEmitter {
 }
 
 const spawnMock = vi.hoisted(() => vi.fn());
-vi.mock('cross-spawn', () => ({ default: spawnMock }));
+vi.mock('cross-spawn', () => ({ spawn: spawnMock }));
 
 afterEach(() => {
   spawnMock.mockReset();
