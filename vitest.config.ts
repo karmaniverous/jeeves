@@ -1,28 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { defineConfig } from 'vitest/config';
 
-import { defineConfig, type Plugin } from 'vitest/config';
-
-/** Vitest plugin to import .md files as default string exports. */
-function mdPlugin(): Plugin {
-  return {
-    name: 'md-string',
-    transform(_code: string, id: string) {
-      if (!id.endsWith('.md')) return null;
-      const content = readFileSync(id, 'utf-8');
-      const escaped = content
-        .replace(/\\/g, '\\\\')
-        .replace(/`/g, '\\`')
-        .replace(/\$/g, '\\$');
-      return {
-        code: `export default \`${escaped}\`;\n`,
-        map: null,
-      };
-    },
-  };
-}
+import { markdownPlugin } from './src/build/markdownPlugin.js';
 
 export default defineConfig({
-  plugins: [mdPlugin()],
+  plugins: [markdownPlugin()],
   test: {
     globals: true,
     environment: 'node',

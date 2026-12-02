@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import {
+  browserSafeEntries,
   fastifyOnlyPackages,
   libraryEntries,
   scopedPackages,
@@ -108,10 +110,33 @@ describe('libraryEntries', () => {
         expect(runtimePackages(libraryEntries[name].input)).not.toContain(p);
   });
 
-  it('has one entry point per package.json export', () => {
-    const exported = Object.values(pkg.exports).map((e) =>
-      e.import.replace(/^\.\/dist\/|\.js$/g, ''),
+  it('has one entry point per package.json export with code', () => {
+    const exported = Object.values(pkg.exports).flatMap((e) =>
+      'import' in e ? [e.import.replace(/^\.\/dist\/|\.js$/g, '')] : [],
     );
     expect(Object.keys(libraryEntries).sort()).toEqual(exported.sort());
   });
+
+  it('exports /markdown as types only (spec 5.2)', () => {
+    expect(pkg.exports['./markdown']).toEqual({
+      types: './dist/markdown/index.d.ts',
+    });
+  });
+
+  it('marks /catalog and /content browser-safe (spec 5.3)', () => {
+    expect([...browserSafeEntries].sort()).toEqual([
+      'catalog/index',
+      'content/index',
+    ]);
+  });
+
+  it.each(['catalog/index', 'content/index'] as const)(
+    '%s source reaches no Node built-in',
+    (name) => {
+      const builtins = [...runtimePackages(libraryEntries[name].input)].filter(
+        (p) => p.startsWith('node:') || builtinModules.includes(p),
+      );
+      expect(builtins).toEqual([]);
+    },
+  );
 });

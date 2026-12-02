@@ -105,14 +105,32 @@
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js",
       "default": "./dist/mcp/index.js"
+    },
+    "./build": {
+      "types": "./dist/build/index.d.ts",
+      "import": "./dist/build/index.js",
+      "default": "./dist/build/index.js"
+    },
+    "./content": {
+      "types": "./dist/content/index.d.ts",
+      "import": "./dist/content/index.js",
+      "default": "./dist/content/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts"
     }
   },
   "files": [
     "dist",
-    "content",
+    "content/platform",
     "skills",
     "skills-self-hosted"
   ],
+  "jeeves": {
+    "content": {
+      "destructiveConfirmation": "content/platform/destructive-confirmation.md"
+    }
+  },
   "homepage": "https://github.com/karmaniverous/jeeves#readme",
   "keywords": [
     "jeeves",

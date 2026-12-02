@@ -71,7 +71,7 @@ OpenClaw truncates each bootstrap file at `agents.defaults.bootstrapMaxChars` (d
 | AGENTS block                 | 7,500  |
 | Both blocks together         | 15,000 |
 
-Each budget measures the full rendered block (markers, stamp, and title included) and is at most half the per-file limit. `src/cli/jeeves/content/platformContent.test.ts` fails the build if content outgrows them. To add content, trim elsewhere or move it out of the bootstrap files (for example into a plugin skill).
+Each budget measures the full rendered block (markers, stamp, and title included) and is at most half the per-file limit. `src/cli/jeeves/content/platformSections.test.ts` fails the build if content outgrows them. To add content, trim elsewhere or move it out of the bootstrap files (for example into a plugin skill).
 
 ## Where Other Content Goes
 

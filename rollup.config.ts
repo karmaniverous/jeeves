@@ -7,15 +7,15 @@ import { nodeResolve } from '@rollup/plugin-node-resolve';
 import replacePlugin from '@rollup/plugin-replace';
 import typescriptPlugin from '@rollup/plugin-typescript';
 import fs from 'fs-extra';
-import type { InputOptions, RollupOptions } from 'rollup';
+import type { InputOptions, Plugin, RollupOptions } from 'rollup';
 import dtsPlugin from 'rollup-plugin-dts';
 
-import { libraryEntries } from './entry-points.js';
+import { browserSafeEntries, libraryEntries } from './entry-points.js';
 import {
   entryDependencyGuardPlugin,
   externalMatcher,
 } from './rollup-plugin-entry-deps.js';
-import { mdPlugin } from './rollup-plugin-md.js';
+import { markdownPlugin } from './src/build/markdownPlugin.js';
 
 const require = createRequire(import.meta.url);
 type Package = Record<string, Record<string, string> | undefined>;
@@ -52,7 +52,7 @@ const commonPlugins = [
   }),
   commonjsPlugin({ esmExternals: ['commander'] }),
   jsonPlugin(),
-  mdPlugin(),
+  markdownPlugin(),
   nodeResolve(),
   typescript,
 ];
@@ -89,7 +89,24 @@ const entryGuard = () =>
         scoped,
       ]),
     ),
+    browserSafeEntries,
   );
+
+/**
+ * Emit `src/md.d.ts` verbatim as `markdown/index.d.ts`, the types-only
+ * `@karmaniverous/jeeves/markdown` entry point (spec 5.2). A wildcard
+ * `declare module` can't go through rollup-plugin-dts.
+ */
+const markdownTypes = (): Plugin => ({
+  name: 'markdown-types',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'markdown/index.d.ts',
+      source: fs.readFileSync('src/md.d.ts', 'utf8'),
+    });
+  },
+});
 
 /** Discover CLI commands under src/cli. */
 const cliCommands = (await fs.readdir('src/cli').catch(() => [])) as string[];
@@ -134,7 +151,7 @@ export const buildTypes = (dest: string): RollupOptions => ({
       chunkFileNames: 'chunks/[name]-[hash].d.ts',
     },
   ],
-  plugins: [dtsPlugin(), entryGuard()],
+  plugins: [dtsPlugin(), entryGuard(), markdownTypes()],
 });
 
 /** Assemble complete config: library, types, and CLI outputs. */

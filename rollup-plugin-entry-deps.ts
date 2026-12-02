@@ -78,13 +78,22 @@ export function findUndeclaredImports(
   const undeclared = new Set<string>();
   for (const specifier of imports) {
     if (specifier.startsWith('.') || specifier.startsWith('/')) continue;
-    if (specifier.startsWith('node:')) continue;
-    if (builtinModules.includes(specifier)) continue;
+    if (isNodeBuiltin(specifier)) continue;
     const name = packageNameOf(specifier);
     if (!declared.has(name)) undeclared.add(name);
   }
   return [...undeclared].sort();
 }
+
+/**
+ * Whether a module specifier names a Node built-in (`node:fs`, `fs`,
+ * `fs/promises`).
+ *
+ * @param specifier - Module specifier.
+ * @returns True for a Node built-in.
+ */
+export const isNodeBuiltin = (specifier: string): boolean =>
+  specifier.startsWith('node:') || builtinModules.includes(specifier);
 
 /**
  * Collect the external imports an entry chunk reaches: its own, and those
@@ -120,17 +129,20 @@ export function collectEntryImports(
  * imports a package that is not a declared `dependency` or `peerDependency`
  * (e.g. a devDependency-only package, which nested consumer installs cannot
  * resolve), or an optional peer or scoped package that entry point is not
- * allowed to import.
+ * allowed to import. A browser-safe entry point also fails the build when it
+ * (or a chunk it loads) imports a Node built-in (spec 5.3).
  *
  * @param pkg - Declared dependencies from `package.json`.
  * @param entries - Optional peers and scoped packages each entry point may
  *   import, keyed by entry chunk name. Every package listed for any entry
  *   point is scoped; an entry chunk not listed may import none of them.
+ * @param browserSafe - Entry chunk names that may import no Node built-in.
  * @returns Rollup plugin.
  */
 export function entryDependencyGuardPlugin(
   pkg: DeclaredDependencies,
   entries: Readonly<Record<string, readonly string[]>> = {},
+  browserSafe: readonly string[] = [],
 ): Plugin {
   const scoped = [...new Set(Object.values(entries).flat())];
   return {
@@ -138,19 +150,30 @@ export function entryDependencyGuardPlugin(
     generateBundle(_options, bundle) {
       const problems = Object.values(bundle).flatMap((item) => {
         if (item.type !== 'chunk' || !item.isEntry) return [];
+        const imports = collectEntryImports(bundle, item.fileName);
         const undeclared = findUndeclaredImports(
-          collectEntryImports(bundle, item.fileName),
+          imports,
           pkg,
           entries[item.name],
           scoped,
         );
-        return undeclared.length > 0
-          ? [`${item.name}: ${undeclared.join(', ')}`]
+        const builtins = browserSafe.includes(item.name)
+          ? [...new Set(imports.filter(isNodeBuiltin))].sort()
           : [];
+        return [
+          ...(undeclared.length > 0
+            ? [`${item.name}: ${undeclared.join(', ')}`]
+            : []),
+          ...(builtins.length > 0
+            ? [
+                `${item.name} (browser-safe) imports Node built-ins: ${builtins.join(', ')}`,
+              ]
+            : []),
+        ];
       });
       if (problems.length > 0) {
         this.error(
-          `Published output imports packages missing from dependencies/peerDependencies, or scoped packages (or optional peers) not allowed in that entry point: ${problems.join('; ')}`,
+          `Published output imports packages missing from dependencies/peerDependencies, scoped packages (or optional peers) not allowed in that entry point, or Node built-ins in a browser-safe entry point: ${problems.join('; ')}`,
         );
       }
     },
