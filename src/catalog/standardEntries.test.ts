@@ -90,6 +90,30 @@ describe('standardEntries', () => {
     }>();
   });
 
+  // What the service CLI prints with `catalog` (Q19; the component guide and
+  // migrating-to-0.13 say so): top-level extras are dropped, `health` keeps
+  // its own fields unless a closed healthSchema leaves them out.
+  it('drops top-level extras and keeps health fields unless a closed healthSchema omits them', () => {
+    const body = {
+      name: 'watcher',
+      version: '1.0.0',
+      uptime: 3,
+      status: 'healthy',
+      health: { points: 7, extra: 'kept' },
+    };
+    const parse = (healthSchema?: z.ZodType) =>
+      standardEntries('watcher', {
+        auth: { config: 'none' },
+        ...(healthSchema && { healthSchema }),
+      })[0].response.parse({ ...body, topLevel: 'dropped' });
+    expect(parse()).toEqual(body);
+    expect(parse(z.looseObject({ points: z.number() }))).toEqual(body);
+    expect(parse(z.object({ points: z.number() }))).toEqual({
+      ...body,
+      health: { points: 7 },
+    });
+  });
+
   it('describes what createStatusHandler returns, including degraded health', () => {
     const [status] = standardEntries('acme', { auth: { config: 'none' } });
     const degraded = {

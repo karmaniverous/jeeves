@@ -35,7 +35,7 @@ Every package depends on `@karmaniverous/jeeves` as a regular dependency (not pe
 | `openclaw` | root, `/catalog` |
 | a package that bundles `.md` parts | `/build` (`markdownPlugin`, build and test configs only), `/markdown` (types) |
 
-Heavy dependencies are optional peers of the entry point that needs them (`fastify` for `/fastify`, `zod-openapi` for `/openapi`, `@modelcontextprotocol/server` for `/mcp`); the root, `/catalog` and `/content` need none, and `/catalog` and `/content` are browser-safe. Use one copy of Zod (`npm ls zod`).
+Heavy dependencies are optional peers of the entry point that needs them (`fastify` for `/fastify`, types only; `zod-openapi` for `/openapi`; `@modelcontextprotocol/server`, and `fastify` types, for `/mcp`); the root, `/catalog` and `/content` need none, and `/catalog` and `/content` are browser-safe. Use one copy of Zod (`npm ls zod`).
 
 ### 3. Catalog
 
@@ -49,7 +49,7 @@ One `defineCatalog`, including `standardEntries`, in `<c>-core`: the component's
 
 - A Zod config schema in `<c>-core`, shared by the service and the plugin; `${VAR}` references resolved with `substituteEnvVars`.
 - The standard handlers, `createStatusHandler`, `createConfigQueryHandler` and `createConfigApplyHandler`, fitted to the standard entries with `standardHandlers`. The service reloads in the descriptor's `onConfigApply`.
-- **`GET /config` never returns a secret.** Pass `redact: { paths }` to both config handlers (dot paths, `*` for one segment, e.g. `keys.*.key`); the query handler redacts before applying `?path=`, and an apply that writes the marker back is refused. `redactConfig` is the same helper for any other response. It returns the config as JSON sees it (a `Date` becomes its string), and the marker is `REDACTED` (`'[REDACTED]'`). An allow-list projection may stay where it is stricter.
+- **`GET /config` never returns a secret.** Keep secrets as strings (redaction replaces string values only) and pass `redact: { paths }` to both config handlers (dot paths, `*` for one segment, e.g. `keys.*.key`); the query handler redacts before applying `?path=`, and an apply that writes the marker back is refused. `redactConfig` is the same helper for any other response. It returns the config as JSON sees it (a `Date` becomes its string), and the marker is `REDACTED` (`'[REDACTED]'`). An allow-list projection may stay where it is stricter.
 - **Consumers.** A plugin that extends the component owns a slice of its config: add `consumers: consumersSchema.optional()` to the config schema once, store slices without interpreting them, and act only on kinds you have opted into. Fields a slice lists in `$secrets` are always redacted. See [Consumer Config](consumer-config.md).
 
 ### 6. Auth
@@ -72,7 +72,7 @@ A thin HTTP client: every tool calls the service through the SDK or the toolset.
 
 `createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client and take `--api-key` where the entries declare auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands.
 
-**What they print.** With `catalog`, each command prints the entry's **schema-parsed** response, not the raw body. `standardEntries`' `status` response is an object schema, which drops keys it doesn't name: a component whose `/status` adds fields of its own declares them in `healthSchema` (`standardEntries('<c>', { auth, healthSchema: z.looseObject({ … }) })`), or they won't appear. The `config` and `configApply` response schemas are loose, so their output is unchanged. Without `catalog`, output is the raw body, as before 0.13.0.
+**What they print.** With `catalog`, each command prints the entry's **schema-parsed** response, not the raw body. `standardEntries`' `status` response names `name`, `version`, `uptime`, `status` and `health`, and drops any other top-level key: a component's own fields belong inside `health`, which keeps every field by default. A `healthSchema` (`standardEntries('<c>', { auth, healthSchema })`) types `health`; make it loose (`z.looseObject`) or name every field, because a plain `z.object` drops the fields it doesn't name. The `config` and `configApply` response schemas are loose, so their output is unchanged. Without `catalog`, output is the raw body, as before 0.13.0.
 
 ### 11. MCP
 
