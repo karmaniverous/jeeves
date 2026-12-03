@@ -2,6 +2,104 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0] - 2026-12-03
+
+### 🚀 Features
+
+- /build markdownPlugin, /markdown types and /content entry point
+- *(content)* Content recipes and composeContent (spec 5.5)
+- *(api)* RedactConfig and a redact option on the config handlers
+- *(mcp)* Selected tools' credential headers; dynamic instructions and skill
+- *(cli)* CreateServiceCli(descriptor, { catalog }) sends credentials
+- *(config)* ConsumersSchema and ConsumerConfigs; refuse the marker at consumer $secrets without the redact option (Q18)
+- *(cli)* [**breaking**] Consumer config replaces jeeves-server plugin key handling; --server-plugin-key removed
+- *(content)* An explicit global root is the only candidate (Q23)
+- *(mcp)* Return 2xx text/* tool results raw (Q22)
+- *(cli)* Per-command --api-key and ServiceCliOptions.apiKey (Q25b, Q25c)
+- *(mcp)* /mcp/testing entry point and the MCP client optional peer (Q25a)
+
+### 🐛 Bug Fixes
+
+- Review findings (YAML-ambiguous keys, fixed 0.12.0 fixtures, virtual ids)
+- *(content)* Settle npm root -g on its own timer (review)
+- *(content)* A name starting with two dots is inside the package (review)
+- *(content)* Let go of a timed-out npm so the process can exit (review)
+- *(api)* RedactConfig copies with JSON semantics (review B1)
+- *(cli)* Remove the URL-encoded key from service CLI errors (review S2)
+- *(api)* Apply response counts the raw config's $secrets (review N1)
+- *(mcp)* Tool errors before credentialHeaders; warn on a lost request text (review N2, N3)
+- *(api)* RedactConfig copies by a JSON round trip (review 2)
+- *(api)* RedactConfig root toJSON returning undefined; lint (review 3)
+- *(cli)* Slice schema refuses enum/const beside other constraints, mixed or non-primitive values, and required fields outside properties (review 1)
+- *(cli)* Slice writer refuses a file gone invalid without echoing it; lock scope documented (review 1)
+- *(cli)* An update leaves dropped fields unvalidated, with the notice, under additionalProperties false (review 1)
+- *(cli)* Manifest check says why it can't read the installed configSchema (review 1)
+- *(cli)* Refuse enum with const, defaults/secrets outside properties and prototype names; schema defaults can't hide required fields (review 2)
+- *(cli)* A closed slice schema without properties lists none, so its defaults and secrets are refused at the declaration (review 3)
+- *(cli)* One listedProperties rule for the declaration and the update path; issues name the full field path (review 4)
+- Address review 1 of PR 188 (mcpClient options, frozen INITIALIZE, clash TypeError)
+- *(mcp)* RpcTo takes { headers, path } like mcpClient (review 2)
+- Review 3 and first-adopter findings (strict test-kit options, hint keySent, blank keys)
+- Review 4 of PR 188 (no key hint on unkeyed commands, guide example seed)
+
+### 💼 Other
+
+- Export ./package.json; check:packed proves composeContent
+- Npm audit fix
+
+### 🚜 Refactor
+
+- *(cli)* Close unreachable arms in the slice schema, declaration and plan; test array/object enum types (coverage)
+- *(catalog)* One isCatalog check for option schemas
+- Review 5 nits (error lists the schema keys; hint TSDoc)
+
+### 📚 Documentation
+
+- Content rule in jeeves-coding, Markdown Content guide, README and TypeDoc
+- Recipes, contexts and content packages in the content guide
+- FileSource paths in shared recipes (review)
+- A nested package.json sets the fileSource base (review)
+- Redaction, credentialHeaders, dynamic /mcp text, service CLI catalog
+- *(mcp)* [**breaking**] /mcp forwards only the selected tools' credential headers by default
+- Consumer config lock scope, schema rules, update rule; migrating-to-v1 notes the 0.13 removal (review 1)
+- Consumer config schema rules; drop a dead README link in migrating-to-v1 (review 2)
+- Consumer config update rule covers schemas without properties (review 5)
+- *(skills)* Jeeves-design learns split, versioned specs
+- *(guides)* Building-a-component-plugin covers the component pattern
+- *(skills)* Jeeves-coding and jeeves-platform point to the component pattern guide
+- *(guides)* Migrating-to-0.13
+- README final pass for 0.13.0
+- /status extras belong in health, not top level (review 1)
+- *(skills)* Split-spec templates point to shipped skills and name Theme; archive at reconciliation (review 1)
+- *(skills)* Jeeves-design says the version file is archived at reconciliation (review 2)
+- *(guides)* First-adopter findings (wildcard alias, recipe dependency, optional parts, CLI change)
+- Replacement service CLI commands are dropped or kept on purpose; archive at reconciliation everywhere (review 3)
+- *(tsdoc)* Document the /mcp/testing types and ServiceCliOptions as interfaces
+- Rename the component guide to Building a Component (Q24); document Q22-Q25
+
+### 🎨 Styling
+
+- *(cli)* Sort createServiceCli imports
+
+### 🧪 Testing
+
+- Check:packed stages for /content, /build and /markdown
+- MarkdownPlugin leaves an id whose query ends in .md alone
+- *(content)* Close coverage and mutation gaps in composeContent
+- *(content)* Co-located tests for readPart and missingParts (review)
+- *(content)* ReadPart rejects a link out of the package (review)
+- Close mutation survivors; drop equivalent guards
+- *(cli)* An unreadable parent config fails with a passed value even when the plugin has one (mutant S5)
+- *(cli)* Declaration rules tested on an open schema so each fails for its own reason (mutants D3, D5)
+- /mcp/testing error paths; unkeyed commands never call resolve
+
+### ⚙️ Miscellaneous Tasks
+
+- Update knip and rollup (minor)
+
+### ◀️ Revert
+
+- Hold cross-spawn 8 for 4.0.0 (Node floor is breaking)
 ## [0.12.0] - 2026-11-29
 
 ### 🚀 Features
@@ -36,6 +134,10 @@ All notable changes to this project will be documented in this file.
 
 - *(packed)* Prove /mcp from the tarball with its peer installed
 - Type the wildcard test handler's headers
+
+### ⚙️ Miscellaneous Tasks
+
+- Release v0.12.0
 ## [0.11.1] - 2026-11-23
 
 ### 📚 Documentation
