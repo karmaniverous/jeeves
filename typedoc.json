@@ -5,6 +5,7 @@
     "./src/openapi/index.ts",
     "./src/fastify/index.ts",
     "./src/mcp/index.ts",
+    "./src/mcp/testing/index.ts",
     "./src/build/index.ts",
     "./src/content/index.ts"
   ],
@@ -32,7 +33,7 @@
   "projectDocuments": [
     "./guides/platform-overview.md",
     "./guides/managed-content-system.md",
-    "./guides/building-a-component-plugin.md",
+    "./guides/building-a-component.md",
     "./guides/migrating-to-0.13.md",
     "./guides/migrating-to-v1.md",
     "./guides/migrating-to-0.10.md",

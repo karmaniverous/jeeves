@@ -1,8 +1,8 @@
 ---
-title: Building a Component Plugin
+title: Building a Component
 ---
 
-# Building a Component Plugin
+# Building a Component
 
 This guide is for component authors. Its first part, [The component pattern](#the-component-pattern), is what a Jeeves component is built from: its packages and what each one holds, from the catalog to the gates. The second part, from [Prerequisites](#prerequisites) on, walks through the OpenClaw plugin: a standard OpenClaw plugin that uses `@karmaniverous/jeeves` for settings resolution, tools, always-in-context rules, and lifecycle hygiene.
 
@@ -31,11 +31,11 @@ Every package depends on `@karmaniverous/jeeves` as a regular dependency (not pe
 | --- | --- |
 | `core` | root, `/catalog` (and `/openapi` in build scripts; `/content` for its parts) |
 | `sdk` | `/catalog` only |
-| service | root, `/fastify` (and `/mcp`) |
+| service | root, `/fastify` (and `/mcp`; `/mcp/testing` in its tests) |
 | `openclaw` | root, `/catalog` |
 | a package that bundles `.md` parts | `/build` (`markdownPlugin`, build and test configs only), `/markdown` (types) |
 
-Heavy dependencies are optional peers of the entry point that needs them (`fastify` for `/fastify`, types only; `zod-openapi` for `/openapi`; `@modelcontextprotocol/server`, and `fastify` types, for `/mcp`); the root, `/catalog` and `/content` need none, and `/catalog` and `/content` are browser-safe. Use one copy of Zod (`npm ls zod`).
+Heavy dependencies are optional peers of the entry point that needs them (`fastify` for `/fastify`, types only; `zod-openapi` for `/openapi`; `@modelcontextprotocol/server`, and `fastify` types, for `/mcp`; `@modelcontextprotocol/client` for `/mcp/testing`); the root, `/catalog` and `/content` need none, and `/catalog` and `/content` are browser-safe. Use one copy of Zod (`npm ls zod`).
 
 ### 3. Catalog
 
@@ -70,13 +70,13 @@ A thin HTTP client: every tool calls the service through the SDK or the toolset.
 
 ### 10. Service lifecycle
 
-`createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client and take `--api-key` where the entries declare auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands to send a credential (dropping one changes its CLI; see [Migrating to 0.13](migrating-to-0.13.md)).
+`createServiceCli(descriptor, { catalog })` plus `customCliCommands`, the default port from core, and the `<c>_service` tool from the toolset. With `catalog`, `status`, `config` and `config apply` call the service through the catalog client, each taking `--api-key` when its own entry declares auth (see [The service CLI](endpoint-catalog.md#the-service-cli)), so a component needs no replacement `config` commands to send a credential. The `apiKey` option keeps an existing CLI contract (its flag, variable, a config-file key source, a 401/403 hint); see [Migrating to 0.13](migrating-to-0.13.md).
 
 **What they print.** With `catalog`, each command prints the entry's **schema-parsed** response, not the raw body. `standardEntries`' `status` response names `name`, `version`, `uptime`, `status` and `health`, and drops any other top-level key: a component's own fields belong inside `health`, which keeps every field by default. A `healthSchema` (`standardEntries('<c>', { auth, healthSchema })`) types `health`; make it loose (`z.looseObject`) or name every field, because a plain `z.object` drops the fields it doesn't name. The `config` and `configApply` response schemas are loose, so their output is unchanged. Without `catalog`, output is the raw body, as before 0.13.0.
 
 ### 11. MCP
 
-The service calls `registerMcpEndpoint` (from `/mcp`) with a tool selection, `authenticate`, and instructions and skill text assembled from content (a function evaluating a recipe, so an updated part is served with no restart). A destructive entry refuses an unconfirmed call with an error (jeeves-server: 428 `<C>_CONFIRMATION_REQUIRED`), never a 2xx that did nothing, and previews only on an explicit `dryRun: true`; the instructions carry `platformContent.destructiveConfirmation`. See _MCP endpoint in `service`_ in [Adopting the Endpoint Catalog](endpoint-catalog.md).
+The service calls `registerMcpEndpoint` (from `/mcp`) with a tool selection, `authenticate`, and instructions and skill text assembled from content (a function evaluating a recipe, so an updated part is served with no restart). A destructive entry refuses an unconfirmed call with an error (jeeves-server: 428 `<C>_CONFIRMATION_REQUIRED`), never a 2xx that did nothing, and previews only on an explicit `dryRun: true`; the instructions carry `platformContent.destructiveConfirmation`. A `text/markdown` entry's tool result is the body unchanged, so a guide tool, its route and the skill resource give identical text. Test the endpoint with `@karmaniverous/jeeves/mcp/testing` (`rpcTo`, `mcpClient`, `textOf`). See _MCP endpoint in `service`_ in [Adopting the Endpoint Catalog](endpoint-catalog.md).
 
 ### 12. Gates
 

@@ -3,89 +3,37 @@
  * local server (spec 5.11): bare requests unchanged without a catalog;
  * with one, the catalog client and an API key where the entries declare it.
  */
-import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorBody } from '../../api/errorBody.js';
 import { defineCatalog } from '../../catalog/defineCatalog.js';
 import { standardEntries } from '../../catalog/standardEntries.js';
 import type { AuthSpec } from '../../catalog/types.js';
 import { fetchJson, postJson } from '../../plugin/http.js';
 import { makeTestDescriptor } from '../../test/makeTestDescriptor.js';
 import {
+  type Seen,
+  type ServiceCliServer,
+  startServiceCliServer,
+  STATUS,
+} from '../../test/serviceCliServer.js';
+import {
   createServiceCli,
   type ServiceCliOptions,
 } from './createServiceCli.js';
 
 const KEY = 'sk-test-0123456789';
-const STATUS = {
-  name: 'watcher',
-  version: '1.0.0',
-  uptime: 1,
-  status: 'healthy',
-  health: {},
-};
 
-interface Seen {
-  method: string;
-  url: string;
-  headers: IncomingHttpHeaders;
-  body: string;
-}
-
-let server: Server;
-let port: string;
-let seen: Seen[];
-let refuse: { status: number; message: string } | undefined;
-let out: string[];
+let srv: ServiceCliServer;
 
 beforeEach(async () => {
-  seen = [];
-  refuse = undefined;
-  server = createServer((req, res) => {
-    let body = '';
-    req.on('data', (chunk: Buffer) => (body += chunk.toString()));
-    req.on('end', () => {
-      seen.push({
-        method: req.method ?? '',
-        url: req.url ?? '',
-        headers: req.headers,
-        body,
-      });
-      res.setHeader('content-type', 'application/json');
-      if (refuse) {
-        res.statusCode = refuse.status;
-        res.end(
-          JSON.stringify(errorBody(refuse.status, refuse.message, 'ACME_NO')),
-        );
-        return;
-      }
-      const reply = req.url?.startsWith('/status')
-        ? STATUS
-        : req.url?.startsWith('/config/apply')
-          ? { applied: true, config: { a: 1 } }
-          : { result: [1], count: 1 };
-      res.end(JSON.stringify(reply));
-    });
-  });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  port = String((server.address() as AddressInfo).port);
-  out = [];
-  const record = (...args: unknown[]) => {
-    out.push(args.map(String).join(' '));
-  };
-  vi.spyOn(console, 'log').mockImplementation(record);
-  vi.spyOn(console, 'error').mockImplementation(record);
+  srv = await startServiceCliServer();
 });
 
 afterEach(async () => {
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
-  process.exitCode = undefined;
-  await new Promise((done) => server.close(done));
+  await srv.close();
 });
 
 /** Run a CLI command line. */
@@ -115,34 +63,36 @@ const shape = ({ method, url, body, headers }: Seen) => ({
 
 describe('without a catalog', () => {
   it('sends exactly what fetchJson and postJson send', async () => {
-    const base = `http://127.0.0.1:${port}`;
+    const base = `http://127.0.0.1:${srv.port}`;
     await fetchJson(`${base}/status`);
     await fetchJson(`${base}/config?path=${encodeURIComponent('$.a b')}`);
     await postJson(`${base}/config/apply`, { patch: { a: 1 }, replace: true });
     await postJson(`${base}/config/apply`, { patch: {} });
-    const direct = seen.map(shape);
-    seen = [];
+    const direct = srv.seen.map(shape);
+    srv.seen.length = 0;
 
-    await run(['status', '-p', port]);
-    await run(['config', '$.a b', '-p', port]);
+    await run(['status', '-p', srv.port]);
+    await run(['config', '$.a b', '-p', srv.port]);
     vi.spyOn(process, 'stdin', 'get').mockReturnValue(
       Readable.from([
         Buffer.from('{"a":1}'),
       ]) as unknown as typeof process.stdin,
     );
-    await run(['config', 'apply', '-p', port, '--replace']);
+    await run(['config', 'apply', '-p', srv.port, '--replace']);
     vi.spyOn(process, 'stdin', 'get').mockReturnValue(
       Readable.from([]) as unknown as typeof process.stdin,
     );
-    await run(['config', 'apply', '-p', port]);
+    await run(['config', 'apply', '-p', srv.port]);
 
-    expect(seen.map(shape)).toEqual(direct);
+    expect(srv.seen.map(shape)).toEqual(direct);
     expect(process.exitCode).toBeUndefined();
   });
 
   it('has no --api-key option', async () => {
-    await run(['status', '-p', port, '--api-key', KEY]).catch(() => undefined);
-    expect(seen).toHaveLength(0);
+    await run(['status', '-p', srv.port, '--api-key', KEY]).catch(
+      () => undefined,
+    );
+    expect(srv.seen).toHaveLength(0);
   });
 });
 
@@ -164,13 +114,15 @@ describe('with a catalog', () => {
     'places the key where the entry declares (%j)',
     async (auth, headers, queryKey) => {
       const catalog = catalogWith(auth);
-      await run(['config', '$.a', '-p', port, '--api-key', KEY], { catalog });
-      const [request] = seen;
+      await run(['config', '$.a', '-p', srv.port, '--api-key', KEY], {
+        catalog,
+      });
+      const [request] = srv.seen;
       expect(shape(request)).toMatchObject({ method: 'GET', ...headers });
       const params = new URL(request.url, 'http://x').searchParams;
       expect(params.get('path')).toBe('$.a');
       expect(params.get('key')).toBe(queryKey);
-      expect(out.join('\n')).not.toContain(KEY);
+      expect(srv.out.join('\n')).not.toContain(KEY);
     },
   );
 
@@ -188,11 +140,15 @@ describe('with a catalog', () => {
         Buffer.from('{"a":1}'),
       ]) as unknown as typeof process.stdin,
     );
-    await run(['config', 'apply', '-p', port, '--replace', '--api-key', KEY], {
-      catalog,
-    });
-    await run(['status', '-p', port, '--api-key', KEY], { catalog });
-    expect(seen.map(shape)).toEqual([
+    await run(
+      ['config', 'apply', '-p', srv.port, '--replace', '--api-key', KEY],
+      {
+        catalog,
+      },
+    );
+    vi.stubEnv('JEEVES_WATCHER_API_KEY', KEY);
+    await run(['status', '-p', srv.port], { catalog });
+    expect(srv.seen.map(shape)).toEqual([
       {
         method: 'POST',
         url: '/config/apply',
@@ -203,18 +159,18 @@ describe('with a catalog', () => {
       },
       expect.objectContaining({ url: '/status', authorization: undefined }),
     ]);
-    expect(JSON.parse(out[0])).toEqual({ applied: true, config: { a: 1 } });
-    expect(JSON.parse(out[1])).toEqual(STATUS);
+    expect(JSON.parse(srv.out[0])).toEqual({ applied: true, config: { a: 1 } });
+    expect(JSON.parse(srv.out[1])).toEqual(STATUS);
   });
 
   it('falls back to JEEVES_<NAME>_API_KEY, and --api-key beats it', async () => {
     const catalog = catalogWith({ schemes: [{ in: 'bearer' }] });
     vi.stubEnv('JEEVES_WATCHER_API_KEY', 'from-env');
-    await run(['config', '-p', port], { catalog });
-    await run(['config', '-p', port, '--api-key', KEY], { catalog });
+    await run(['config', '-p', srv.port], { catalog });
+    await run(['config', '-p', srv.port, '--api-key', KEY], { catalog });
     vi.stubEnv('JEEVES_WATCHER_API_KEY', '');
-    await run(['config', '-p', port], { catalog });
-    expect(seen.map((s) => s.headers.authorization)).toEqual([
+    await run(['config', '-p', srv.port], { catalog });
+    expect(srv.seen.map((s) => s.headers.authorization)).toEqual([
       'Bearer from-env',
       `Bearer ${KEY}`,
       undefined,
@@ -227,28 +183,28 @@ describe('with a catalog', () => {
     const program = createServiceCli(makeTestDescriptor(), { catalog });
     const status = program.commands.find((c) => c.name() === 'status');
     expect(status?.options.map((o) => o.long)).not.toContain('--api-key');
-    await run(['config', '-p', port], { catalog });
-    expect(seen[0].headers.authorization).toBeUndefined();
+    await run(['config', '-p', srv.port], { catalog });
+    expect(srv.seen[0].headers.authorization).toBeUndefined();
   });
 
   it('exits 1 with the status and code of a refused call, the key in no output', async () => {
     const catalog = catalogWith({ schemes: [{ in: 'bearer' }] });
-    refuse = { status: 401, message: `Key ${KEY} is not valid` };
-    await run(['config', '-p', port, '--api-key', KEY], { catalog });
+    srv.refuse = { status: 401, message: `Key ${KEY} is not valid` };
+    await run(['config', '-p', srv.port, '--api-key', KEY], { catalog });
     expect(process.exitCode).toBe(1);
-    expect(out).toEqual([
+    expect(srv.out).toEqual([
       'Config query failed: HTTP 401 ACME_NO: Key <redacted> is not valid',
     ]);
   });
 
   it('reports an unreachable service with the cause', async () => {
     const catalog = catalogWith('none');
-    const closed = port;
-    await new Promise((done) => server.close(done));
-    server = createServer();
+    const closed = srv.port;
+    await new Promise((done) => srv.server.close(done));
+    srv.server = createServer();
     await run(['status', '-p', closed], { catalog });
     expect(process.exitCode).toBe(1);
-    expect(out[0]).toMatch(/^Service unreachable: status request failed: /);
+    expect(srv.out[0]).toMatch(/^Service unreachable: status request failed: /);
   });
 
   it('throws when the catalog lacks a standard entry', () => {

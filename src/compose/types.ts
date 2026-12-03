@@ -40,7 +40,11 @@ export const composeContentOptionsSchema = z
      * `fileSource` path resolves against the root of the package it lies in.
      */
     from: z.string().min(1),
-    /** Global `node_modules` to look in first at runtime; overrides `JEEVES_GLOBAL_ROOT`. */
+    /**
+     * Global `node_modules` to look in first at runtime, as the only global
+     * candidate (no Node prefix, no `npm root -g`); overrides
+     * `JEEVES_GLOBAL_ROOT`.
+     */
     globalRoot: z.string().min(1).optional(),
     /** Where to log (default `console`). */
     logger: loggerSchema.optional(),

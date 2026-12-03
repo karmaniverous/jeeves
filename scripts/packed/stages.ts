@@ -58,7 +58,7 @@ const rootAndCatalog: Stage = {
   typeProbe: [
     `import { createPluginToolset, createServiceCli, type RedactConfigOptions, type ServiceCliOptions } from '${pkg.name}';`,
     `export const probeTools = (descriptor: Parameters<typeof createPluginToolset>[0]) => createPluginToolset(descriptor, { apiUrl: 'http://127.0.0.1:1', catalog: probeCatalog, tools: { ping: true } });`,
-    `const probeCliOptions: ServiceCliOptions = { catalog: probeCatalog };`,
+    `const probeCliOptions: ServiceCliOptions = { catalog: probeCatalog, apiKey: { flags: '--key <key>', envVar: 'PROBE_KEY', resolve: (opts) => (typeof opts.config === 'string' ? opts.config : undefined), hint: (status) => (status === 401 ? 'Check the key.' : undefined) } };`,
     `export const probeCli = (descriptor: Parameters<typeof createServiceCli>[0]) => createServiceCli(descriptor, probeCliOptions);`,
     `export const probeRedact: RedactConfigOptions = { paths: ['keys.*.key'], marker: '***' };`,
     `import { consumersSchema, type ConsumerConfigs } from '${pkg.name}';`,
@@ -198,6 +198,43 @@ const mcp: Stage = {
   ].join('\n'),
 };
 
+/**
+ * `/mcp/testing` (spec 5.16, Q25a) with its optional peer, testing an
+ * endpoint both ways: raw JSON-RPC and a real MCP client. A `text/markdown`
+ * tool result arrives raw, identical to the route's body (Q22).
+ */
+const mcpTesting: Stage = {
+  label: 'mcp testing',
+  entries: ['/mcp/testing'],
+  peers: ['@modelcontextprotocol/client'],
+  typeProbe: [
+    `import { INITIALIZE, mcpClient, resultOf, rpcTo, textOf } from '${pkg.name}/mcp/testing';`,
+    `export const probeInit = (app: FastifyInstance): Promise<Record<string, unknown>> => rpcTo(app, 'initialize', INITIALIZE).then(resultOf);`,
+    `export const probeCall = async (app: FastifyInstance): Promise<string> => { const { mcp } = await mcpClient(app, { headers: { authorization: 'Bearer k' }, path: '/mcp' }); return textOf(await mcp.callTool({ name: 'probe_ping', arguments: {} })); };`,
+  ].join('\n'),
+  probe: [
+    `const { default: Fastify } = await import('fastify');`,
+    `const { defineCatalog } = await import('${pkg.name}/catalog');`,
+    `const { registerCatalogRoutes } = await import('${pkg.name}/fastify');`,
+    `const { registerMcpEndpoint } = await import('${pkg.name}/mcp');`,
+    `const { INITIALIZE, mcpClient, messageOf, resultOf, rpcTo, textOf } = await import('${pkg.name}/mcp/testing');`,
+    `const { z } = await import('zod');`,
+    `const guideText = '# Guide\\n\\nSays "hi".\\n';`,
+    `const catalog = defineCatalog([{ name: 'guide', method: 'GET', path: '/guide', description: 'Guide.', contentType: 'text/markdown', response: z.string(), auth: 'none', kind: 'read' }]);`,
+    `const app = Fastify();`,
+    `await registerCatalogRoutes(app, catalog, { guide: () => Promise.resolve({ status: 200, body: guideText }) });`,
+    `registerMcpEndpoint(app, { name: 'probe', version: '1.0.0', catalog, prefix: 'probe', tools: { guide: true }, authenticate: () => undefined, instructions: 'Rules.' });`,
+    `if (resultOf(await rpcTo(app, 'initialize', INITIALIZE)).instructions !== 'Rules.') throw new Error('rpcTo/resultOf failed');`,
+    `if (messageOf(await rpcTo(app, 'no/such')).error === undefined) throw new Error('messageOf failed');`,
+    `const route = (await app.inject('/guide')).body;`,
+    `const { mcp } = await mcpClient(app);`,
+    `const tool = textOf(await mcp.callTool({ name: 'probe_guide', arguments: {} }));`,
+    `if (tool !== guideText || route !== guideText) throw new Error('text/markdown result not raw: ' + JSON.stringify({ tool, route }));`,
+    `await mcp.close();`,
+    `await app.close();`,
+  ].join('\n'),
+};
+
 /** Stages, in order: each adds its peers to the previous stages' install. */
 export const stages: readonly Stage[] = [
   rootAndCatalog,
@@ -205,4 +242,5 @@ export const stages: readonly Stage[] = [
   openapi,
   fastify,
   mcp,
+  mcpTesting,
 ];

@@ -11,6 +11,7 @@ import {
   type CatalogMcpServerOptions,
   createCatalogMcpServer,
 } from './catalogMcpServer.js';
+import { textOf } from './testing/index.js';
 
 const CATALOG = defineCatalog([
   {
@@ -80,13 +81,6 @@ async function connect(
   const client = new Client({ name: 'test', version: '0' });
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
   return { client, transport };
-}
-
-/** The text of a tool result's first content block. */
-function textOf(result: Awaited<ReturnType<Client['callTool']>>): string {
-  const [block] = result.content;
-  if (block.type !== 'text') throw new Error('no text content');
-  return block.text;
 }
 
 afterEach(() => {

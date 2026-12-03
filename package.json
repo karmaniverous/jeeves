@@ -63,11 +63,15 @@
     "zod-openapi": "^6.0.3"
   },
   "peerDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "fastify": "^5",
     "zod-openapi": "^6.0.2"
   },
   "peerDependenciesMeta": {
+    "@modelcontextprotocol/client": {
+      "optional": true
+    },
     "@modelcontextprotocol/server": {
       "optional": true
     },
@@ -106,6 +110,11 @@
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js",
       "default": "./dist/mcp/index.js"
+    },
+    "./mcp/testing": {
+      "types": "./dist/mcp/testing/index.d.ts",
+      "import": "./dist/mcp/testing/index.js",
+      "default": "./dist/mcp/testing/index.js"
     },
     "./build": {
       "types": "./dist/build/index.d.ts",

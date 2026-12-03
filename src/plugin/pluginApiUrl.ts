@@ -10,6 +10,7 @@
 import { z } from 'zod';
 
 import type { ClientAuth } from '../catalog/clientAuth.js';
+import { isCatalog } from '../catalog/isCatalog.js';
 import type { Catalog } from '../catalog/types.js';
 import type { PluginApi } from './types.js';
 
@@ -36,13 +37,9 @@ export const pluginToolsetOptionsSchema = z.object({
     .optional(),
   /** Endpoint catalog: enables `tools` and supplies the standard entries. */
   catalog: z
-    .custom<Catalog>(
-      (v) =>
-        typeof v === 'object' &&
-        v !== null &&
-        Array.isArray((v as Catalog).entries),
-      { error: 'catalog must come from defineCatalog' },
-    )
+    .custom<Catalog>(isCatalog, {
+      error: 'catalog must come from defineCatalog',
+    })
     .optional(),
   /** Catalog entries to expose as tools, keyed by entry name. */
   tools: z

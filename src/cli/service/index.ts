@@ -5,6 +5,9 @@
  */
 
 export {
+  type ApiKeyHint,
+  type ApiKeyResolver,
   createServiceCli,
+  type ServiceCliApiKeyOptions,
   type ServiceCliOptions,
 } from './createServiceCli.js';

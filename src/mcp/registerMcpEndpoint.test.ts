@@ -9,12 +9,12 @@ import { defineCatalog } from '../catalog/defineCatalog.js';
 import { defineError } from '../fastify/defineError.js';
 import { registerErrorHandlers } from '../fastify/errorHandler.js';
 import { registerCatalogRoutes } from '../fastify/registerCatalogRoutes.js';
-import { mcpClient, resultOf, rpcTo, textOf } from './mcpTestKit.js';
+import { MCP_PATH } from './mcpPath.js';
 import {
-  MCP_PATH,
   type McpEndpointOptions,
   registerMcpEndpoint,
 } from './registerMcpEndpoint.js';
+import { mcpClient, resultOf, rpcTo, textOf } from './testing/index.js';
 
 const KEY = 'test-key';
 /** Bearer, or a session cookie (a browser's way in, never MCP's). */
@@ -98,11 +98,11 @@ const rpc = (
   params: Record<string, unknown> = {},
   headers: Record<string, string> = {},
   url = MCP_PATH,
-) => rpcTo(app, method, params, headers, url);
+) => rpcTo(app, method, params, { headers, path: url });
 
 /** A connected MCP client over this test's app. */
 const client = (headers: Record<string, string> = {}, modern = false) =>
-  mcpClient(app, headers, modern);
+  mcpClient(app, { headers, modern });
 
 describe('registerMcpEndpoint', () => {
   it('answers a 2025-era initialize with the server info, instructions and resources', async () => {

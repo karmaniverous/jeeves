@@ -49,11 +49,42 @@ const map = (
 describe('mcpResultFromResponse (spec 5.2 Results)', () => {
   it.each([
     [undefined, JSON.stringify({ a: 1 }), 'application/json'],
-    ['text/markdown', '# Hi', 'text/markdown'],
-  ])('maps %s as plugin tools do', async (declared, body, type) => {
+    ['application/json', JSON.stringify({ a: 1 }), 'application/json'],
+  ])('maps JSON (%s) as plugin tools do', async (declared, body, type) => {
     const result = await map(declared, respond(body, type));
     expect(result.isError).toBe(false);
     expect(result).toEqual(await asPlugin(declared, respond(body, type)));
+  });
+
+  it.each(['text/markdown', 'text/plain', 'text/markdown; charset=utf-8'])(
+    'returns a 2xx %s body byte for byte (spec 5.16, Q22)',
+    async (declared) => {
+      const body = '# Guide\n\nSays "hi" \\ there.\r\n';
+      const result = await map(declared, respond(body, declared));
+      expect(result).toEqual({
+        content: [{ type: 'text', text: body }],
+        isError: false,
+      });
+    },
+  );
+
+  it('maps a non-2xx text response as plugin tools do', async () => {
+    const result = await map(
+      'text/markdown',
+      respond('nope', 'text/plain', 500),
+    );
+    expect(result.isError).toBe(true);
+    expect(result).toEqual(
+      await asPlugin('text/markdown', respond('nope', 'text/plain', 500)),
+    );
+  });
+
+  it('leaves plugin tools unchanged: text stays JSON-quoted there', async () => {
+    const plugin = await toolResultFromResponse(
+      entryOf('text/markdown'),
+      respond('# Hi\n', 'text/markdown'),
+    );
+    expect(plugin.content[0]?.text).toBe(JSON.stringify('# Hi\n', null, 2));
   });
 
   it.each(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])(

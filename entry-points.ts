@@ -39,6 +39,10 @@ export const libraryEntries = {
     input: 'src/mcp/index.ts',
     scoped: ['@modelcontextprotocol/server', 'fastify'],
   },
+  'mcp/testing/index': {
+    input: 'src/mcp/testing/index.ts',
+    scoped: ['@modelcontextprotocol/client', 'fastify'],
+  },
   'build/index': { input: 'src/build/index.ts', scoped: [] },
   'content/index': {
     input: 'src/content/index.ts',

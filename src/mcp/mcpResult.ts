@@ -3,10 +3,12 @@
  * Decision 98, #175).
  *
  * @remarks
- * Internal to `/mcp`. JSON, text and non-2xx responses map as plugin tools
- * map them (`toolResultFromResponse`, unchanged), so plugin tools keep
- * treating binary as an error. On MCP, PNG, JPEG, GIF and WebP become
- * `image` results up to a size limit, and SVG becomes text. Mapping follows
+ * Internal to `/mcp`. JSON and non-2xx responses map as plugin tools map
+ * them (`toolResultFromResponse`, unchanged), so plugin tools keep treating
+ * binary as an error and keep JSON-quoting text. On MCP, a 2xx `text/*`
+ * response is one `text` block holding the body unchanged (spec 5.16, Q22),
+ * PNG, JPEG, GIF and WebP become `image` results up to a size limit, and SVG
+ * becomes text. Mapping follows
  * the entry's declared `contentType`; a declared media range (`image/*`)
  * means "read the response's `Content-Type`". Media types compare
  * case-insensitively on type and subtype; parameters are ignored.
@@ -73,6 +75,17 @@ function bare(contentType: string): string {
 }
 
 /**
+ * A body as one raw `text` block (no JSON quoting).
+ *
+ * @param res - The response.
+ * @returns The result.
+ */
+const textResult = async (res: CatalogResponse): Promise<CallToolResult> => ({
+  content: [{ type: 'text', text: await res.text() }],
+  isError: false,
+});
+
+/**
  * The bytes as an image result, or an error result when over the limit.
  *
  * @param res - The response.
@@ -114,12 +127,8 @@ export async function mcpResultFromResponse(
   const declared = entry.contentType;
   const deferred = async () =>
     toCallToolResult(await toolResultFromResponse(entry, res));
-  if (
-    res.status >= 300 ||
-    isJsonContentType(declared) ||
-    isTextContentType(declared as string)
-  )
-    return deferred();
+  if (res.status >= 300 || isJsonContentType(declared)) return deferred();
+  if (isTextContentType(declared as string)) return textResult(res);
 
   const declaredBare = bare(declared as string);
   let type = declaredBare;
@@ -135,10 +144,6 @@ export async function mcpResultFromResponse(
       );
   }
   if (IMAGE_TYPES.has(type)) return imageResult(res, type, maxImageBytes);
-  if (type === SVG)
-    return {
-      content: [{ type: 'text', text: await res.text() }],
-      isError: false,
-    };
+  if (type === SVG) return textResult(res);
   return deferred();
 }

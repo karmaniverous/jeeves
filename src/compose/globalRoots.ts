@@ -1,13 +1,16 @@
 /**
  * Global npm root candidates for `composeContent` at runtime: an explicit
- * setting, then the running Node's prefix, then `npm root -g`. Each is
- * resolved once per process, lazily, and logged once at `info`.
+ * setting alone, or else the running Node's prefix, then `npm root -g`. Each
+ * is resolved once per process, lazily, and logged once at `info`.
  *
  * @remarks
  * A service under NSSM or systemd may have no `npm` on its PATH, and with
  * nvm4w the `npm` found may belong to another Node, so `npm root -g` comes
- * last (spec 5.5). A candidate resolves when it names an existing directory.
- * When none resolves, global lookup is skipped with one warning.
+ * last (spec 5.5). An explicit setting (`globalRoot`, `JEEVES_GLOBAL_ROOT`)
+ * is the only candidate when given (spec 5.16, Q23); one that isn't a
+ * directory is warned about once and global lookup is skipped. A candidate
+ * resolves when it names an existing directory. When none resolves, global
+ * lookup is skipped with one warning.
  *
  * @module
  */
@@ -134,8 +137,10 @@ function isDirectory(dir: string): boolean {
 export interface GlobalRoots {
   /**
    * The candidates that resolve, in order, resolving lazily: `accept` is
-   * called with each until it returns `true`, so `npm root -g` only runs
-   * when the earlier candidates don't have what is looked for.
+   * called with each until it returns `true`. A setting (`setting`, else
+   * `JEEVES_GLOBAL_ROOT`) is the only candidate, so nothing else is tried;
+   * without one, `npm root -g` only runs when the Node prefix doesn't have
+   * what is looked for.
    *
    * @param setting - The `globalRoot` option, if given.
    * @param logger - Where the first use of each root is logged.
@@ -209,7 +214,10 @@ export function createGlobalRoots(
         if (root) seen.resolved = true;
         return root && accept(root) ? root : undefined;
       };
-      const early = (explicit && attempt(explicit)) ?? attempt(prefix);
+      // An explicit setting is the only candidate (spec 5.16, Q23): nothing
+      // else is tried, so `npm root -g` never runs.
+      if (explicit) return attempt(explicit);
+      const early = attempt(prefix);
       if (early) return early;
       npmRoot ??= deps.npmRootGlobal();
       const npmDir = await npmRoot;

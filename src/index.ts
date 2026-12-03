@@ -48,7 +48,10 @@ export {
 } from './cli/jeeves/cliDefaults.js';
 export { buildEffectiveConfig } from './cli/jeeves/configCommand.js';
 export {
+  type ApiKeyHint,
+  type ApiKeyResolver,
   createServiceCli,
+  type ServiceCliApiKeyOptions,
   type ServiceCliOptions,
 } from './cli/service/index.js';
 export {

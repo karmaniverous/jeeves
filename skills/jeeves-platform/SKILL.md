@@ -51,7 +51,7 @@ Who calls whom:
 
 From `@karmaniverous/jeeves` 0.8.0 a component can describe its HTTP API once, as a catalog (`defineCatalog` from `@karmaniverous/jeeves/catalog`) in its `core` package. One catalog drives the service routes and their validation (`registerCatalogRoutes`, `@karmaniverous/jeeves/fastify`), the OpenAPI document (`buildOpenApiDocument`, `@karmaniverous/jeeves/openapi`, no Fastify needed), a typed client (`createCatalogClient`) and the plugin tools (`createPluginToolset` with `catalog` and `tools`). An entry's `auth` describes how it is authenticated; the component's own middleware still enforces it. Components that haven't adopted a catalog keep working unchanged. Adoption is described in the package's `guides/endpoint-catalog.md`.
 
-**Component pattern.** What every component is built from (packages, depending on core, catalog, errors, config and redaction, auth, descriptor, content layers, plugin, service CLI, MCP, gates) is the package's [Building a Component Plugin](https://docs.karmanivero.us/jeeves/documents/Building_a_Component_Plugin.html) guide. Point component authors there.
+**Component pattern.** What every component is built from (packages, depending on core, catalog, errors, config and redaction, auth, descriptor, content layers, plugin, service CLI, MCP, gates) is the package's [Building a Component](https://docs.karmanivero.us/jeeves/documents/Building_a_Component.html) guide. Point component authors there.
 
 ## Service Discovery
 
