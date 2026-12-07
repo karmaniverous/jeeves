@@ -20,3 +20,8 @@ src/test/baseline-0.7.0/*.json
 # 0.7.0 built root declarations, copied verbatim (dev-plan step 16) for the
 # type-compatibility test. Byte-for-byte the 0.7.0 output; never reformat.
 src/test/baseline-0.7.0/api-0.7.0.d.ts
+
+# 0.13.0 OpenAPI baseline (0.14.0 row V1): written by 0.13.0's
+# writeOpenApiDocument, compared byte for byte. Reformatting it makes
+# openapi.baseline.test.ts fail; never reformat or regenerate it.
+src/test/baseline-0.13.0/*.json
