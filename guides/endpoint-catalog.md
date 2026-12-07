@@ -130,6 +130,31 @@ it('openapi.json matches the catalog', () => {
 
 Neither needs Fastify. `buildOpenApiDocument` returns the document if you want it in memory.
 
+**OAuth 2.0** (from 0.14.0). If your bearer entries also accept OAuth access tokens, say where those tokens come from with the `oauth2` option. Pass the same options to the writer and to the drift check, or the check reports drift:
+
+```ts
+import type { OpenApiOptions } from '@karmaniverous/jeeves/openapi';
+
+export const openApiOptions: OpenApiOptions = {
+  oauth2: {
+    description: 'Only where the authorization server is enabled.',
+    authorizationUrl: '/oauth2/authorize',
+    tokenUrl: '/oauth2/token',
+    scopes: { read: 'Read files.', write: 'Change files.' },
+    scopesOf: (entry) => (entry.kind === 'read' ? ['read'] : ['write']),
+  },
+};
+
+writeOpenApiDocument(catalog, info, 'openapi.json', openApiOptions);
+checkOpenApiDrift(catalog, info, 'openapi.json', openApiOptions);
+```
+
+- The document gains an `oauth2` scheme with an `authorizationCode` flow, written last in `components.securitySchemes` (under `name`, default `oauth2`), even if no entry accepts `bearer`.
+- Every entry whose `auth.schemes` includes `{ in: 'bearer' }` offers it as one more alternative, right after `bearer`, with the scopes `scopesOf(entry)` returns (default none). Other entries are unchanged.
+- Both are checked when the document is built, and the writer and the drift check throw: a `name` that is already one of the catalog's scheme keys (`bearer`, or an `apiKey` key such as `header_x_api_key`), and a scope from `scopesOf` that is not a key of `scopes`.
+- The URLs may be relative. OpenAPI 3.1 resolves them against the server URL (the document declares no `servers`, so `/`), so a document written at build time fits every host. Tools differ, though: some UIs and code generators resolve a relative OAuth URL against the document's own URL, or not at all. For a document published apart from the server, use absolute URLs.
+- Nothing else changes: the catalog's `AuthScheme`, `clientAuth` and the catalog client are as before, and an OAuth access token is sent as a bearer credential. Without the option the document is byte for byte what 0.13.0 wrote.
+
 ## 5. Routes in `service`
 
 ```ts
@@ -376,6 +401,7 @@ registerMcpEndpoint(app, {
 - **Results.** JSON and every non-2xx response map as plugin tools map them. A 2xx response whose entry declares a `text/*` type (`text/markdown`, `text/plain`) is one `text` block holding the body unchanged: no JSON quoting, real newlines (0.13.0; plugin tools still return text JSON-quoted). A 2xx PNG, JPEG, GIF or WebP becomes an MCP `image` result, up to `maxImageBytes` (default 5 MiB; larger is an error result, never truncated). SVG is returned as text. Declare `contentType: 'image/*'` for a route that picks the image type per response, and set the concrete type in the result's `headers['content-type']`: a 2xx reply without a concrete, matching one (a 204 included) is a logged 500. Plugin tools keep treating binary as an error.
 - **Body limit.** Tool arguments travel in the `/mcp` request body, limited by the endpoint's `bodyLimit` (default the app's). For tools with large inputs (base64 content), raise it and the target entry's own `bodyLimit`.
 - A request with a browser `Origin` that isn't allowed gets `403` (DNS rebinding); requests without `Origin` (CLI clients) pass. `allowedOrigins` takes hostnames and defaults to the localhost ones.
+- **`allowedOrigins: '*'`** (from 0.14.0) turns the `Origin` check off, so browser-hosted clients whose origins you can't list in advance can reach `/mcp`. The check guards an endpoint trusted for where it listens; it protects nothing on an endpoint that needs a credential the browser doesn't attach by itself. Use `'*'` only when both hold: your `authenticate` requires a bearer token (or another header credential), never a cookie; and any CORS your app sends on `/mcp` doesn't allow credentials (no `Access-Control-Allow-Credentials`). CORS is your app's plugin, including the `OPTIONS` preflight: headers it sets on the reply reach the client. So does what your error handler adds to a refusal from `authenticate`, such as an OAuth `WWW-Authenticate` challenge (expose it through your CORS).
 - `/mcp` is as reachable as your other routes: it listens wherever the app listens.
 - `instructions` are sent with the response that carries them (`initialize`, and `server/discover` in the 2026-07-28 revision); `skill` is served as a `text/markdown` resource. From 0.13.0 either text can be a function, `() => string | Promise<string>`, typically `composeContent` of a recipe in the `runtime` context (see [the content guide](./content.md)). Instructions are resolved only for a request whose response carries them, so a tool call costs no package read; the skill text is resolved on each read of the resource. An updated part reaches the next session's instructions and the next read with no restart. A function that throws is logged at `error` and the request is served without it: no instructions, or a skill read answered "resource not found".
 
