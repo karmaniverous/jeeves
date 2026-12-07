@@ -181,15 +181,16 @@ function send(reply: FastifyReply, res: Response): FastifyReply {
  *
  * @remarks
  * Order per request: origin check (`403`; none with `allowedOrigins: '*'`),
- * then `authenticate`, then the MCP handler. A tool call to an entry the caller may not use gets the route's
- * own `401`/`403` as an error result. Register it where a scoped hook that
- * refuses non-catalog routes doesn't cover it.
+ * then `authenticate`, then the MCP handler. A tool call to an entry the
+ * caller may not use gets the route's own `401`/`403` as an error result.
+ * Register it where a scoped hook that refuses non-catalog routes doesn't
+ * cover it.
  *
  * @param app - The component's Fastify app (its routes and hooks registered).
  * @param options - Server content, tool selection, `authenticate`, path,
  *   allowed origins, body limit and credential headers.
  * @throws Error at registration for an invalid tool selection or
- *   `credentialHeaders`.
+ *   `credentialHeaders`, or an `allowedOrigins` string other than `'*'`.
  */
 export function registerMcpEndpoint<C extends Catalog>(
   app: FastifyInstance,
@@ -205,6 +206,13 @@ export function registerMcpEndpoint<C extends Catalog>(
     skill,
     ...content
   } = options;
+  // A bare hostname string (from JavaScript; the type admits only '*')
+  // would reach the SDK's `includes`, a substring match: refuse it.
+  const origins: unknown = allowedOrigins;
+  if (typeof origins === 'string' && origins !== '*')
+    throw new Error(
+      `registerMcpEndpoint: allowedOrigins must be '*' or a list of hostnames, not the string "${origins}".`,
+    );
   // Built and checked once: a configuration mistake throws here, at
   // registration (spec 5.2, Decision 94). Tools first, so a wrong tool
   // name is reported before a credentialHeaders mistake it causes.

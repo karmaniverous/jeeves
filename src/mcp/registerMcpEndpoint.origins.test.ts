@@ -91,18 +91,32 @@ describe("registerMcpEndpoint allowedOrigins: '*'", () => {
     expect(calls).toBe(0);
   });
 
-  it('passes a request without Origin either way', async () => {
-    const cases: Partial<McpEndpointOptions<typeof CATALOG>>[] = [
-      { allowedOrigins: '*' },
-      {},
-      { allowedOrigins: ['app.example'] },
-    ];
-    for (const options of cases) {
-      await build(options);
-      expect((await listTools()).statusCode).toBe(200);
-      await app.close();
-    }
-    await build();
+  it.each<Partial<McpEndpointOptions<typeof CATALOG>>>([
+    { allowedOrigins: '*' },
+    {},
+    { allowedOrigins: ['app.example'] },
+  ])('passes a request without Origin with %o', async (options) => {
+    await build(options);
+    expect((await listTools()).statusCode).toBe(200);
+  });
+
+  it('throws at registration for a bare hostname string (a JavaScript caller)', () => {
+    app = Fastify({ logger: false });
+    // A bare string would reach the SDK's `includes`, a substring match.
+    const allowedOrigins = 'app.example.com' as unknown as '*';
+    expect(() => {
+      registerMcpEndpoint(app, {
+        name: 'acme',
+        version: '1.0.0',
+        catalog: CATALOG,
+        prefix: 'acme',
+        tools: { getThing: true },
+        authenticate: () => undefined,
+        allowedOrigins,
+      });
+    }).toThrow(
+      `registerMcpEndpoint: allowedOrigins must be '*' or a list of hostnames, not the string "app.example.com".`,
+    );
   });
 
   it('still runs authenticate, whose refusal reaches the error handler', async () => {
