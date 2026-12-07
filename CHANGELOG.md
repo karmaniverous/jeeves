@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0] - 2026-12-07
+
+### 🚀 Features
+
+- *(mcp)* AllowedOrigins '*' turns off the Origin check on /mcp
+- *(openapi)* Optional oauth2 authorization-code scheme
+
+### 🐛 Bug Fixes
+
+- *(mcp)* Refuse an allowedOrigins string other than '*' (review)
+
+### 🚜 Refactor
+
+- *(openapi)* Prepared oauth2 holds each entry's alternative
+
+### 📚 Documentation
+
+- AllowedOrigins '*', the oauth2 OpenAPI option, migrating to 0.14
+- *(openapi)* A complete oauth2 options example
+- *(tsdoc)* Rewrap the /openapi entry point summary (review)
+- *(readme)* Point to Migrating to 0.14; the two new options (review)
+- *(tsdoc)* Wrap the new modules' summary lines (review 2)
+
+### ⚙️ Miscellaneous Tasks
+
+- Keep Prettier off the 0.13.0 OpenAPI baseline (review)
 ## [0.13.0] - 2026-12-03
 
 ### 🚀 Features
@@ -96,6 +122,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Update knip and rollup (minor)
+- Release v0.13.0
 
 ### ◀️ Revert
 
