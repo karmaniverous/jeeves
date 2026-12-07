@@ -146,6 +146,8 @@ const EXPECTED: Record<keyof typeof ENTRIES, string[]> = {
     'OpenApiDocument',
     'OpenApiDriftResult',
     'OpenApiInfo',
+    'OpenApiOAuth2Options',
+    'OpenApiOptions',
     'buildOpenApiDocument',
     'checkOpenApiDrift',
     'writeOpenApiDocument',
