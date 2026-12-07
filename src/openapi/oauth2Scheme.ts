@@ -64,8 +64,11 @@ export interface PreparedOAuth2 {
   name: string;
   /** Its scheme object. */
   scheme: OAuth2SchemeObject;
-  /** Each bearer entry's scopes, by entry name. */
-  scopes: Map<string, string[]>;
+  /**
+   * Each bearer entry's extra `security` alternative (`{ [name]: scopes }`),
+   * by entry name.
+   */
+  alternatives: Map<string, Record<string, string[]>>;
 }
 
 /** The default `components.securitySchemes` key. */
@@ -111,7 +114,7 @@ export function prepareOAuth2(
     throw new Error(
       `OpenAPI oauth2 scheme name "${name}" is already a security scheme of the catalog; choose another name.`,
     );
-  const entryScopes = new Map<string, string[]>();
+  const alternatives = new Map<string, Record<string, string[]>>();
   for (const entry of catalog.entries) {
     if (!acceptsBearer(entry)) continue;
     const granted = scopesOf(entry);
@@ -120,7 +123,7 @@ export function prepareOAuth2(
       throw new Error(
         `OpenAPI oauth2 scopesOf gave entry "${entry.name}" scope "${unknown}", which is not in scopes.`,
       );
-    entryScopes.set(entry.name, granted);
+    alternatives.set(entry.name, { [name]: granted });
   }
   return {
     name,
@@ -136,6 +139,6 @@ export function prepareOAuth2(
         },
       },
     },
-    scopes: entryScopes,
+    alternatives,
   };
 }

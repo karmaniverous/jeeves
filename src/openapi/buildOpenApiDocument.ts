@@ -86,11 +86,9 @@ function securityOf(
   if (entry.auth === 'none') return [];
   return entry.auth.schemes.flatMap((scheme) => {
     const alternative = { [securitySchemeKey(scheme)]: [] };
-    const scopes =
-      scheme.in === 'bearer' ? oauth2?.scopes.get(entry.name) : undefined;
-    return oauth2 && scopes
-      ? [alternative, { [oauth2.name]: scopes }]
-      : [alternative];
+    const extra =
+      scheme.in === 'bearer' ? oauth2?.alternatives.get(entry.name) : undefined;
+    return extra ? [alternative, extra] : [alternative];
   });
 }
 
