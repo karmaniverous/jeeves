@@ -3,9 +3,10 @@
  *
  * @remarks
  * OpenAPI 3.1 document building from a catalog (with an optional OAuth 2.0
- * scheme), the committed-document writer and the drift check. Imports `zod-openapi`, an optional peer only
- * this entry point needs (install it where you build the document, usually
- * as a dev dependency); never imports Fastify.
+ * scheme), the committed-document writer and the drift check. Imports
+ * `zod-openapi`, an optional peer only this entry point needs (install it
+ * where you build the document, usually as a dev dependency); never imports
+ * Fastify.
  *
  * @packageDocumentation
  */
