@@ -133,6 +133,7 @@ Neither needs Fastify. `buildOpenApiDocument` returns the document if you want i
 **OAuth 2.0** (from 0.14.0). If your bearer entries also accept OAuth access tokens, say where those tokens come from with the `oauth2` option. Pass the same options to the writer and to the drift check, or the check reports drift:
 
 ```ts
+// src/openApiOptions.ts
 import type { OpenApiOptions } from '@karmaniverous/jeeves/openapi';
 
 export const openApiOptions: OpenApiOptions = {
@@ -144,10 +145,9 @@ export const openApiOptions: OpenApiOptions = {
     scopesOf: (entry) => (entry.kind === 'read' ? ['read'] : ['write']),
   },
 };
-
-writeOpenApiDocument(catalog, info, 'openapi.json', openApiOptions);
-checkOpenApiDrift(catalog, info, 'openapi.json', openApiOptions);
 ```
+
+Then pass it as the last argument in both files above: `writeOpenApiDocument(catalog, info, 'openapi.json', openApiOptions)` and `checkOpenApiDrift(catalog, info, 'openapi.json', openApiOptions)`.
 
 - The document gains an `oauth2` scheme with an `authorizationCode` flow, written last in `components.securitySchemes` (under `name`, default `oauth2`), even if no entry accepts `bearer`.
 - Every entry whose `auth.schemes` includes `{ in: 'bearer' }` offers it as one more alternative, right after `bearer`, with the scopes `scopesOf(entry)` returns (default none). Other entries are unchanged.
