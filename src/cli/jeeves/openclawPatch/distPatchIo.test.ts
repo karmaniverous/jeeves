@@ -12,6 +12,12 @@ import {
 } from './distPatchIo.js';
 import { lineOf, planAcrossFiles, type TextPatchResult } from './textPatch.js';
 
+/** Root ignores file mode bits, so a 0o444 file stays writable for it. */
+const RUNS_AS_ROOT = process.getuid?.() === 0;
+
+/** Windows ignores directory mode bits, and root bypasses them. */
+const DIR_MODES_IGNORED = process.platform === 'win32' || RUNS_AS_ROOT;
+
 /** Content marker used to locate the target chunk. */
 const MARKER = 'SAMPLE_PATCH_SITE';
 
@@ -94,24 +100,26 @@ describe('assertWritable', () => {
     }).not.toThrow();
   });
 
-  it('names the path and the current user when read-only', () => {
-    const target = path.join(dir, 'sample-tool-AB.mjs');
-    fs.chmodSync(target, 0o444);
-    try {
-      expect(() => {
-        assertWritable(target);
-      }).toThrow(
-        new RegExp(
-          `${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*${os.userInfo().username}`,
-        ),
-      );
-    } finally {
-      fs.chmodSync(target, 0o644);
-    }
-  });
+  it.skipIf(RUNS_AS_ROOT)(
+    'names the path and the current user when read-only',
+    () => {
+      const target = path.join(dir, 'sample-tool-AB.mjs');
+      fs.chmodSync(target, 0o444);
+      try {
+        expect(() => {
+          assertWritable(target);
+        }).toThrow(
+          new RegExp(
+            `${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*${os.userInfo().username}`,
+          ),
+        );
+      } finally {
+        fs.chmodSync(target, 0o644);
+      }
+    },
+  );
 
-  // Windows ignores directory mode bits, and root bypasses them.
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+  it.skipIf(DIR_MODES_IGNORED)(
     'fails when the directory is read-only, since the write renames a temp file',
     () => {
       const target = path.join(dir, 'sample-tool-AB.mjs');
@@ -178,19 +186,22 @@ describe('applyDistPlan', () => {
     });
   });
 
-  it('fails up front (naming path and user) instead of writing a read-only target', () => {
-    fs.chmodSync(target(), 0o444);
-    try {
-      const outcome = applyDistPlan('t', dir, plan(), false);
-      expect(outcome.status).toBe('error');
-      expect(outcome.message).toContain(target());
-      expect(outcome.message).toContain(os.userInfo().username);
-      // Content is untouched: the write never happened.
-      expect(fs.readFileSync(target(), 'utf8')).toBe(TARGET);
-    } finally {
-      fs.chmodSync(target(), 0o644);
-    }
-  });
+  it.skipIf(RUNS_AS_ROOT)(
+    'fails up front (naming path and user) instead of writing a read-only target',
+    () => {
+      fs.chmodSync(target(), 0o444);
+      try {
+        const outcome = applyDistPlan('t', dir, plan(), false);
+        expect(outcome.status).toBe('error');
+        expect(outcome.message).toContain(target());
+        expect(outcome.message).toContain(os.userInfo().username);
+        // Content is untouched: the write never happened.
+        expect(fs.readFileSync(target(), 'utf8')).toBe(TARGET);
+      } finally {
+        fs.chmodSync(target(), 0o644);
+      }
+    },
+  );
 
   it('reports upstream-fixed and writes nothing', () => {
     const outcome = applyDistPlan(
@@ -233,15 +244,18 @@ describe('applyDistPlan', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
-  it('a dry run reports the read-only failure a live run would hit', () => {
-    fs.chmodSync(target(), 0o444);
-    try {
-      const outcome = applyDistPlan('t', dir, plan(), true);
-      expect(outcome.status).toBe('error');
-      expect(outcome.message).toContain(target());
-      expect(fs.readFileSync(target(), 'utf8')).toBe(TARGET);
-    } finally {
-      fs.chmodSync(target(), 0o644);
-    }
-  });
+  it.skipIf(RUNS_AS_ROOT)(
+    'a dry run reports the read-only failure a live run would hit',
+    () => {
+      fs.chmodSync(target(), 0o444);
+      try {
+        const outcome = applyDistPlan('t', dir, plan(), true);
+        expect(outcome.status).toBe('error');
+        expect(outcome.message).toContain(target());
+        expect(fs.readFileSync(target(), 'utf8')).toBe(TARGET);
+      } finally {
+        fs.chmodSync(target(), 0o644);
+      }
+    },
+  );
 });
