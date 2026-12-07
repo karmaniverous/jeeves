@@ -1,5 +1,6 @@
 /**
- * Fixture catalog for the 0.13.0 OpenAPI baseline (0.14.0 row V1): every mapping `buildOpenApiDocument` makes, as one catalog. No IO.
+ * Fixture catalog for the 0.13.0 OpenAPI baseline (0.14.0 row V1): every
+ * mapping `buildOpenApiDocument` makes, as one catalog. No IO.
  *
  * @remarks
  * Standard entries under a bearer scheme, path, query and body slots, a

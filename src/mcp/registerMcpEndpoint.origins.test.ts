@@ -1,5 +1,7 @@
 /**
- * `allowedOrigins` on `/mcp` (0.14.0 V.1): `'*'` turns the `Origin` check off, the default refuses a foreign browser origin, a request without `Origin` passes either way; `authenticate` and the app's reply headers still apply.
+ * `allowedOrigins` on `/mcp` (0.14.0 V.1): `'*'` turns the `Origin` check off,
+ * the default refuses a foreign browser origin, a request without `Origin`
+ * passes either way; `authenticate` and the app's reply headers still apply.
  */
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';

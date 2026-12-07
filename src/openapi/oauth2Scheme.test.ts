@@ -1,5 +1,7 @@
 /**
- * The `oauth2` option of the OpenAPI generator (0.14.0 V.2): the scheme, its place, the alternative on bearer entries, `scopesOf`, the build-time checks, and the writer and drift check.
+ * The `oauth2` option of the OpenAPI generator (0.14.0 V.2): the scheme, its
+ * place, the alternative on bearer entries, `scopesOf`, the build-time checks,
+ * and the writer and drift check.
  */
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

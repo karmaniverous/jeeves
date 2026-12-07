@@ -1,5 +1,6 @@
 /**
- * 0.13.0 baseline for the OpenAPI document (0.14.0 row V1): without options, the generator writes exactly what 0.13.0 wrote.
+ * 0.13.0 baseline for the OpenAPI document (0.14.0 row V1): without options,
+ * the generator writes exactly what 0.13.0 wrote.
  *
  * @remarks
  * `openapi-0.13.0.json` was written by 0.13.0's `writeOpenApiDocument` from

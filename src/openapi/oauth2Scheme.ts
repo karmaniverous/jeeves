@@ -1,5 +1,7 @@
 /**
- * The optional OAuth 2.0 security scheme of a catalog's OpenAPI document (spec 5.6, 0.14.0): checks the option, builds the scheme and each entry's extra alternative. Pure.
+ * The optional OAuth 2.0 security scheme of a catalog's OpenAPI document (spec
+ * 5.6, 0.14.0): checks the option, builds the scheme and each entry's extra
+ * alternative. Pure.
  *
  * @remarks
  * The scheme describes an authorization-code flow whose access tokens the
