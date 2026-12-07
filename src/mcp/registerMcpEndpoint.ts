@@ -7,7 +7,8 @@
  * stateless 2025-era serving (a one-event SSE response), with one server per
  * request from definitions built once ({@link prepareCatalogMcpServer}).
  * Requests whose `Origin` is not allowed are refused with `403` (DNS
- * rebinding); a request without `Origin` (a non-browser client) passes. The
+ * rebinding); a request without `Origin` (a non-browser client) passes, and
+ * `allowedOrigins: '*'` turns the check off (for a bearer-only endpoint). The
  * component's required `authenticate` then decides who may use the endpoint
  * at all. Each tool call is a new request to the app's own routes
  * ({@link injectTransport}), checked by the routes' own auth again, carrying
@@ -96,9 +97,18 @@ export interface McpEndpointOptions<C extends Catalog = Catalog> extends Omit<
   path?: string;
   /**
    * Origin hostnames allowed to call the endpoint (no scheme or port, as
-   * `validateOriginHeader` takes them); default the localhost ones.
+   * `validateOriginHeader` takes them), or `'*'` for any origin (no `Origin`
+   * check at all); default the localhost ones.
+   *
+   * @remarks
+   * The check guards an endpoint trusted for where it listens (DNS
+   * rebinding). `'*'` is safe only when `authenticate` requires a credential
+   * the browser doesn't attach by itself (a bearer token, never a cookie)
+   * and any CORS the app sends doesn't allow credentials: a hostile page
+   * then has nothing to borrow. Use it for a public endpoint that
+   * browser-hosted clients, whose origins can't be listed, must reach.
    */
-  allowedOrigins?: string[];
+  allowedOrigins?: string[] | '*';
 }
 
 /**
@@ -170,16 +180,17 @@ function send(reply: FastifyReply, res: Response): FastifyReply {
  * component's app.
  *
  * @remarks
- * Order per request: origin check (`403`), then `authenticate`, then the MCP
- * handler. A tool call to an entry the caller may not use gets the route's
- * own `401`/`403` as an error result. Register it where a scoped hook that
- * refuses non-catalog routes doesn't cover it.
+ * Order per request: origin check (`403`; none with `allowedOrigins: '*'`),
+ * then `authenticate`, then the MCP handler. A tool call to an entry the
+ * caller may not use gets the route's own `401`/`403` as an error result.
+ * Register it where a scoped hook that refuses non-catalog routes doesn't
+ * cover it.
  *
  * @param app - The component's Fastify app (its routes and hooks registered).
  * @param options - Server content, tool selection, `authenticate`, path,
  *   allowed origins, body limit and credential headers.
  * @throws Error at registration for an invalid tool selection or
- *   `credentialHeaders`.
+ *   `credentialHeaders`, or an `allowedOrigins` string other than `'*'`.
  */
 export function registerMcpEndpoint<C extends Catalog>(
   app: FastifyInstance,
@@ -195,6 +206,13 @@ export function registerMcpEndpoint<C extends Catalog>(
     skill,
     ...content
   } = options;
+  // A bare hostname string (from JavaScript; the type admits only '*')
+  // would reach the SDK's `includes`, a substring match: refuse it.
+  const origins: unknown = allowedOrigins;
+  if (typeof origins === 'string' && origins !== '*')
+    throw new Error(
+      `registerMcpEndpoint: allowedOrigins must be '*' or a list of hostnames, not the string "${origins}".`,
+    );
   // Built and checked once: a configuration mistake throws here, at
   // registration (spec 5.2, Decision 94). Tools first, so a wrong tool
   // name is reported before a credentialHeaders mistake it causes.
@@ -231,7 +249,10 @@ export function registerMcpEndpoint<C extends Catalog>(
     ...(bodyLimit !== undefined ? { bodyLimit } : {}),
     handler: async (request, reply) => {
       const webRequest = toWebRequest(request, reply);
-      const refused = originValidationResponse(webRequest, allowedOrigins);
+      const refused =
+        allowedOrigins === '*'
+          ? undefined
+          : originValidationResponse(webRequest, allowedOrigins);
       if (refused) return send(reply, refused);
       await authenticate(request);
       served.set(

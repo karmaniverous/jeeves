@@ -11,6 +11,7 @@ import {
   buildOpenApiDocument,
   type OpenApiInfo,
 } from './buildOpenApiDocument.js';
+import type { OpenApiOptions } from './oauth2Scheme.js';
 
 /** Most differing lines a drift report lists. */
 const MAX_DIFF_LINES = 20;
@@ -20,10 +21,17 @@ const MAX_DIFF_LINES = 20;
  *
  * @param catalog - The catalog.
  * @param info - Document `info`.
+ * @param options - Document options.
  * @returns The file content.
  */
-function render(catalog: Catalog, info: OpenApiInfo): string {
-  return JSON.stringify(buildOpenApiDocument(catalog, info), null, 2) + '\n';
+function render(
+  catalog: Catalog,
+  info: OpenApiInfo,
+  options: OpenApiOptions | undefined,
+): string {
+  return (
+    JSON.stringify(buildOpenApiDocument(catalog, info, options), null, 2) + '\n'
+  );
 }
 
 /**
@@ -33,13 +41,18 @@ function render(catalog: Catalog, info: OpenApiInfo): string {
  * @param catalog - The catalog.
  * @param info - Document `info`.
  * @param file - Output path.
+ * @param options - Document options, as {@link buildOpenApiDocument} takes
+ *   them; pass the same to {@link checkOpenApiDrift}.
+ * @throws Error when the options don't fit the catalog (see
+ *   {@link buildOpenApiDocument}).
  */
 export function writeOpenApiDocument(
   catalog: Catalog,
   info: OpenApiInfo,
   file: string,
+  options?: OpenApiOptions,
 ): void {
-  writeFileSync(file, render(catalog, info));
+  writeFileSync(file, render(catalog, info, options));
 }
 
 /** Result of {@link checkOpenApiDrift}. */
@@ -60,14 +73,18 @@ export interface OpenApiDriftResult {
  * @param catalog - The catalog.
  * @param info - Document `info`.
  * @param file - The committed document.
+ * @param options - Document options, the same the writer was given.
  * @returns `{ ok }`, with a `diff` of the first differing lines when not ok.
+ * @throws Error when the options don't fit the catalog (see
+ *   {@link buildOpenApiDocument}).
  */
 export function checkOpenApiDrift(
   catalog: Catalog,
   info: OpenApiInfo,
   file: string,
+  options?: OpenApiOptions,
 ): OpenApiDriftResult {
-  const generated = render(catalog, info);
+  const generated = render(catalog, info, options);
   if (!existsSync(file))
     return { ok: false, diff: `${file} does not exist; run the writer.` };
   const committed = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');

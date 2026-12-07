@@ -18,12 +18,13 @@ import {
   isTextContentType,
   PATH_PARAM,
 } from '../catalog/schemaHelpers.js';
-import type {
-  AuthScheme,
-  AuthSpec,
-  Catalog,
-  CatalogEntry,
-} from '../catalog/types.js';
+import type { AuthScheme, Catalog, CatalogEntry } from '../catalog/types.js';
+import {
+  type OAuth2SchemeObject,
+  type OpenApiOptions,
+  type PreparedOAuth2,
+  prepareOAuth2,
+} from './oauth2Scheme.js';
 
 /** Document `info`. */
 export interface OpenApiInfo {
@@ -41,7 +42,8 @@ export type OpenApiDocument = ReturnType<typeof createDocument>;
 /** Security scheme objects, as written to `components.securitySchemes`. */
 type SecuritySchemeObject =
   | { type: 'http'; scheme: 'bearer' }
-  | { type: 'apiKey'; in: 'header' | 'query' | 'cookie'; name: string };
+  | { type: 'apiKey'; in: 'header' | 'query' | 'cookie'; name: string }
+  | OAuth2SchemeObject;
 
 /**
  * The `components.securitySchemes` key for a scheme: `bearer`, or
@@ -70,15 +72,24 @@ function securitySchemeObject(scheme: AuthScheme): SecuritySchemeObject {
 
 /**
  * The operation `security` for an entry: none for `'none'`, otherwise one
- * alternative per scheme.
+ * alternative per scheme, with the OAuth 2.0 scheme (when given) right after
+ * `bearer`.
  *
- * @param auth - Entry auth.
+ * @param entry - Catalog entry.
+ * @param oauth2 - The prepared OAuth 2.0 scheme, if any.
  * @returns Security requirements.
  */
-function securityOf(auth: AuthSpec): Record<string, string[]>[] {
-  return auth === 'none'
-    ? []
-    : auth.schemes.map((s) => ({ [securitySchemeKey(s)]: [] }));
+function securityOf(
+  entry: CatalogEntry,
+  oauth2: PreparedOAuth2 | undefined,
+): Record<string, string[]>[] {
+  if (entry.auth === 'none') return [];
+  return entry.auth.schemes.flatMap((scheme) => {
+    const alternative = { [securitySchemeKey(scheme)]: [] };
+    const extra =
+      scheme.in === 'bearer' ? oauth2?.alternatives.get(entry.name) : undefined;
+    return extra ? [alternative, extra] : [alternative];
+  });
 }
 
 /**
@@ -116,15 +127,19 @@ function successContent(entry: CatalogEntry): ZodOpenApiContentObject {
  * One operation per entry.
  *
  * @param entry - Catalog entry.
+ * @param oauth2 - The prepared OAuth 2.0 scheme, if any.
  * @returns The operation.
  */
-function operationOf(entry: CatalogEntry): ZodOpenApiOperationObject {
+function operationOf(
+  entry: CatalogEntry,
+  oauth2: PreparedOAuth2 | undefined,
+): ZodOpenApiOperationObject {
   const operation: ZodOpenApiOperationObject & {
     'x-jeeves-insider-only'?: true;
   } = {
     operationId: entry.name,
     description: entry.description,
-    security: securityOf(entry.auth),
+    security: securityOf(entry, oauth2),
     responses: {
       200: { description: 'Success', content: successContent(entry) },
       default: {
@@ -165,28 +180,46 @@ function operationOf(entry: CatalogEntry): ZodOpenApiOperationObject {
  * Request parameters and bodies are converted in input mode (the wire
  * shape) and responses in output mode; non-JSON responses are written as
  * binary or text content directly. Every operation has a default error
- * response referencing the shared `ErrorBody` component.
+ * response referencing the shared `ErrorBody` component. With
+ * `options.oauth2`, an OAuth 2.0 authorization-code scheme is written last
+ * in `components.securitySchemes` and offered right after `bearer` on every
+ * entry that accepts a bearer credential, with `scopesOf(entry)`.
  *
  * @param catalog - The catalog.
  * @param info - Document `info`.
+ * @param options - Optional additions; without them the document is the
+ *   same as 0.13.0's.
  * @returns The document.
+ * @throws Error when the `oauth2` name is already one of the catalog's
+ *   scheme keys, or `scopesOf` gives a scope that is not in `scopes`.
  */
 export function buildOpenApiDocument(
   catalog: Catalog,
   info: OpenApiInfo,
+  options: OpenApiOptions = {},
 ): OpenApiDocument {
-  const paths: ZodOpenApiPathsObject = {};
   const securitySchemes: Record<string, SecuritySchemeObject> = {};
-  for (const entry of catalog.entries) {
-    const path = toOpenApiPath(entry.path);
-    paths[path] = {
-      ...paths[path],
-      [entry.method.toLowerCase()]: operationOf(entry),
-    };
+  for (const entry of catalog.entries)
     if (entry.auth !== 'none')
       for (const scheme of entry.auth.schemes)
         securitySchemes[securitySchemeKey(scheme)] =
           securitySchemeObject(scheme);
+  const oauth2 = options.oauth2
+    ? prepareOAuth2(
+        catalog,
+        options.oauth2,
+        new Set(Object.keys(securitySchemes)),
+      )
+    : undefined;
+  // Last, after the entries' own schemes, so the bytes depend only on inputs.
+  if (oauth2) securitySchemes[oauth2.name] = oauth2.scheme;
+  const paths: ZodOpenApiPathsObject = {};
+  for (const entry of catalog.entries) {
+    const path = toOpenApiPath(entry.path);
+    paths[path] = {
+      ...paths[path],
+      [entry.method.toLowerCase()]: operationOf(entry, oauth2),
+    };
   }
   const document: ZodOpenApiObject = {
     openapi: '3.1.0',
