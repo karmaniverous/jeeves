@@ -35,7 +35,6 @@
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
-    "cross-env": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
@@ -196,7 +195,7 @@
     "url": "git+https://github.com/karmaniverous/jeeves.git"
   },
   "scripts": {
-    "build": "rimraf dist && cross-env NO_COLOR=1 rollup --config rollup.config.ts --configPlugin ./rollup-config-plugin.mjs",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin ./rollup-config-plugin.mjs",
     "changelog": "git-cliff -o CHANGELOG.md",
     "check:packed": "npm run build && tsx scripts/check-packed-consumer.ts",
     "generate:type-compat": "tsx scripts/generate-type-compat.ts",
