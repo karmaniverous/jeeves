@@ -153,6 +153,10 @@ describe('createPluginToolset: shared tool settings', () => {
   it.each([
     [{ defaults: { nope: 1 } }, 'defaults parameter "nope" is not a parameter'],
     [{ fixed: { nope: 1 } }, 'fixed parameter "nope" is not a parameter'],
+    [
+      { defaults: { mode: 'now' }, fixed: { mode: 'queue' } },
+      '"mode" is in both defaults and fixed',
+    ],
   ])('throws when the toolset is built for %j', (settings, message) => {
     expect(() =>
       createPluginToolset(descriptor, {

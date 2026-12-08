@@ -53,6 +53,8 @@ describe('relaxedObjects', () => {
     ['a tuple rest element', z.tuple([z.string()], point)],
     ['a lazy schema', z.lazy(() => point)],
     ['a pipe', point.pipe(z.object({ x: z.number(), y: z.number() }))],
+    ['a prefault', point.prefault({ x: 0 })],
+    ['a nonoptional', point.optional().nonoptional()],
   ])('does not relax an object also reached through %s', (_label, wrapper) => {
     // `ok` reaches `point` in a relaxed position, so only the walk through
     // the wrapper can mark it unrelaxed.

@@ -15,7 +15,7 @@ Move every package to the same caret range when you want any of this. `^0.15.0` 
 | What | Where | Guide |
 | --- | --- | --- |
 | `timeoutMs`, `defaults` and `fixed` on a plugin tool, as on an `/mcp` tool | `createPluginToolset` `tools` settings | [Tool settings](endpoint-catalog.md#tool-settings) |
-| The shared settings schema and preset merge, for tools you build yourself | `catalogToolSettingsSchema`, `CatalogToolSettings`, `applyToolPresets` (`@karmaniverous/jeeves/catalog`) | [Tool settings](endpoint-catalog.md#tool-settings) |
+| The shared settings schema and preset merge, for tools you build yourself | `catalogToolSettingsSchema`, `CatalogToolSettings`, `CatalogToolPresets` (the `defaults` and `fixed` part, also on `CatalogToolOptions`), `applyToolPresets` (`@karmaniverous/jeeves/catalog`) | [Tool settings](endpoint-catalog.md#tool-settings) |
 
 `McpToolSettings` and `CatalogToolSelection` keep their names; they are now the shared settings (plus `description` and `catalogMode` for plugin tools).
 

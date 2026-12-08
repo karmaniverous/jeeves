@@ -17,15 +17,12 @@ type Schema = z.core.$ZodType;
 /** A path into a value: object keys and array indices. */
 export type ValuePath = readonly (string | number)[];
 
-/** Wrappers a relaxed object may sit under: they keep the value's shape. */
-const KEEPS_SHAPE = new Set([
-  'optional',
-  'nullable',
-  'readonly',
-  'default',
-  'prefault',
-  'nonoptional',
-]);
+/**
+ * Wrappers a relaxed object may sit under (Decision 129): they keep the
+ * value's shape. Any other wrapper (`.prefault()`, `.nonoptional()`,
+ * `.catch()`) ends relaxation, as the spec's boundary states.
+ */
+const KEEPS_SHAPE = new Set(['optional', 'nullable', 'readonly', 'default']);
 
 /** A child schema and whether its position keeps a relaxed object relaxed. */
 type Child = [Schema, boolean];

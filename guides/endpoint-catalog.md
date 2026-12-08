@@ -383,7 +383,7 @@ tools: {
 },
 ```
 
-The settings are checked when the tools are built: a `defaults` or `fixed` key that names no parameter, a parameter in both, or a bad `timeoutMs` throws from `createPluginToolset`, `registerMcpEndpoint` and `prepareCatalogMcpServer`. A deprecated tool name is yours to keep, not core's: register a copy of the toolset's descriptor under the old name (`{ ...tool, name: 'acme_find', description: 'Deprecated: use acme_search. ' + tool.description }`).
+The settings are checked when the tools are built: a `defaults` or `fixed` key that names no parameter, a parameter in both, or a bad `timeoutMs` throws from `createPluginToolset`, `registerMcpEndpoint`, `prepareCatalogMcpServer` and `createCatalogMcpServer`. A deprecated tool name is yours to keep, not core's: register a copy of the toolset's descriptor under the old name (`{ ...tool, name: 'acme_find', description: 'Deprecated: use acme_search. ' + tool.description }`).
 
 ### Defaulted fields
 
