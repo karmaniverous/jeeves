@@ -79,6 +79,15 @@ describe('createPluginToolset: shared tool settings', () => {
     expect(timeout).toHaveBeenCalledWith(1_800_000);
   });
 
+  it('keeps the status probe at 5 s', async () => {
+    stubFetch();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const tools = createPluginToolset(descriptor, { catalog });
+    const status = tools.find((t) => t.name === 'runner_status');
+    await status?.execute('1', {});
+    expect(timeout).toHaveBeenCalledWith(5000);
+  });
+
   it('keeps the default timeout without one', async () => {
     stubFetch();
     const timeout = vi.spyOn(AbortSignal, 'timeout');
