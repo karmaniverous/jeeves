@@ -19,7 +19,18 @@ import {
 } from './buildCatalogRequest.js';
 import { invalidInputError } from './clientError.js';
 import type { CatalogResponse } from './httpTransport.js';
-import { isJsonContentType, isTextContentType } from './schemaHelpers.js';
+import {
+  isJsonContentType,
+  isTextContentType,
+  shapeOf,
+} from './schemaHelpers.js';
+import {
+  fillDefaults,
+  relaxedObjects,
+  relaxedRequired,
+  stripPaths,
+} from './toolDefaults.js';
+import { type CatalogToolPresets, checkToolPresets } from './toolSettings.js';
 import type { CatalogEntry, EntryKind } from './types.js';
 
 /** Tool names agents accept. */
@@ -63,7 +74,7 @@ export interface CatalogToolDefinition {
 }
 
 /** Options for {@link catalogToolDefinition}. */
-export interface CatalogToolOptions {
+export interface CatalogToolOptions extends CatalogToolPresets {
   /** Tool name prefix (normally the component name). */
   prefix: string;
   /** Description override; default the entry's. */
@@ -117,19 +128,31 @@ function checkAliases(
 }
 
 /**
+ * The entry's path parameter names (always required, never filled).
+ *
+ * @param entry - Catalog entry.
+ * @returns Their names.
+ */
+const pathParamsOf = (entry: CatalogEntry): Set<string> =>
+  new Set(Object.keys((entry.params && shapeOf(entry.params)) ?? {}));
+
+/**
  * Build the tool definition for an entry.
  *
  * @remarks
  * The input schema is the merged `params`/`query`/`body` object converted in
- * output mode (the parsed shape tools pass), with aliased fields renamed and
- * `$schema` removed.
+ * output mode (the parsed shape tools pass), with `$schema` removed. In each
+ * relaxed object (Decisions 124, 129) a field with a default is not
+ * required; path parameters always are. Aliased fields are renamed, `fixed`
+ * parameters removed and `defaults` parameters no longer required.
  *
  * @param entry - Catalog entry.
- * @param options - Prefix, description override and input aliases.
+ * @param options - Prefix, description override, input aliases and presets.
  * @returns The definition.
- * @throws Error for an invalid tool name or invalid aliases, or when the
- *   entry has a binary request body (spec 5.8): tool input is JSON, so such
- *   an entry can never be a tool.
+ * @throws Error for an invalid tool name, invalid aliases, a `defaults` or
+ *   `fixed` key that names no parameter or a parameter in both, or an entry
+ *   with a binary request body (spec 5.8): tool input is JSON, so such an
+ *   entry can never be a tool.
  */
 export function catalogToolDefinition(
   entry: CatalogEntry,
@@ -143,19 +166,45 @@ export function catalogToolDefinition(
   const merged = mergedInputSchema(entry);
   checkAliases(entry, Object.keys(merged.shape), aliases);
 
-  const schema = z.toJSONSchema(merged, { io: 'output' }) as {
+  const relaxed = relaxedObjects(merged);
+  const pathParams = pathParamsOf(entry);
+  const schema = z.toJSONSchema(merged, {
+    io: 'output',
+    override: ({ zodSchema, jsonSchema }) => {
+      if (!relaxed.has(zodSchema) || !Array.isArray(jsonSchema.required))
+        return;
+      const required = relaxedRequired(
+        zodSchema,
+        jsonSchema.required,
+        zodSchema === merged ? pathParams : undefined,
+      );
+      if (required.length > 0) jsonSchema.required = required;
+      else delete jsonSchema.required;
+    },
+  }) as {
     $schema?: string;
     properties?: Record<string, unknown>;
     required?: string[];
   } & Record<string, unknown>;
   const rename = (field: string) => aliases[field] ?? field;
+  const parameters = Object.keys(schema.properties ?? {}).map(rename);
+  checkToolPresets(entry.name, parameters, options);
+  const fixed = new Set(Object.keys(options.fixed ?? {}));
+  const preset = new Set([...fixed, ...Object.keys(options.defaults ?? {})]);
+
   const inputSchema: Record<string, unknown> = { ...schema };
   delete inputSchema.$schema;
   if (schema.properties)
     inputSchema.properties = Object.fromEntries(
-      Object.entries(schema.properties).map(([k, v]) => [rename(k), v]),
+      Object.entries(schema.properties)
+        .map(([k, v]) => [rename(k), v] as const)
+        .filter(([k]) => !fixed.has(k)),
     );
-  if (schema.required) inputSchema.required = schema.required.map(rename);
+  const required = (schema.required ?? [])
+    .map(rename)
+    .filter((name) => !preset.has(name));
+  if (required.length > 0) inputSchema.required = required;
+  else delete inputSchema.required;
 
   return {
     name: toToolName(options.prefix, entry.name),
@@ -168,7 +217,10 @@ export function catalogToolDefinition(
 /**
  * Turn tool parameters into a request: map aliased parameters back to their
  * entry fields, encode parsed values to their wire form (e.g. a boolean for a
- * `z.stringbool()` query field becomes `'true'`), then build the request.
+ * `z.stringbool()` query field becomes `'true'`), then build the request. An
+ * omitted defaulted field of a relaxed object (Decision 129) is left off the
+ * request, so the service applies its own default. Presets are applied by
+ * the caller first (`applyToolPresets`).
  *
  * @param entry - Catalog entry.
  * @param params - Tool parameters (the parsed shape).
@@ -192,10 +244,20 @@ export function toolInputToRequest(
       value,
     ]),
   );
-  const encoded = z.safeEncode(mergedInputSchema(entry), input);
+  const merged = mergedInputSchema(entry);
+  const filled = fillDefaults(
+    merged,
+    input,
+    relaxedObjects(merged),
+    pathParamsOf(entry),
+  );
+  const encoded = z.safeEncode(merged, filled.value as typeof input);
   if (!encoded.success)
     throw invalidInputError(entry.name, encoded.error.issues);
-  return buildCatalogRequest(entry, encoded.data as never);
+  return buildCatalogRequest(
+    entry,
+    stripPaths(encoded.data, filled.filled) as never,
+  );
 }
 
 /**
