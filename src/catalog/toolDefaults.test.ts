@@ -47,22 +47,22 @@ describe('relaxedObjects', () => {
   });
 
   it.each([
-    ['a plain union', z.object({ p: z.union([point, z.string()]) })],
-    ['an intersection', z.object({ p: z.intersection(point, z.object({})) })],
-    ['a tuple', z.object({ p: z.tuple([point]) })],
-    ['a lazy schema', z.object({ p: z.lazy(() => point) })],
-    [
-      'a pipe',
-      z.object({ p: point.pipe(z.object({ x: z.number(), y: z.number() })) }),
-    ],
-    ['a catchall', z.object({}).catchall(point)],
-  ])('does not relax an object reached through %s', (_label, root) => {
+    ['a plain union', z.union([point, z.string()])],
+    ['an intersection', z.intersection(point, z.object({}))],
+    ['a tuple item', z.tuple([point])],
+    ['a tuple rest element', z.tuple([z.string()], point)],
+    ['a lazy schema', z.lazy(() => point)],
+    ['a pipe', point.pipe(z.object({ x: z.number(), y: z.number() }))],
+  ])('does not relax an object also reached through %s', (_label, wrapper) => {
+    // `ok` reaches `point` in a relaxed position, so only the walk through
+    // the wrapper can mark it unrelaxed.
+    const root = z.object({ ok: point, bad: wrapper });
     expect(relaxedObjects(root).has(point)).toBe(false);
     expect(relaxedObjects(root).has(root)).toBe(true);
   });
 
-  it('does not relax an object reused in a relaxed and an unrelaxed position', () => {
-    const root = z.object({ ok: point, bad: z.union([point, z.string()]) });
+  it('does not relax an object also reached through a catchall', () => {
+    const root = z.object({ ok: point }).catchall(point);
     expect(relaxedObjects(root).has(point)).toBe(false);
   });
 });
@@ -168,5 +168,50 @@ describe('fillDefaults and stripPaths', () => {
         ['a', 'x'],
       ]),
     ).toEqual({ a: 1 });
+  });
+});
+
+describe('nested discriminated unions', () => {
+  it('fills a defaulted field in a member of a nested discriminated union', () => {
+    const inner = z.discriminatedUnion('k', [
+      z.object({ k: z.literal('a'), n: z.number().default(1) }),
+      z.object({ k: z.literal('b') }),
+    ]);
+    const root = z.object({
+      u: z.discriminatedUnion('k', [inner, z.object({ k: z.literal('c') })]),
+    });
+    const { value, filled } = fillDefaults(
+      root,
+      { u: { k: 'a' } },
+      relaxedObjects(root),
+    );
+    expect(value).toEqual({ u: { k: 'a', n: 1 } });
+    expect(filled).toEqual([['u', 'n']]);
+  });
+});
+
+describe('edge positions', () => {
+  it('leaves a null nullable object alone', () => {
+    const root = z.object({ p: point.nullable() });
+    expect(fillDefaults(root, { p: null }, relaxedObjects(root))).toEqual({
+      value: { p: null },
+      filled: [],
+    });
+  });
+
+  it('matches an enum discriminator', () => {
+    const root = z.object({
+      u: z.discriminatedUnion('k', [
+        z.object({ k: z.enum(['a', 'b']), n: z.number().default(1) }),
+        z.object({ k: z.literal('c') }),
+      ]),
+    });
+    expect(
+      fillDefaults(root, { u: { k: 'b' } }, relaxedObjects(root)).value,
+    ).toEqual({ u: { k: 'b', n: 1 } });
+  });
+
+  it('strips nothing through a value that is not an object', () => {
+    expect(stripPaths({ a: 1 }, [['a', 'b', 'c']])).toEqual({ a: 1 });
   });
 });

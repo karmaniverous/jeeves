@@ -27,33 +27,51 @@ const KEEPS_SHAPE = new Set([
   'nonoptional',
 ]);
 
-/** Wrappers whose inner value is the field's value when one is given. */
-const UNWRAP = KEEPS_SHAPE;
+/** A child schema and whether its position keeps a relaxed object relaxed. */
+type Child = [Schema, boolean];
 
-/** A schema definition with the child slots the walk reads. */
-interface WalkDef {
-  type: string;
-  innerType?: Schema;
-  shape?: Record<string, Schema>;
+/** An object schema's definition. */
+interface ObjectDef {
+  shape: Record<string, Schema>;
   catchall?: Schema;
-  element?: Schema;
-  valueType?: Schema;
-  keyType?: Schema;
-  options?: Schema[];
-  discriminator?: string;
-  left?: Schema;
-  right?: Schema;
-  items?: Schema[];
-  rest?: Schema | null;
-  in?: Schema;
-  out?: Schema;
-  getter?: () => Schema;
-  defaultValue?: unknown;
-  values?: readonly unknown[];
-  entries?: Record<string, unknown>;
 }
 
-const walkDef = (schema: Schema): WalkDef => defOf(schema);
+/** A union's definition; `discriminator` is set on discriminated unions. */
+interface UnionDef {
+  options: Schema[];
+  discriminator?: string;
+}
+
+/** The child slots of the remaining schema types the walk descends into. */
+interface OtherDef {
+  type: string;
+  innerType?: Schema;
+  left?: Schema;
+  right?: Schema;
+  in?: Schema;
+  out?: Schema;
+  items?: Schema[];
+  rest?: Schema | null;
+  getter?: () => Schema;
+}
+
+/** A schema definition, typed only as far as the walk reads it. */
+type AnyDef = { type: string } & Partial<
+  ObjectDef & UnionDef & Omit<OtherDef, 'type'>
+> & {
+    element?: Schema;
+    keyType?: Schema;
+    valueType?: Schema;
+    defaultValue?: unknown;
+  };
+
+const walkDef = (schema: Schema): AnyDef => defOf(schema);
+const objectDef = (schema: Schema): ObjectDef =>
+  defOf(schema) as unknown as ObjectDef;
+const unionDef = (schema: Schema): UnionDef =>
+  defOf(schema) as unknown as UnionDef;
+const innerOf = (schema: Schema): Schema =>
+  (defOf(schema) as { innerType: Schema }).innerType;
 
 /**
  * The `.default()` under a field's `.nullable()` and `.readonly()`
@@ -62,11 +80,11 @@ const walkDef = (schema: Schema): WalkDef => defOf(schema);
  * @param field - Field schema.
  * @returns The default's definition, or undefined.
  */
-function defaultOf(field: Schema): WalkDef | undefined {
+function defaultOf(field: Schema): AnyDef | undefined {
   const def = walkDef(field);
   if (def.type === 'default') return def;
-  if ((def.type === 'nullable' || def.type === 'readonly') && def.innerType)
-    return defaultOf(def.innerType);
+  if (def.type === 'nullable' || def.type === 'readonly')
+    return defaultOf(innerOf(field));
   return undefined;
 }
 
@@ -84,49 +102,44 @@ export const hasDefault = (field: Schema): boolean =>
  * Children of a schema the walk descends into, each with whether that
  * position keeps a relaxed object relaxed.
  *
- * @param def - Schema definition.
- * @returns `[child, keepsRelaxed]` pairs.
+ * @param schema - The schema.
+ * @returns Its children.
  */
-function childrenOf(def: WalkDef): [Schema, boolean][] {
+function childrenOf(schema: Schema): Child[] {
+  const def = walkDef(schema);
   switch (def.type) {
-    case 'object':
+    case 'object': {
+      const { shape, catchall } = objectDef(schema);
       return [
-        ...Object.values(def.shape ?? {}).map((s): [Schema, boolean] => [
-          s,
-          true,
-        ]),
-        ...(def.catchall ? [[def.catchall, false] as [Schema, boolean]] : []),
+        ...Object.values(shape).map((s): Child => [s, true]),
+        ...(catchall ? [[catchall, false] as Child] : []),
       ];
+    }
     case 'array':
-      return def.element ? [[def.element, true]] : [];
+      return [[def.element as Schema, true]];
     case 'record':
       return [
-        ...(def.keyType ? [[def.keyType, false] as [Schema, boolean]] : []),
-        ...(def.valueType ? [[def.valueType, true] as [Schema, boolean]] : []),
+        [def.keyType as Schema, false],
+        [def.valueType as Schema, true],
       ];
-    case 'union':
-      return (def.options ?? []).map((o) => [
-        o,
-        def.discriminator !== undefined,
-      ]);
+    case 'union': {
+      const { options, discriminator } = unionDef(schema);
+      return options.map((o): Child => [o, discriminator !== undefined]);
+    }
     default:
-      if (KEEPS_SHAPE.has(def.type) && def.innerType)
-        return [[def.innerType, true]];
+      if (KEEPS_SHAPE.has(def.type)) return [[innerOf(schema), true]];
       return [
         def.innerType,
         def.left,
         def.right,
         def.in,
         def.out,
-        def.element,
-        def.valueType,
         ...(def.items ?? []),
-        ...(def.rest ? [def.rest] : []),
-        ...(def.options ?? []),
-        ...(def.type === 'lazy' && def.getter ? [def.getter()] : []),
+        def.rest ?? undefined,
+        def.type === 'lazy' ? def.getter?.() : undefined,
       ]
         .filter((s): s is Schema => s !== undefined)
-        .map((s) => [s, false]);
+        .map((s): Child => [s, false]);
   }
 }
 
@@ -146,8 +159,8 @@ export function relaxedObjects(root: Schema): ReadonlySet<Schema> {
     if (seen.has(relaxed)) return;
     seen.add(relaxed);
     reached.set(schema, seen);
-    const def = walkDef(schema);
-    for (const [child, keeps] of childrenOf(def)) walk(child, relaxed && keeps);
+    for (const [child, keeps] of childrenOf(schema))
+      walk(child, relaxed && keeps);
   };
   walk(root, true);
   return new Set(
@@ -171,7 +184,7 @@ export function relaxedRequired(
   outputRequired: readonly string[],
   keep: ReadonlySet<string> = new Set(),
 ): string[] {
-  const shape = walkDef(object).shape ?? {};
+  const { shape } = objectDef(object);
   return outputRequired.filter(
     (name) => keep.has(name) || !(name in shape && hasDefault(shape[name])),
   );
@@ -181,24 +194,23 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * The member of a discriminated union a value belongs to.
+ * The option of a discriminated union a value belongs to, by Zod's own
+ * table of each option's discriminator values (`_zod.propValues`, which a
+ * nested discriminated union has too).
  *
- * @param def - The union's definition.
+ * @param union - The union schema.
  * @param value - The value.
- * @returns The member, or undefined when its discriminator matches none.
+ * @returns The option, or undefined for a plain union or no match.
  */
-function memberOf(def: WalkDef, value: unknown): Schema | undefined {
-  if (!def.discriminator || !isRecord(value)) return undefined;
-  const tag = value[def.discriminator];
-  return (def.options ?? []).find((option) => {
-    const field = walkDef(option).shape?.[def.discriminator as string];
-    if (!field) return false;
-    const fd = walkDef(field);
-    return (
-      (fd.values ?? []).includes(tag) ||
-      Object.values(fd.entries ?? {}).includes(tag)
-    );
-  });
+function optionOf(union: Schema, value: unknown): Schema | undefined {
+  const { options, discriminator } = unionDef(union);
+  if (discriminator === undefined || !isRecord(value)) return undefined;
+  const tag = value[discriminator];
+  return options.find((option) =>
+    (option._zod as { propValues?: Record<string, Set<unknown>> }).propValues?.[
+      discriminator
+    ]?.has(tag),
+  );
 }
 
 /**
@@ -225,16 +237,13 @@ export function fillDefaults(
     top: boolean,
   ): unknown => {
     const def = walkDef(s);
-    if (UNWRAP.has(def.type) && def.innerType)
-      return v === undefined || v === null
-        ? v
-        : fill(def.innerType, v, path, top);
-    if (def.type === 'array' && def.element && Array.isArray(v)) {
-      const element = def.element;
+    if (KEEPS_SHAPE.has(def.type)) return fill(innerOf(s), v, path, top);
+    if (def.type === 'array' && Array.isArray(v)) {
+      const element = def.element as Schema;
       return v.map((item, i) => fill(element, item, [...path, i], false));
     }
-    if (def.type === 'record' && def.valueType && isRecord(v)) {
-      const valueType = def.valueType;
+    if (def.type === 'record' && isRecord(v)) {
+      const valueType = def.valueType as Schema;
       return Object.fromEntries(
         Object.entries(v).map(([k, item]) => [
           k,
@@ -243,12 +252,12 @@ export function fillDefaults(
       );
     }
     if (def.type === 'union') {
-      const member = memberOf(def, v);
-      return member ? fill(member, v, path, false) : v;
+      const option = optionOf(s, v);
+      return option ? fill(option, v, path, false) : v;
     }
     if (def.type !== 'object' || !relaxed.has(s) || !isRecord(v)) return v;
     const out: Record<string, unknown> = { ...v };
-    for (const [key, field] of Object.entries(def.shape ?? {})) {
+    for (const [key, field] of Object.entries(objectDef(s).shape)) {
       if (out[key] !== undefined) {
         out[key] = fill(field, out[key], [...path, key], false);
       } else if (!(top && skip.has(key))) {

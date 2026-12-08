@@ -183,23 +183,22 @@ export function catalogToolDefinition(
     },
   }) as {
     $schema?: string;
-    properties?: Record<string, unknown>;
+    properties: Record<string, unknown>;
     required?: string[];
   } & Record<string, unknown>;
   const rename = (field: string) => aliases[field] ?? field;
-  const parameters = Object.keys(schema.properties ?? {}).map(rename);
+  const parameters = Object.keys(schema.properties).map(rename);
   checkToolPresets(entry.name, parameters, options);
   const fixed = new Set(Object.keys(options.fixed ?? {}));
   const preset = new Set([...fixed, ...Object.keys(options.defaults ?? {})]);
 
   const inputSchema: Record<string, unknown> = { ...schema };
   delete inputSchema.$schema;
-  if (schema.properties)
-    inputSchema.properties = Object.fromEntries(
-      Object.entries(schema.properties)
-        .map(([k, v]) => [rename(k), v] as const)
-        .filter(([k]) => !fixed.has(k)),
-    );
+  inputSchema.properties = Object.fromEntries(
+    Object.entries(schema.properties)
+      .map(([k, v]) => [rename(k), v] as const)
+      .filter(([k]) => !fixed.has(k)),
+  );
   const required = (schema.required ?? [])
     .map(rename)
     .filter((name) => !preset.has(name));
