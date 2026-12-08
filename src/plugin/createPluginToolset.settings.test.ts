@@ -90,6 +90,18 @@ describe('createPluginToolset: shared tool settings', () => {
     expect(timeout).toHaveBeenCalledWith(DEFAULT_FETCH_TIMEOUT_MS);
   });
 
+  it('keeps the default timeout for an explicit timeoutMs: undefined', async () => {
+    stubFetch();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const tools = createPluginToolset(descriptor, {
+      catalog,
+      tools: { triggerJob: { timeoutMs: undefined } },
+    });
+    const result = await trigger(tools).execute('1', { id: 'j1' });
+    expect(result.isError).toBeFalsy();
+    expect(timeout).toHaveBeenCalledWith(DEFAULT_FETCH_TIMEOUT_MS);
+  });
+
   it.each([0, -5, 1.5])('refuses timeoutMs %j', (timeoutMs) => {
     expect(() =>
       createPluginToolset(descriptor, {
