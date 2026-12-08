@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0] - 2026-12-08
+
+### 🚀 Features
+
+- *(catalog)* One tool-settings shape; defaulted fields optional at every depth
+
+### 🐛 Bug Fixes
+
+- *(catalog)* Defaults in nested discriminated unions; tighter walk (pass 2)
+- *(plugin)* Explicit timeoutMs: undefined keeps the default timeout (review)
+- *(catalog)* Review nits: wrapper boundary, presets test, docs (review)
+
+### 📚 Documentation
+
+- Tool settings, defaulted fields, tool naming; migrating to 0.15
+
+### 🧪 Testing
+
+- *(plugin)* Pin the status probe's 5 s timeout; docs: wrapper boundary (review 2)
+
+### ⚙️ Miscellaneous Tasks
+
+- Removed cross-env
 ## [0.14.0] - 2026-12-07
 
 ### 🚀 Features
@@ -28,6 +51,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Keep Prettier off the 0.13.0 OpenAPI baseline (review)
+- Release v0.14.0
 ## [0.13.0] - 2026-12-03
 
 ### 🚀 Features
