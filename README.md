@@ -71,14 +71,14 @@ openclaw plugins install npm:@karmaniverous/jeeves-{component}-openclaw@<version
 
 so you never need a plugin-specific installer.
 
-Upgrading to 0.14.0? See [Migrating to 0.14](guides/migrating-to-0.14.md) (nothing to migrate; two new options), and [Migrating to 0.13](guides/migrating-to-0.13.md) if you come from an earlier version. Building a component? [Building a Component](guides/building-a-component.md) describes the whole component pattern. Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md).
+Upgrading to 0.15.0? See [Migrating to 0.15](guides/migrating-to-0.15.md) (nothing to migrate; shared tool settings and optional defaulted fields), and [Migrating to 0.14](guides/migrating-to-0.14.md) and [Migrating to 0.13](guides/migrating-to-0.13.md) if you come from an earlier version. Building a component? [Building a Component](guides/building-a-component.md) describes the whole component pattern. Upgrading from v0.x? See the [migration guide](guides/migrating-to-v1.md).
 
 ## Entry Points
 
 | Import | What it gives you | Needs (optional peer) |
 | --- | --- | --- |
 | `@karmaniverous/jeeves` | Plugin SDK, CLI support, managed content, service helpers (`createServiceCli`, config handlers, `redactConfig`), consumer config (`consumersSchema`), `composeContent`, script helpers; re-exports `/content` | - |
-| `@karmaniverous/jeeves/catalog` | Endpoint catalog: `defineCatalog`, `standardEntries`, `queryArray`, `createCatalogClient`, request building, tool definitions | - |
+| `@karmaniverous/jeeves/catalog` | Endpoint catalog: `defineCatalog`, `standardEntries`, `queryArray`, `createCatalogClient`, request building, tool definitions, and the tool settings plugin tools and `/mcp` share (`catalogToolSettingsSchema`, `applyToolPresets`) | - |
 | `@karmaniverous/jeeves/openapi` | `buildOpenApiDocument`, `writeOpenApiDocument`, `checkOpenApiDrift` (optionally with an OAuth 2.0 `oauth2` scheme) | `zod-openapi` |
 | `@karmaniverous/jeeves/fastify` | `registerCatalogRoutes`, `registerOpenApiRoute`, `standardHandlers`, `registerErrorHandlers`, `defineError`, `errorBody` | `fastify` (types only; your app supplies its instance) |
 | `@karmaniverous/jeeves/mcp` | `registerMcpEndpoint` (forwards the selected tools' credential headers, or `credentialHeaders`; `instructions` and `skill.text` may be functions resolved per request; `allowedOrigins: '*'` for a bearer-only public endpoint), `prepareCatalogMcpServer`, `createCatalogMcpServer`, `injectTransport`, `credentialHeaderNames` | `@modelcontextprotocol/server`; `fastify` (types only) |
@@ -543,6 +543,7 @@ Marked `@deprecated` in 0.8.0 and removed in 4.0.0:
 
 - [Platform Overview](https://docs.karmanivero.us/jeeves/documents/Platform_Overview.html) — architecture, components, design philosophy
 - [Managed Content System](https://docs.karmanivero.us/jeeves/documents/Managed_Content_System.html) — static content, markers, budgets, `jeeves install`
+- [Migrating to 0.15](guides/migrating-to-0.15.md) — nothing to migrate: plugin tools take `/mcp`'s tool settings (`timeoutMs`, `defaults`, `fixed`), defaulted fields are optional tool parameters at every depth, and the tool naming rule
 - [Migrating to 0.14](guides/migrating-to-0.14.md) — nothing to migrate: `allowedOrigins: '*'` on `/mcp` for bearer-only endpoints, and an OAuth 2.0 `oauth2` scheme in the OpenAPI document
 - [Migrating to 0.13](guides/migrating-to-0.13.md) — for jeeves-server, the narrowed `/mcp` credential headers and consumer config in place of `--server-plugin-key`; for every component, the `^0.13.0` range and what to adopt (`redactConfig`, the service CLI's `catalog` option, `/content`)
 - [Migrating to 0.10](guides/migrating-to-0.10.md) — Fastify's standard error body for every catalog error: 400, 500 and config handler bodies, the client's `code` and `message`, and (since the #167 change) errors trusted by definition (`defineError`), plugin errors to map, and the hook-failure fallback

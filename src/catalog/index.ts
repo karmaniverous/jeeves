@@ -3,8 +3,8 @@
  *
  * @remarks
  * Endpoint catalog model, request building, transports, the typed client and
- * the shared tool definition. Depends only on `zod`, so SDK and plugin
- * packages can import it without Fastify.
+ * the shared tool definition and settings. Depends only on `zod`, so SDK and
+ * plugin packages can import it without Fastify.
  *
  * @packageDocumentation
  */
@@ -51,6 +51,12 @@ export {
 } from './httpTransport.js';
 export { queryArray } from './queryArray.js';
 export { standardEntries } from './standardEntries.js';
+export {
+  applyToolPresets,
+  type CatalogToolPresets,
+  type CatalogToolSettings,
+  catalogToolSettingsSchema,
+} from './toolSettings.js';
 export type {
   AuthScheme,
   AuthSpec,

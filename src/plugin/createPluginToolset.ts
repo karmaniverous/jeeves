@@ -83,8 +83,10 @@ export function createPluginToolset<C extends Catalog = Catalog>(
     > & { timeoutMs?: number },
   ): ToolDescriptor =>
     catalogPluginTool(entry, {
-      timeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
       ...settings,
+      // After the spread: a selection's explicit `timeoutMs: undefined`
+      // keeps the default.
+      timeoutMs: settings.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS,
       prefix: name,
       resolveBaseUrl,
       pluginId,

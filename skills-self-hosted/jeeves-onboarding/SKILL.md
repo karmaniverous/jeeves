@@ -28,7 +28,7 @@ Paths are the instance's own: discover them with `jeeves config` (effective conf
 1. Read the workspace `onboarding.md` (create it from the template if absent) to assess current state.
 2. If §0 (Identity) is incomplete, prompt the owner for each missing item: persona name, creature type, emoji, vibe, avatar.
 3. Record answers in the checklist. Identity values are written to `IDENTITY.md` on the instance.
-4. If `jeeves-runner` is installed, verify core jobs are registered (`runner_jobs`).
+4. If `jeeves-runner` is installed, verify core jobs are registered (`runner_list_jobs`; `runner_jobs` on earlier runners).
 5. Present a summary of what's done and what's next.
 
 ## Phase 2 — Slack (Priority 1 — Communication Channel)
@@ -187,7 +187,7 @@ This skill is **state-driven and resumable**. It does NOT maintain session-persi
 
 ## Runner Job Registration
 
-When registering a job with `runner_create_job`, carry over the full field set from its manifest: `script` (absolute path to the script on this instance, not a hard-coded location), `schedule` (as an RRStack JSON string, keeping every field), `env`/`args`, and `output_channel`/`on_failure`/`on_success` for Slack relay. Smoke-test a new job with `runner_trigger`, then check `runner_jobs` for its last status.
+When registering a job with `runner_create_job`, carry over the full field set from its manifest: `script` (absolute path to the script on this instance, not a hard-coded location), `schedule` (as an RRStack JSON string, keeping every field), `env`/`args`, and `output_channel`/`on_failure`/`on_success` for Slack relay. Smoke-test a new job with `runner_trigger_job` (`runner_trigger` on earlier runners), then check `runner_list_jobs` (`runner_jobs` on earlier runners) for its last status.
 
 ## Optional: SMTP for Magic-Link Auth
 
@@ -207,9 +207,9 @@ Provisioning the SMTP provider (SES, Resend, Mailgun, Postmark, or any SMTP-comp
 | `exec` | Run shell commands (connectivity checks, `gh`, service queries) |
 | `read` / `write` | Read and update onboarding.md and other workspace files |
 | `runner_create_job` | Register a job from a manifest definition |
-| `runner_jobs` | Query registered job states |
-| `runner_trigger` | Trigger a job for smoke testing |
-| `runner_enable` | Enable a registered job |
+| `runner_list_jobs` (`runner_jobs` on earlier runners) | Query registered job states |
+| `runner_trigger_job` (`runner_trigger` on earlier runners) | Trigger a job for smoke testing |
+| `runner_enable_job` (`runner_enable` on earlier runners) | Enable a registered job |
 | `meta_seed` | Seed `.meta/` for a new content directory |
 
 ## Scope

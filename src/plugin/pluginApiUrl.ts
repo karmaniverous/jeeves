@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 import type { ClientAuth } from '../catalog/clientAuth.js';
 import { isCatalog } from '../catalog/isCatalog.js';
+import { catalogToolSettingsSchema } from '../catalog/toolSettings.js';
 import type { Catalog } from '../catalog/types.js';
 import type { PluginApi } from './types.js';
 
@@ -47,11 +48,9 @@ export const pluginToolsetOptionsSchema = z.object({
       z.string(),
       z.union([
         z.literal(true),
-        z.object({
+        catalogToolSettingsSchema.extend({
           /** Description override; default the entry's. */
           description: z.string().optional(),
-          /** Tool parameter names for entry fields, keyed by entry field. */
-          inputAliases: z.record(z.string(), z.string()).optional(),
           /** `'direct-only'`: always model-visible, even under Tool Search. */
           catalogMode: z.literal('direct-only').optional(),
         }),
@@ -72,7 +71,11 @@ export const pluginToolsetOptionsSchema = z.object({
     .optional(),
 });
 
-/** How one catalog entry is exposed as a plugin tool. */
+/**
+ * How one catalog entry is exposed as a plugin tool: the shared catalog tool
+ * settings (`inputAliases`, `defaults`, `fixed`, `timeoutMs`; Decision 127)
+ * plus `description` and `catalogMode`.
+ */
 export type CatalogToolSelection = Exclude<
   NonNullable<z.infer<typeof pluginToolsetOptionsSchema>['tools']>[string],
   true

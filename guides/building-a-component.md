@@ -193,7 +193,8 @@ An unset or empty `apiUrl` (or a resolver returning `undefined`) falls back to `
 From 0.8.0 the toolset also takes:
 
 - `catalog`: the component's endpoint catalog. The standard tools are then built from its `status`, `config` and `configApply` entries, with their real `auth`.
-- `tools`: catalog entries to expose as tools (`true`, or `{ description?, inputAliases?, catalogMode? }`), in catalog order. Requires `catalog`.
+- `tools`: catalog entries to expose as tools (`true`, or `{ description?, inputAliases?, catalogMode?, defaults?, fixed?, timeoutMs? }`; the last three from 0.15.0), in catalog order. Requires `catalog`. A tool whose route answers only when slow work finishes sets its own `timeoutMs` (`triggerJob: { timeoutMs: 30 * 60_000 }`); the default is 120 s. See [Tool settings](endpoint-catalog.md#tool-settings).
+- Tool names come from the catalog: `<name>_<entry name in snake_case>` (`triggerJob` → `runner_trigger_job`), with no override. To keep an old name for a release, register a copy of the tool under it yourself (`{ ...tool, name: 'runner_trigger' }`); core has no alias option.
 - `auth`: the credential (`{ bearer }`, `{ header }`, `{ query }` or `{ cookie }`, each value a string or a lazy resolver), attached only to entries whose `auth` lists that kind. Without a `catalog` nothing is sent, as in 0.7.0.
 - `api`: appends the descriptor's `customPluginTools(api)`. Duplicate tool names throw.
 

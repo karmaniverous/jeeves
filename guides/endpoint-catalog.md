@@ -358,11 +358,36 @@ const tools = createPluginToolset(descriptor, {
 ```
 
 - The standard tools (`acme_status`, `acme_config`, `acme_config_apply`, `acme_service`) are built from the catalog's standard entries, keep their 0.7.0 names, descriptions and results, and gain `replace` on `config_apply`.
-- `tools` selects catalog entries to expose, in catalog order; unselected entries get no tool. Per entry you can override the `description`, rename fields with `inputAliases` (`{ '*': 'path' }`) and set `catalogMode: 'direct-only'` to keep a tool visible to the model when OpenClaw's Tool Search defers other tools.
+- `tools` selects catalog entries to expose, in catalog order; unselected entries get no tool. Per entry you can override the `description`, rename fields with `inputAliases` (`{ '*': 'path' }`) and set `catalogMode: 'direct-only'` to keep a tool visible to the model when OpenClaw's Tool Search defers other tools. From 0.15.0 an entry also takes the settings `/mcp` tools take: `defaults`, `fixed` and `timeoutMs` (see [Tool settings](#tool-settings) below).
+- Each tool is named `<component>_<entry name in snake_case>` (`search` → `acme_search`, `listTags` → `acme_list_tags`); there is no name override. A tool you build yourself follows the same `<component>_<action>` form. Verb-first entry names (`listJobs`, `triggerJob`) read best, since the entry name is also the SDK method, the CLI command and the OpenAPI `operationId`.
 - `auth` is attached as in the client. Without a `catalog`, no credentials are sent, as in 0.7.0.
 - With `api`, the descriptor's `customPluginTools(api)` are appended. Duplicate tool names throw.
 
 Parameters are generated from the schemas, so they include keywords such as `additionalProperties: false`; the model can't pass parameters a route doesn't accept.
+
+### Tool settings
+
+From 0.15.0 plugin tools and `/mcp` tools take the same settings for a selected entry, `catalogToolSettingsSchema` from `/catalog` (plugin tools add `description` and `catalogMode`):
+
+| Setting | What it does |
+| --- | --- |
+| `inputAliases` | Tool parameter names for entry fields, keyed by entry field (`{ id: 'jobId' }`) |
+| `defaults` | Parameters sent when the caller omits them, keyed by tool parameter name. They stay in the schema, no longer required, and the caller may override them |
+| `fixed` | Parameters always sent with these values. They are removed from the schema, so the caller can neither see nor override them |
+| `timeoutMs` | Abort a call after this many milliseconds (a positive integer). Default 120 s; for `/mcp`, the content-level `timeoutMs` |
+
+```ts
+tools: {
+  triggerJob: { inputAliases: { id: 'jobId' }, timeoutMs: 30 * 60_000 },
+  listJobs: { defaults: { limit: 50 } },
+},
+```
+
+The settings are checked when the tools are built: a `defaults` or `fixed` key that names no parameter, a parameter in both, or a bad `timeoutMs` throws from `createPluginToolset`, `registerMcpEndpoint`, `prepareCatalogMcpServer` and `createCatalogMcpServer`. A deprecated tool name is yours to keep, not core's: register a copy of the toolset's descriptor under the old name (`{ ...tool, name: 'acme_find', description: 'Deprecated: use acme_search. ' + tool.description }`).
+
+### Defaulted fields
+
+From 0.15.0 a field with a Zod `.default()` (also under `.nullable()` or `.readonly()`) is not required in a tool's schema, and a call may omit it: the tool leaves it off the request and your route, validating with the same schema, applies the default. This holds at every depth: top-level fields, nested objects, array elements, record values and discriminated-union members. Only `.optional()`, `.nullable()`, `.readonly()` and `.default()` wrappers carry it inward. It stops at anything else: a plain union, an intersection, a tuple, a lazy schema, a pipe or a codec, where the tool can't tell which shape a value has, and other wrappers such as `.prefault()`, `.nonoptional()` or `.catch()`. Objects there keep every field required, and so does any object schema you also use in one of those places. Path parameters are always required, and a `.prefault()` field stays required. Before 0.15.0 a defaulted field was listed as required, and omitting it failed the call.
 
 ## 8. MCP endpoint in `service`
 
@@ -394,7 +419,7 @@ registerMcpEndpoint(app, {
 
 - `POST /mcp` (Streamable HTTP, stateless) serves MCP clients outside OpenClaw (Claude Code, Codex, Cursor and others); inside OpenClaw the plugin stays the interface. It serves the 2026-07-28 revision and, for 2025-era clients, the stateless fallback; `GET` and `DELETE` answer `405`.
 - **Who does what.** jeeves supplies the mechanics: tool definitions, dispatch, the origin check, the call to your `authenticate`, credential forwarding and result mapping. Your component makes every security decision: who the caller is, what they may do where, which entries become tools, where `/mcp` is registered and which address the app listens on.
-- **Tools** come from the same shared tool definition as plugin tools, in catalog order: the entry's `description` (no override), the merged input schema and hints from `kind`. Per entry you can rename fields with `inputAliases`, fill omitted parameters with `defaults` (still in the schema, no longer required, overridable), pin parameters with `fixed` (removed from the schema and always sent, so a client can't see or override them) and set a `timeoutMs`. The content-level `timeoutMs` is the default (120 s). The definitions are built once, at registration: an unknown entry, an entry with a `*` path parameter and no alias for it (`inputAliases: { '*': 'path' }`, as for plugin tools), a bad alias, a `fixed` key that names no parameter, a parameter in both `defaults` and `fixed`, or an entry with a binary request body throws from `registerMcpEndpoint`. `prepareCatalogMcpServer` does the same for a host that serves MCP another way.
+- **Tools** come from the same shared tool definition as plugin tools, in catalog order: the entry's `description` (no override), the merged input schema and hints from `kind`. Per entry you can rename fields with `inputAliases`, fill omitted parameters with `defaults` (still in the schema, no longer required, overridable), pin parameters with `fixed` (removed from the schema and always sent, so a client can't see or override them) and set a `timeoutMs`: the shared [tool settings](#tool-settings). The content-level `timeoutMs` is the default (120 s). The definitions are built once, at registration: an unknown entry, settings the shared schema refuses (a `timeoutMs` that isn't a positive integer, say), an entry with a `*` path parameter and no alias for it (`inputAliases: { '*': 'path' }`, as for plugin tools), a bad alias, a `defaults` or `fixed` key that names no parameter (from 0.15.0 for `defaults`), a parameter in both `defaults` and `fixed`, or an entry with a binary request body throws from `registerMcpEndpoint`. `prepareCatalogMcpServer` does the same for a host that serves MCP another way.
 - **`authenticate` is required.** It runs on every `/mcp` request after the origin check; throw to refuse. The error goes to your app's error handler, so with `registerErrorHandlers` a `defineError` error keeps its status, code and message. If your access hook covers only the catalog scope and refuses routes without a catalog entry, register `/mcp` outside that scope.
 - **Each tool call** goes to the app's own route through `app.inject`, so auth, validation and error mapping are the HTTP API's, and the route checks the caller again. The call carries only the caller's credential headers that the **selected tools'** entries declare: `authorization` for a `bearer` scheme and the lower-cased name of a `header` scheme. A header declared only by entries that aren't tools (a key-exchange route's `X-API-Key`, say) is not forwarded. Never a cookie (even if the catalog declares one) and never a query key.
 - **`credentialHeaders`** (from 0.13.0) narrows that set: lower-case names, each one a selected tool declares, for example `credentialHeaders: ['authorization']`. `[]` forwards nothing. A name the selected tools don't declare, or `cookie`, throws at registration. `credentialHeaderNames(catalog)` lists a catalog's credential headers, as before; the endpoint applies it to the selected entries.

@@ -19,6 +19,10 @@ import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 
 import { toolInputToRequest } from '../catalog/catalogTool.js';
 import type { CatalogTransport } from '../catalog/httpTransport.js';
+import {
+  applyToolPresets,
+  type CatalogToolSettings,
+} from '../catalog/toolSettings.js';
 import type { Catalog } from '../catalog/types.js';
 import { fail } from '../plugin/results.js';
 import { getErrorMessage } from '../utils.js';
@@ -29,25 +33,12 @@ import {
 } from './mcpResult.js';
 import { type PreparedTool, prepareTools } from './mcpTools.js';
 
-/** Settings for one selected entry. */
-export interface McpToolSettings {
-  /** Tool parameter names for entry fields (e.g. `{ patch: 'config' }`). */
-  inputAliases?: Readonly<Record<string, string>>;
-  /**
-   * Parameters sent when the caller omits them, keyed by tool parameter
-   * name. They stay in the published schema, no longer required, and the
-   * caller may override them.
-   */
-  defaults?: Readonly<Record<string, unknown>>;
-  /**
-   * Parameters always sent with these values, keyed by tool parameter name
-   * (spec 5.2, Decision 97). They are removed from the published schema, so
-   * an MCP client can neither see nor override them.
-   */
-  fixed?: Readonly<Record<string, unknown>>;
-  /** Per-call timeout in milliseconds; default the content's `timeoutMs`. */
-  timeoutMs?: number;
-}
+/**
+ * Settings for one selected entry: the shared catalog tool settings
+ * (`inputAliases`, `defaults`, `fixed`, `timeoutMs`; Decision 127), validated
+ * when the tools are prepared. `timeoutMs` defaults to the content's.
+ */
+export type McpToolSettings = CatalogToolSettings;
 
 /** A skill served as an MCP resource. */
 export interface McpSkill {
@@ -123,7 +114,7 @@ async function callTool(
   try {
     request = toolInputToRequest(
       entry,
-      { ...settings.defaults, ...args, ...settings.fixed },
+      applyToolPresets(args, settings),
       settings.inputAliases,
     );
   } catch (error) {
@@ -210,9 +201,10 @@ export function prepareServerFactory<C extends Catalog>(
  *
  * @param content - Content and tool selection.
  * @returns A factory: a server whose tools call through the given transport.
- * @throws Error for an unknown entry, a duplicate tool name, an invalid or
- *   colliding alias, an entry with a binary request body, a `fixed` key that
- *   names no parameter, or a parameter in both `defaults` and `fixed`.
+ * @throws Error for an unknown entry, invalid tool settings, a duplicate tool
+ *   name, an invalid or colliding alias, an entry with a binary request body,
+ *   a `defaults` or `fixed` key that names no parameter, or a parameter in
+ *   both.
  */
 export function prepareCatalogMcpServer<C extends Catalog>(
   content: CatalogMcpContent<C>,
