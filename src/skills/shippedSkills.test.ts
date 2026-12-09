@@ -2,9 +2,13 @@
  * Guards for the skills `@karmaniverous/jeeves` ships (spec Decisions 68
  * and 71): every shipped `SKILL.md` carries valid frontmatter whose `name`
  * matches its folder, stays thin, links only to files it ships, and (in the
- * generic `skills/` set) carries
- * no managed-fleet specifics, which belong to jeeves-tools'
- * `jeeves-platform-managed`.
+ * every-instance `skills/` groups) carries no managed-fleet specifics, which
+ * belong to jeeves-tools' `jeeves-platform-managed`.
+ *
+ * `skills/` holds two groups, by where a skill can run: `general/` (only a
+ * shell, git and GitHub: OpenClaw hosts and the Claude plugin, which copies
+ * the folder at build) and `openclaw/` (an OpenClaw host). A `general/` skill
+ * names no host-only operation.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -36,6 +40,29 @@ const FLEET_PATTERNS = [
   /jeeves-tools (config set|deploy)/,
   /systemd unit/i,
 ];
+
+/**
+ * Host-only operations a `general/` skill must not name: they would be wrong
+ * outside an OpenClaw host (the Claude plugin ships `general/` as is).
+ */
+const HOST_ONLY_PATTERNS = [
+  /\bjeeves (install|update|uninstall|skills|status|patch-openclaw)\b/,
+  /\bopenclaw (config|plugins|gateway|skills|cron)\b/,
+  /skills\.load/,
+  /extraDirs/,
+  /GH_CONFIG_DIR/,
+  /sessions_spawn/,
+];
+
+/** The skill groups under `skills/`, by where a skill can run. */
+const GENERAL = 'skills/general';
+const OPENCLAW = 'skills/openclaw';
+
+/** Every folder that holds shipped skills directly. */
+const SKILL_FOLDERS = [GENERAL, OPENCLAW, 'skills-self-hosted'];
+
+/** Folders whose skills every instance gets (managed and self-hosted). */
+const EVERY_INSTANCE = [GENERAL, OPENCLAW];
 
 /** Managed-fleet / operator-driven detail forbidden in the self-hosted onboarding skill. */
 const SELF_HOSTED_FORBIDDEN_PATTERNS = [
@@ -88,8 +115,16 @@ const skillTexts = (folder: string, name: string): string[] => [
 ];
 
 describe('shipped skills', () => {
-  it('ships the generic skills', () => {
-    expect(skillDirs('skills')).toEqual(
+  it('groups skills/ into general/ and openclaw/ only', () => {
+    expect(
+      readdirSync(join(root, 'skills'), { withFileTypes: true })
+        .map((e) => e.name)
+        .sort(),
+    ).toEqual(['general', 'openclaw']);
+  });
+
+  it('ships the general skills', () => {
+    expect(skillDirs(GENERAL)).toEqual(
       expect.arrayContaining([
         'aws-ssm-remote-ops',
         'jeeves-coding',
@@ -98,6 +133,18 @@ describe('shipped skills', () => {
         'jeeves-pr-review',
       ]),
     );
+  });
+
+  it('ships the OpenClaw host skills', () => {
+    expect(skillDirs(OPENCLAW)).toEqual(expect.arrayContaining(['jeeves-cli']));
+  });
+
+  it('catches host-only operations', () => {
+    const caught = (text: string) =>
+      HOST_ONLY_PATTERNS.some((p) => p.test(text));
+    expect(caught('run `jeeves skills install`')).toBe(true);
+    expect(caught('openclaw config get skills.limits')).toBe(true);
+    expect(caught('the jeeves CLI writes managed blocks')).toBe(false);
   });
 
   it('catches managed-fleet paths such as /opt/dev', () => {
@@ -127,7 +174,7 @@ describe('shipped skills', () => {
   });
 
   it('points jeeves-coding at jeeves-pr-review', () => {
-    expect(read('skills', 'jeeves-coding')).toContain('`jeeves-pr-review`');
+    expect(read(GENERAL, 'jeeves-coding')).toContain('`jeeves-pr-review`');
   });
 
   it('includes every shipped skill and its linked files in the npm package', () => {
@@ -142,13 +189,13 @@ describe('shipped skills', () => {
       execFileSync(command, args, { cwd: root, encoding: 'utf8' }),
     ) as [{ files: { path: string }[] }];
     const files = pack.files.map((file) => file.path);
-    for (const folder of ['skills', 'skills-self-hosted'])
+    for (const folder of SKILL_FOLDERS)
       for (const name of skillDirs(folder))
         for (const target of ['SKILL.md', ...relativeLinks(read(folder, name))])
           expect(files).toContain(posix.join(folder, name, target));
   }, 60_000);
 
-  for (const folder of ['skills', 'skills-self-hosted']) {
+  for (const folder of SKILL_FOLDERS) {
     for (const name of skillDirs(folder)) {
       describe(`${folder}/${name}`, () => {
         const content = read(folder, name);
@@ -172,7 +219,15 @@ describe('shipped skills', () => {
             expect(existsSync(join(root, folder, name, target))).toBe(true);
         });
 
-        if (folder === 'skills') {
+        if (folder === GENERAL) {
+          it('names no host-only operation, references included', () => {
+            for (const text of skillTexts(folder, name))
+              for (const pattern of HOST_ONLY_PATTERNS)
+                expect(text).not.toMatch(pattern);
+          });
+        }
+
+        if (EVERY_INSTANCE.includes(folder)) {
           it('carries no managed-fleet specifics, references included', () => {
             for (const text of skillTexts(folder, name))
               for (const pattern of FLEET_PATTERNS)
@@ -190,7 +245,7 @@ describe('shipped skills', () => {
   }
 
   it('ships the jeeves-design references', () => {
-    const refs = join(root, 'skills', 'jeeves-design', 'references');
+    const refs = join(root, GENERAL, 'jeeves-design', 'references');
     expect(readdirSync(refs).sort()).toEqual([
       'decision-log.md',
       'spec-index.md',

@@ -20,7 +20,7 @@ Parts live at the layer that shares them, and each delivering package assembles 
 | Component | `<c>-core` | The component's common parts: always-on rules, the core of its guide |
 | Delivery family | `<c>-mcp` | Parts every MCP-based delivery shares (the service's `/mcp`, a Claude plugin), and the MCP tool selection |
 | Delivery | `<c>-claude`, `<c>-openclaw`, the service | Parts only that delivery uses |
-| External | a content package (`@karmaniverous/jeeves-skills`, …) | Parts maintained outside any component, read through [recipes](#recipes-one-definition-two-contexts) |
+| External | a content package (any installed package with Markdown parts) | Parts maintained outside any component, read through [recipes](#recipes-one-definition-two-contexts) |
 
 Within a package, parts live in one `content/` directory at the package root, named for what they hold. `guides/` and `skills/` read directly stay where they are.
 
@@ -153,7 +153,7 @@ The same files ship in the package under `content/platform/`, named in `package.
 
 ## Recipes: one definition, two contexts
 
-Some parts come from outside the component's own bundle: another package (a content package such as the planned `@karmaniverous/jeeves-skills`, or jeeves' own platform parts) or a file. And the same document is often delivered twice: a service serves it over `/mcp` at run time, and a plugin ships it as a `SKILL.md` file. So a document is defined once, as a **recipe**, and evaluated in the context of each delivery.
+Some parts come from outside the component's own bundle: another package (a content package, or jeeves' own platform parts and skills) or a file. And the same document is often delivered twice: a service serves it over `/mcp` at run time, and a plugin ships it as a `SKILL.md` file. So a document is defined once, as a **recipe**, and evaluated in the context of each delivery.
 
 ### Where each delivery gets its text
 
@@ -197,8 +197,8 @@ export const GUIDE: ContentRecipe = [
     fallback: platformContent.destructiveConfirmation,
   }),
   packageSource(
-    '@karmaniverous/jeeves-skills',
-    'skills/jeeves-design/SKILL.md',
+    '@karmaniverous/jeeves',
+    'skills/general/jeeves-design/SKILL.md',
     { select: { heading: 'Specs' } },
   ),
 ];
