@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.0] - 2026-12-10
+
+### 🚀 Features
+
+- *(skills)* [**breaking**] Group skills by where they run; split jeeves-platform
+- *(skills)* [**breaking**] Three skill folders wired separately; jeeves-* names
+
+### 🐛 Bug Fixes
+
+- *(skills)* Search an extraDirs root's nested skills/ 6 levels deep
+- *(skills)* Review nits — Windows-safe depth guard, doc placement, wrapping, instance-only pointers
+- *(skills)* Any root's nested skills/ folder is searched 6 levels below itself
+
+### 🚜 Refactor
+
+- *(skills)* Split skillsModel and shipped-skills guards; test gaps
+
+### 🧪 Testing
+
+- *(skills)* Run per-skill guards on grouped skills too
+- *(skills)* Every shipped skill is named jeeves-*
+- *(skills)* Host-only guard covers jeeves config and bootstrap files
+- *(skills)* Paired tests for skillsEntries, Windows paths included
+- *(skills)* Nested skills/ exemption applies only directly under an extraDirs root
 ## [0.15.0] - 2026-12-08
 
 ### 🚀 Features
@@ -25,6 +49,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Removed cross-env
+- Release v0.15.0
 ## [0.14.0] - 2026-12-07
 
 ### 🚀 Features
