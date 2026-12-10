@@ -41,6 +41,7 @@ import {
   createNodePrivateTempFiles,
   type PrivateTempFiles,
 } from '../plugins/privateTempFile.js';
+import { isOwnEntry } from './skillsEntries.js';
 import { discoverSkillNames, resolveSkillsFolders } from './skillsFolders.js';
 import {
   applyConfigSetBatch,
@@ -50,7 +51,6 @@ import {
 import {
   inferMode,
   installChange,
-  isOwnEntry,
   type SkillsChange,
   type SkillsContext,
   type SkillsMode,

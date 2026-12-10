@@ -12,6 +12,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach } from 'vitest';
 
+import { resolveSkillsFolders, type SkillsFolders } from './skillsFolders.js';
+
 /** `config get` for the skills slice. */
 export const GET = 'openclaw config get skills --json';
 
@@ -43,11 +45,8 @@ export function logger(): { log: (l: string) => void; lines: string[] } {
  * @param pkgRoot - The fake package root.
  * @returns The folder paths.
  */
-export const pkgDirs = (pkgRoot: string) => ({
-  general: path.join(pkgRoot, 'skills', 'general'),
-  openclaw: path.join(pkgRoot, 'skills', 'openclaw'),
-  selfHosted: path.join(pkgRoot, 'skills', 'self-hosted'),
-});
+export const pkgDirs = (pkgRoot: string): SkillsFolders =>
+  resolveSkillsFolders(pkgRoot);
 
 /**
  * The `extraDirs` entries managed mode wires, in order.
