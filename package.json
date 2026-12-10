@@ -133,8 +133,7 @@
   "files": [
     "dist",
     "content/platform",
-    "skills",
-    "skills-self-hosted"
+    "skills"
   ],
   "jeeves": {
     "content": {

@@ -6,7 +6,8 @@
  * @remarks
  * Content: SOUL.md/AGENTS.md managed blocks (user content preserved),
  * core config if missing. Never TOOLS.md, HEARTBEAT.md, anything under
- * `skills/` or the spec templates (jeeves-tools ships those). Plugins: one
+ * `skills/` or the spec templates (the skills, `jeeves-specs` among them,
+ * load in place from this package). Plugins: one
  * `config set --batch-file` with plugin config and hook access (plugins that
  * declare conversation hooks), then one standard
  * `openclaw plugins install npm:<pkg>\@<ver> --pin --accept-capabilities --force`
@@ -92,7 +93,7 @@ export function registerInstallCommand(program: Command): void {
   command;
   addPostPluginOptions(
     command,
-    'Skills: wire skills/ and skills-self-hosted/ (default on a fresh install)',
+    'Skills: also wire skills/self-hosted/ (default on a fresh install)',
   );
   command
     .option('--content-only', 'Render platform content only; skip plugins')

@@ -5,12 +5,18 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeRunner, fakeTempFiles, ok } from '../plugins/fakePorts.js';
 import { runSkillsCommand } from './skillsCommand.js';
-import { GET, logger, useSkillsFixture } from './skillsTestKit.js';
+import {
+  GET,
+  logger,
+  managedDirs,
+  selfHostedDirs,
+  useSkillsFixture,
+} from './skillsTestKit.js';
 
 const fx = useSkillsFixture();
 
 describe('runSkillsCommand install', () => {
-  it('fresh install wires both folders (self-hosted default)', async () => {
+  it('fresh install wires all three folders (self-hosted default)', async () => {
     const { runner, lines: calls } = fakeRunner({
       [GET]: ok(JSON.stringify({})),
     });
@@ -28,10 +34,7 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [
-          path.join(fx.pkgRoot, 'skills'),
-          path.join(fx.pkgRoot, 'skills-self-hosted'),
-        ],
+        value: selfHostedDirs(fx.pkgRoot),
       },
     ]);
     expect(
@@ -41,7 +44,7 @@ describe('runSkillsCommand install', () => {
     ).toBe(true);
   });
 
-  it('--managed wires the generic folder only', async () => {
+  it('--managed wires general and openclaw only', async () => {
     const { runner } = fakeRunner({ [GET]: ok(JSON.stringify({})) });
     const temp = fakeTempFiles();
 
@@ -57,16 +60,13 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [path.join(fx.pkgRoot, 'skills')],
+        value: managedDirs(fx.pkgRoot),
       },
     ]);
   });
 
   it('second install is a no-op and makes no mutating call', async () => {
-    const extraDirs = [
-      path.join(fx.pkgRoot, 'skills'),
-      path.join(fx.pkgRoot, 'skills-self-hosted'),
-    ];
+    const extraDirs = selfHostedDirs(fx.pkgRoot);
     const { runner, lines } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
     });
@@ -92,10 +92,7 @@ describe('runSkillsCommand install', () => {
   });
 
   it('self-hosted -> --managed removes the self-hosted entry', async () => {
-    const extraDirs = [
-      path.join(fx.pkgRoot, 'skills'),
-      path.join(fx.pkgRoot, 'skills-self-hosted'),
-    ];
+    const extraDirs = selfHostedDirs(fx.pkgRoot);
     const { runner } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
     });
@@ -113,13 +110,13 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [path.join(fx.pkgRoot, 'skills')],
+        value: managedDirs(fx.pkgRoot),
       },
     ]);
   });
 
   it('managed -> --self-hosted adds the self-hosted entry', async () => {
-    const extraDirs = [path.join(fx.pkgRoot, 'skills')];
+    const extraDirs = managedDirs(fx.pkgRoot);
     const { runner } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
     });
@@ -137,15 +134,12 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [
-          path.join(fx.pkgRoot, 'skills'),
-          path.join(fx.pkgRoot, 'skills-self-hosted'),
-        ],
+        value: selfHostedDirs(fx.pkgRoot),
       },
     ]);
   });
 
-  it('replaces a stale entry (nvm/Node change)', async () => {
+  it('migrates a pre-0.16 skills/ entry from an old install (nvm/Node change)', async () => {
     const stale = path.join(
       'C:',
       'old-node',
@@ -171,7 +165,7 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [path.join(fx.pkgRoot, 'skills')],
+        value: managedDirs(fx.pkgRoot),
       },
     ]);
   });
@@ -195,11 +189,7 @@ describe('runSkillsCommand install', () => {
     expect(temp.batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [
-          '/alice/skills',
-          '/bob/skills',
-          path.join(fx.pkgRoot, 'skills'),
-        ],
+        value: ['/alice/skills', '/bob/skills', ...managedDirs(fx.pkgRoot)],
       },
     ]);
   });

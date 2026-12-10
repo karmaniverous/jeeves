@@ -12,6 +12,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach } from 'vitest';
 
+import { resolveSkillsFolders, type SkillsFolders } from './skillsFolders.js';
+
 /** `config get` for the skills slice. */
 export const GET = 'openclaw config get skills --json';
 
@@ -37,9 +39,40 @@ export function logger(): { log: (l: string) => void; lines: string[] } {
   };
 }
 
+/**
+ * The package's three skill folders under a fake package root.
+ *
+ * @param pkgRoot - The fake package root.
+ * @returns The folder paths.
+ */
+export const pkgDirs = (pkgRoot: string): SkillsFolders =>
+  resolveSkillsFolders(pkgRoot);
+
+/**
+ * The `extraDirs` entries managed mode wires, in order.
+ *
+ * @param pkgRoot - The fake package root.
+ * @returns general, openclaw.
+ */
+export const managedDirs = (pkgRoot: string): string[] => {
+  const d = pkgDirs(pkgRoot);
+  return [d.general, d.openclaw];
+};
+
+/**
+ * The `extraDirs` entries self-hosted mode wires, in order.
+ *
+ * @param pkgRoot - The fake package root.
+ * @returns general, openclaw, self-hosted.
+ */
+export const selfHostedDirs = (pkgRoot: string): string[] => [
+  ...managedDirs(pkgRoot),
+  pkgDirs(pkgRoot).selfHosted,
+];
+
 /** Per-test fixture paths. */
 export interface SkillsFixture {
-  /** Fake package root holding `skills/` and `skills-self-hosted/`. */
+  /** Fake package root holding `skills/{general,openclaw,self-hosted}/`. */
   pkgRoot: string;
   /** A temp folder standing in for the workspace `skills/`. */
   workspaceSkillsDir: string;
@@ -54,10 +87,11 @@ export function useSkillsFixture(): SkillsFixture {
   const fx: SkillsFixture = { pkgRoot: '', workspaceSkillsDir: '' };
   beforeEach(() => {
     fx.pkgRoot = mkdtempSync(path.join(tmpdir(), 'jeeves-pkg-'));
-    mkdirSync(path.join(fx.pkgRoot, 'skills'));
-    mkdirSync(path.join(fx.pkgRoot, 'skills-self-hosted'));
-    makeSkill(path.join(fx.pkgRoot, 'skills'), 'jeeves-platform');
-    makeSkill(path.join(fx.pkgRoot, 'skills-self-hosted'), 'jeeves-onboarding');
+    const dirs = pkgDirs(fx.pkgRoot);
+    for (const dir of Object.values(dirs)) mkdirSync(dir, { recursive: true });
+    makeSkill(dirs.general, 'jeeves-platform');
+    makeSkill(dirs.openclaw, 'jeeves-cli');
+    makeSkill(dirs.selfHosted, 'jeeves-onboarding');
     fx.workspaceSkillsDir = mkdtempSync(
       path.join(tmpdir(), 'jeeves-ws-skills-'),
     );

@@ -20,7 +20,7 @@ Parts live at the layer that shares them, and each delivering package assembles 
 | Component | `<c>-core` | The component's common parts: always-on rules, the core of its guide |
 | Delivery family | `<c>-mcp` | Parts every MCP-based delivery shares (the service's `/mcp`, a Claude plugin), and the MCP tool selection |
 | Delivery | `<c>-claude`, `<c>-openclaw`, the service | Parts only that delivery uses |
-| External | a content package (`@karmaniverous/jeeves-skills`, …) | Parts maintained outside any component, read through [recipes](#recipes-one-definition-two-contexts) |
+| External | a content package (any installed package with Markdown parts) | Parts maintained outside any component, read through [recipes](#recipes-one-definition-two-contexts) |
 
 Within a package, parts live in one `content/` directory at the package root, named for what they hold. `guides/` and `skills/` read directly stay where they are.
 
@@ -153,7 +153,7 @@ The same files ship in the package under `content/platform/`, named in `package.
 
 ## Recipes: one definition, two contexts
 
-Some parts come from outside the component's own bundle: another package (a content package such as the planned `@karmaniverous/jeeves-skills`, or jeeves' own platform parts) or a file. And the same document is often delivered twice: a service serves it over `/mcp` at run time, and a plugin ships it as a `SKILL.md` file. So a document is defined once, as a **recipe**, and evaluated in the context of each delivery.
+Some parts come from outside the component's own bundle: another package (a content package, or jeeves' own platform parts and skills) or a file. And the same document is often delivered twice: a service serves it over `/mcp` at run time, and a plugin ships it as a `SKILL.md` file. So a document is defined once, as a **recipe**, and evaluated in the context of each delivery.
 
 ### Where each delivery gets its text
 
@@ -174,7 +174,7 @@ A `ContentRecipe` is an ordered list of parts, defined once in the layer that ow
 
 - a **string**: static text, usually a bundled `.md` import;
 - **`fileSource(path, options?)`**: a file, absolute or relative to the root of the package that evaluates the recipe (the nearest folder with a `package.json` at or above `from`, so a nested one such as `dist/esm/package.json` counts; outside any package, the folder `from` is in). A relative path in a recipe shared between packages therefore names a different file in each evaluating package: for a shared recipe's own parts use bundled strings or `packageSource`, and keep `fileSource` for files the evaluating package or its operator owns;
-- **`packageSource(pkg, ref, options?)`**: a part of an installed package. `ref` is a part name from the package's `jeeves.content` map, or a path inside the package (`skills/jeeves-design/SKILL.md`): a `ref` containing `/` or ending in `.md` is a path, anything else a name.
+- **`packageSource(pkg, ref, options?)`**: a part of an installed package. `ref` is a part name from the package's `jeeves.content` map, or a path inside the package (`skills/general/jeeves-specs/SKILL.md`): a `ref` containing `/` or ending in `.md` is a path, anything else a name.
 
 The factories and types come from the browser-safe `/content` entry point and only describe a part (frozen plain data, validated, no I/O), so a recipe can live in a browser-safe package. The package that defines a recipe depends on `@karmaniverous/jeeves` as a regular dependency, not a dev dependency: the recipe module itself calls `fileSource` and `packageSource` from `/content` when it is imported, and a Rollup config that externalises only `dependencies` would otherwise bundle jeeves into it.
 
@@ -197,8 +197,8 @@ export const GUIDE: ContentRecipe = [
     fallback: platformContent.destructiveConfirmation,
   }),
   packageSource(
-    '@karmaniverous/jeeves-skills',
-    'skills/jeeves-design/SKILL.md',
+    '@karmaniverous/jeeves',
+    'skills/general/jeeves-specs/SKILL.md',
     { select: { heading: 'Specs' } },
   ),
 ];

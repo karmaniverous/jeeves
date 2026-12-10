@@ -75,5 +75,35 @@ describe('defaultShadowSources', () => {
     expect(sources[6].label).toBe(
       `plugin skills (${path.join(state, 'plugin-skills')})`,
     );
+    // Only the other extraDirs entry is searched with OpenClaw's extraDirs
+    // depth rule; every other source goes 6 levels deep.
+    expect(sources.map((s) => s.extraDir === true)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+});
+
+describe('findShadows depth', () => {
+  it('searches an extraDirs source 2 levels deep and any other source 6', () => {
+    const extra = path.join(root, 'extra');
+    const workshop = path.join(root, 'workshop-skills');
+    skill(path.join(extra, 'a', 'b', 'deep'), 'deep');
+    skill(path.join(workshop, 'a', 'b', 'deep'), 'deep');
+
+    expect(
+      findShadows(
+        ['deep'],
+        [
+          { label: 'extraDirs entry', dir: extra, extraDir: true },
+          { label: 'workshop', dir: workshop },
+        ],
+      ),
+    ).toEqual({ deep: ['workshop'] });
   });
 });

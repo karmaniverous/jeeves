@@ -7,8 +7,8 @@
  * the CLI bundle at build time (`markdownPlugin`) and are not shipped as
  * files. Not part of the library API: `jeeves install` is the sole writer of
  * this content.
- * The spec templates ship with the `jeeves-design` skill in this package's
- * `skills/` folder.
+ * The spec templates ship with the `jeeves-specs` skill in this package's
+ * `skills/general/` folder.
  * No I/O.
  *
  * @module

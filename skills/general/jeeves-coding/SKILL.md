@@ -1,20 +1,20 @@
 ---
 name: jeeves-coding
 description: >
-  Engineering standards for writing code: coding rules, schema-first Zod, testing, dependencies, GitHub bot auth, pre-PR checklist, briefing coding sub-agents.
+  Engineering standards for writing code: coding rules, schema-first Zod, testing, dependencies, GitHub identity, pre-PR checklist, briefing coding sub-agents.
 ---
 
 # Engineering Standards
 
 These standards apply to ALL code work — whether done directly or via sub-agents. When spawning sub-agents for coding tasks, include the relevant rules in the task prompt. Sub-agents don't inherit your context — if you don't pass the rules, they don't exist.
 
-**Deciding what to build** (specs, design and architecture decisions, the development process) is covered by the `jeeves-design` skill. Its implementation stages (Stages 3–4) and its quality and release gates are carried out under this skill's standards.
+**Deciding what to build** (specs, design and architecture decisions, the development process) is covered by the `jeeves-specs` skill. Its implementation stages (Stages 3–4) and its quality and release gates are carried out under this skill's standards.
 
 ---
 
 ## Core Coding Rules
 
-Design-first principles (converge on the design before coding, services-first architecture, open-source first) are in `jeeves-design`.
+Design-first principles (converge on the design before coding, services-first architecture, open-source first) are in `jeeves-specs`.
 
 1. **Schema-first** — Runtime schema (Zod) is source of truth; TypeScript types derived via `z.infer<>`; validation centralized. Plain TypeScript `interface` declarations for config surfaces are not acceptable.
 2. **300 LOC hard limit** — If a file would exceed 300 lines, stop and decompose first. No exceptions.
@@ -108,7 +108,7 @@ The steps above are for a dependency that is broken. When an update works but ch
 
 ## Dev Workspace
 
-- **Clone location:** the directory the owner has designated for dev repos, as recorded in the workspace notes, as `<dev repos>/{org-or-userid}/{repo}`. If none is recorded, ask before cloning. Do not clone repos elsewhere.
+- **Clone location:** the directory where the owner keeps dev repos, as `<dev repos>/{org-or-userid}/{repo}`. If you don't know where that is, ask before cloning. Do not clone repos elsewhere.
 - Fresh clones are preferred over copying existing checkouts — `npm install` from registry is faster than disk-copying `node_modules`.
 - Dev directory is NOT indexed by jeeves-watcher. Dev work stays off the archive.
 
@@ -117,19 +117,14 @@ The steps above are for a dependency that is broken. When an update works but ch
 - **Windows: never round-trip source through PowerShell `Get-Content`/`Set-Content`.** It re-encodes UTF-8, so non-ASCII characters such as `§` come back as mojibake (`Â§`). Use your edit tool or Node `fs`. Before committing a bulk rewrite, grep the diff for `Â` and `â€`.
 - **Masked `${{ }}` expressions.** Tool output masking can turn GitHub Actions expressions such as `${{ github.token }}` into three asterisks, which then get written into the file. After writing any workflow or other YAML file: grep it for three asterisks (expect none) and check it parses (`python3 -c "import yaml;yaml.safe_load(open('<file>'))"`). If it is damaged, rebuild the line with a script that writes `$` as `chr(36)`.
 
-## GitHub Auth (HARD GATE)
+## GitHub Identity
 
-- **ALL GitHub operations use the bot identity.** The bot is the account the operator logged in for this instance. Other stored `gh` logins may exist and must never be used.
-- **Before any GitHub write** (issue, comment, PR, push, review), confirm the acting account with `gh api user --jq .login`. `gh auth status` passes for whichever login is active, so it doesn't prove the bot is acting. If the login isn't the bot, stop and escalate to the operator; don't switch accounts yourself.
-- For tools that need a token in an environment variable (e.g. `GH_TOKEN`), name the account: `gh auth token --user <bot>`, inline at the point of use, so the active-account setting can't change who acts. Never print, echo, or log the token.
-- A credential step that fails (unreadable file, empty token) must stop the command. Never fall back silently to whatever login is active.
-- Where the gateway service sets `GH_CONFIG_DIR` (as on managed Linux instances), `gh` finds its login there. That is not a separate auth method: always go through `gh`.
-- Never write to GitHub as the owner's personal account.
-- If the bot identity lacks permissions, **escalate to the operator** rather than falling back to a personal account.
+- **Act only as the GitHub identity your environment gives you,** and never switch accounts yourself. On a Jeeves instance, the `jeeves-github` skill says which account acts and how to use its token.
+- **Never print, echo or log a token.** A credential step that fails (unreadable file, empty token) stops the command: never fall back to whatever other login is available.
 
 ## Pre-PR Checklist (HARD GATE)
 
-**Before creating ANY PR, run the full verification sequence. No exceptions.** Then, before calling the PR ready or requesting review, run the finishing passes and independent review in `jeeves-pr-review`.
+**Before creating ANY PR, run the full verification sequence. No exceptions.** Then, before calling the PR ready or requesting review, run the finishing passes and independent review in `jeeves-pull-requests`.
 
 1. Run all quality gates: `lint`, `typecheck`, `test`, `build`.
 2. In monorepos: run checks **from each package directory**, not just the root. Root-level runs may mask package-level failures due to config resolution differences.
@@ -175,4 +170,4 @@ Never disable lint/typecheck rules without surfacing it for discussion first. Fi
 
 ---
 
-When working in the scripts repo, also read the `jeeves-scripts` skill for repo-specific conventions.
+When working in a Jeeves instance's scripts repo, also read the instance's `jeeves-scripts` skill for repo-specific conventions.

@@ -1,5 +1,5 @@
 ---
-name: jeeves-pr-review
+name: jeeves-pull-requests
 description: >
   Finish and review a PR before human review: SOLID/DRY, test adequacy, mutation checks, docs sync, gates, CI, independent subagent review, PR description.
 ---
@@ -8,7 +8,7 @@ description: >
 
 A PR is not called ready, and no human review is requested, until every pass below has run on the pushed head and the independent review is posted and answered. The review is your own: run it yourself rather than waiting for an external reviewer.
 
-The coding rules themselves are in `jeeves-coding`; what to build is in `jeeves-design`. This skill is the finishing procedure that proves a change meets them.
+The coding rules themselves are in `jeeves-coding`; what to build is in `jeeves-specs`. This skill is the finishing procedure that proves a change meets them.
 
 Keep a notes file from the start (passes done, SHAs, coverage figures, review id, thread outcomes). Long tasks lose older tool output; resume from the notes.
 

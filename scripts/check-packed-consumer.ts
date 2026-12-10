@@ -69,7 +69,12 @@ const requiredFiles = [
   'dist/cli/jeeves/index.js',
 ];
 /** Directories the tarball must contain at least one file under. */
-const requiredDirs = ['content/platform/', 'skills/', 'skills-self-hosted/'];
+const requiredDirs = [
+  'content/platform/',
+  'skills/general/',
+  'skills/openclaw/',
+  'skills/self-hosted/',
+];
 /** Files the tarball must not contain (spec 5.7, Q6). */
 const forbiddenFiles = ['content/agents-section.md', 'content/soul-section.md'];
 

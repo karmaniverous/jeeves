@@ -1,5 +1,5 @@
 ---
-name: aws-ssm-remote-ops
+name: jeeves-aws-ssm
 description: >
   Run commands on EC2 via AWS SSM: scripts without quoting failures, comparing secrets unprinted, approved Secrets Manager changes, box edits, AccessDenied.
 ---

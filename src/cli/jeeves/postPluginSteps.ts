@@ -42,7 +42,8 @@ export function addPostPluginOptions(
     'Skip the OpenClaw dist patch step (jeeves patch-openclaw)',
   );
   addSkillsModeOptions(command, {
-    managed: 'Skills: wire skills/ only (jeeves skills install --managed)',
+    managed:
+      'Skills: wire skills/general/ and skills/openclaw/ only (jeeves skills install --managed)',
     selfHosted: selfHostedHelp,
   });
 }
