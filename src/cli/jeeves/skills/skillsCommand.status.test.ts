@@ -9,6 +9,9 @@ import {
   GET,
   logger,
   makeSkill,
+  managedDirs,
+  pkgDirs,
+  selfHostedDirs,
   UNSET_NOT_SET,
   useSkillsFixture,
 } from './skillsTestKit.js';
@@ -17,10 +20,7 @@ const fx = useSkillsFixture();
 
 describe('runSkillsCommand uninstall', () => {
   it("removes only this package's entries and unsets when empty", async () => {
-    const extraDirs = [
-      path.join(fx.pkgRoot, 'skills'),
-      path.join(fx.pkgRoot, 'skills-self-hosted'),
-    ];
+    const extraDirs = selfHostedDirs(fx.pkgRoot);
     const { runner, lines } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
       'openclaw config unset': ok(),
@@ -39,7 +39,7 @@ describe('runSkillsCommand uninstall', () => {
   });
 
   it("preserves other users' entries", async () => {
-    const extraDirs = ['/alice/skills', path.join(fx.pkgRoot, 'skills')];
+    const extraDirs = ['/alice/skills', ...managedDirs(fx.pkgRoot)];
     const { runner } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
     });
@@ -61,10 +61,7 @@ describe('runSkillsCommand uninstall', () => {
 
 describe('runSkillsCommand status', () => {
   it('reports mode, folders, provided skills and shadowing; exits 0', async () => {
-    const extraDirs = [
-      path.join(fx.pkgRoot, 'skills'),
-      path.join(fx.pkgRoot, 'skills-self-hosted'),
-    ];
+    const extraDirs = selfHostedDirs(fx.pkgRoot);
     const { runner } = fakeRunner({
       [GET]: ok(JSON.stringify({ load: { extraDirs } })),
     });
@@ -83,9 +80,13 @@ describe('runSkillsCommand status', () => {
     expect(result).toEqual({ exitCode: 0, changed: false });
     expect(lines[0]).toBe('mode: self-hosted');
     expect(lines).toContain(
-      `skills/: ${path.join(fx.pkgRoot, 'skills')} — wired`,
+      `skills/general/: ${pkgDirs(fx.pkgRoot).general} — wired`,
+    );
+    expect(lines).toContain(
+      `skills/openclaw/: ${pkgDirs(fx.pkgRoot).openclaw} — wired`,
     );
     expect(lines).toContain('  jeeves-platform');
+    expect(lines).toContain('  jeeves-cli');
     expect(lines).toContain('  jeeves-onboarding (also in: workspace skills/)');
   });
 

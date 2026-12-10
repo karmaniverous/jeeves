@@ -78,7 +78,7 @@ Each budget measures the full rendered block (markers, stamp, and title included
 | Content | Home |
 | --- | --- |
 | Platform identity and protocols | SOUL/AGENTS managed blocks (this package) |
-| Platform how-to and reference | Core's platform skills (`skills/`, `skills-self-hosted/`), loaded via `jeeves skills` |
+| Platform how-to and reference | Core's platform skills (`skills/general/`, `skills/openclaw/`, `skills/self-hosted/`), loaded via `jeeves skills` |
 | Component rules that must always be in context | The component plugin's `before_prompt_build` hook (`registerPromptContext`) |
 | Component how-to | The component plugin's own skill (manifest `skills`) |
 | Live state (counts, health, versions) | The component's `*_status` tool |

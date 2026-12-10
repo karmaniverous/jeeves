@@ -7,8 +7,8 @@
  * @remarks
  * Unlike `jeeves-scripts skills`, this command never prompts: every
  * mutation applies directly (`--dry-run` previews instead). `--managed`
- * wires `skills/` only; `--self-hosted` wires both `skills/` and
- * `skills-self-hosted/`; with neither, the mode is inferred from the
+ * wires `skills/general/` and `skills/openclaw/`; `--self-hosted` also
+ * wires `skills/self-hosted/`; with neither, the mode is inferred from the
  * current wiring (see `skillsModel.ts`). `status` is read-only and never
  * fails on shadowing. Programmatic entry point ({@link runSkillsCommand})
  * used by `jeeves install`/`update`/`uninstall`/`status`. Internal: not
@@ -161,8 +161,9 @@ export async function runSkillsCommand(
     if (action === 'status') {
       const mode = inferMode(context);
       const providedSkills = {
-        generic: discoverSkillNames(folders.generic),
-        selfHosted: discoverSkillNames(folders.selfHosted),
+        general: discoverSkillNames(folders.general, true),
+        openclaw: discoverSkillNames(folders.openclaw, true),
+        selfHosted: discoverSkillNames(folders.selfHosted, true),
       };
       const sources =
         options.shadowSources ??
@@ -172,7 +173,7 @@ export async function runSkillsCommand(
           isOwnEntry: (entry) => isOwnEntry(entry, folders),
         });
       const shadows = findShadows(
-        [...providedSkills.generic, ...providedSkills.selfHosted],
+        Object.values(providedSkills).flat(),
         sources,
       );
       for (const line of statusLines(context, {

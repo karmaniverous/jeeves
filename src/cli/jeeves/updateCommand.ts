@@ -65,7 +65,7 @@ export function registerUpdateCommand(program: Command): void {
   addPluginOptions(command);
   addPostPluginOptions(
     command,
-    'Skills: wire skills/ and skills-self-hosted/ (default: keep the current mode)',
+    'Skills: also wire skills/self-hosted/ (default: keep the current mode)',
   );
   command
     .option(

@@ -110,11 +110,11 @@ export function registerSkillsCommand(
   const install = skills
     .command('install')
     .description(
-      'Wire skills/ (--managed) or skills/ and skills-self-hosted/ (--self-hosted, default on a fresh install) into skills.load.extraDirs',
+      'Wire skills/general/ and skills/openclaw/ (--managed), plus skills/self-hosted/ (--self-hosted, default on a fresh install), into skills.load.extraDirs',
     );
   addSkillsModeOptions(install, {
-    managed: 'Wire skills/ only',
-    selfHosted: 'Wire both skills/ and skills-self-hosted/',
+    managed: 'Wire skills/general/ and skills/openclaw/ only',
+    selfHosted: 'Also wire skills/self-hosted/',
   });
   addSubOptions(install, true);
   install.action(async (opts: SkillsSubOptions) => {

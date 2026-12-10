@@ -92,7 +92,7 @@ export function registerInstallCommand(program: Command): void {
   command;
   addPostPluginOptions(
     command,
-    'Skills: wire skills/ and skills-self-hosted/ (default on a fresh install)',
+    'Skills: also wire skills/self-hosted/ (default on a fresh install)',
   );
   command
     .option('--content-only', 'Render platform content only; skip plugins')

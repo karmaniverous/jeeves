@@ -8,13 +8,13 @@ description: >
 
 These standards apply to ALL code work — whether done directly or via sub-agents. When spawning sub-agents for coding tasks, include the relevant rules in the task prompt. Sub-agents don't inherit your context — if you don't pass the rules, they don't exist.
 
-**Deciding what to build** (specs, design and architecture decisions, the development process) is covered by the `jeeves-design` skill. Its implementation stages (Stages 3–4) and its quality and release gates are carried out under this skill's standards.
+**Deciding what to build** (specs, design and architecture decisions, the development process) is covered by the `jeeves-specs` skill. Its implementation stages (Stages 3–4) and its quality and release gates are carried out under this skill's standards.
 
 ---
 
 ## Core Coding Rules
 
-Design-first principles (converge on the design before coding, services-first architecture, open-source first) are in `jeeves-design`.
+Design-first principles (converge on the design before coding, services-first architecture, open-source first) are in `jeeves-specs`.
 
 1. **Schema-first** — Runtime schema (Zod) is source of truth; TypeScript types derived via `z.infer<>`; validation centralized. Plain TypeScript `interface` declarations for config surfaces are not acceptable.
 2. **300 LOC hard limit** — If a file would exceed 300 lines, stop and decompose first. No exceptions.
@@ -124,7 +124,7 @@ The steps above are for a dependency that is broken. When an update works but ch
 
 ## Pre-PR Checklist (HARD GATE)
 
-**Before creating ANY PR, run the full verification sequence. No exceptions.** Then, before calling the PR ready or requesting review, run the finishing passes and independent review in `jeeves-pr-review`.
+**Before creating ANY PR, run the full verification sequence. No exceptions.** Then, before calling the PR ready or requesting review, run the finishing passes and independent review in `jeeves-pull-requests`.
 
 1. Run all quality gates: `lint`, `typecheck`, `test`, `build`.
 2. In monorepos: run checks **from each package directory**, not just the root. Root-level runs may mask package-level failures due to config resolution differences.

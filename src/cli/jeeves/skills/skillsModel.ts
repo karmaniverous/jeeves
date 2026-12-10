@@ -4,19 +4,24 @@
  * and the status report. No I/O.
  *
  * @remarks
- * `--managed` wires only `skills/`; `--self-hosted` wires both folders.
- * With no flag, the mode is inferred from `skills.load.extraDirs`: the
- * self-hosted folder (current or stale) wired means self-hosted; only the
- * generic folder wired means managed; nothing wired (fresh install) means
- * self-hosted. `install` is idempotent, preserves every other entry and
- * its position, replaces a stale copy of either folder (a path ending in
- * `/node_modules/@karmaniverous/jeeves/skills[-self-hosted]` that no
- * longer matches the running package's own location, e.g. after an
- * nvm/Node change) with the current path, and drops the self-hosted
- * folder when the mode is managed. `uninstall` removes exactly this
- * package's entries (current and stale, both folders) and unsets
- * `skills.load.extraDirs` (and `skills.load` if that empties it) rather
- * than leaving `[]`.
+ * `--managed` wires `skills/general/` and `skills/openclaw/`;
+ * `--self-hosted` also wires `skills/self-hosted/`. With no flag, the mode
+ * is inferred from `skills.load.extraDirs`: the self-hosted folder wired
+ * (current, stale or the pre-0.16 `skills-self-hosted/`) means
+ * self-hosted; only other folders of this package wired means managed;
+ * nothing wired (fresh install) means self-hosted.
+ *
+ * `install` is idempotent and preserves every other entry and its
+ * position. It replaces a stale copy of a folder (a path ending in
+ * `/node_modules/@karmaniverous/jeeves/skills/<group>` that no longer
+ * matches the running package's own location, e.g. after an nvm/Node
+ * change) with the current path, migrates the pre-0.16 entries in place
+ * (`skills/`, which would now also load `skills/self-hosted/`, becomes
+ * `skills/general/` and `skills/openclaw/`; `skills-self-hosted/` becomes
+ * `skills/self-hosted/`), and drops the self-hosted folder when the mode is
+ * managed. `uninstall` removes exactly this package's entries (current,
+ * stale and pre-0.16) and unsets `skills.load.extraDirs` (and
+ * `skills.load` if that empties it) rather than leaving `[]`.
  *
  * @module
  */
@@ -24,7 +29,7 @@
 import { z } from 'zod';
 
 import type { ConfigSetOperation } from '../plugins/openclawCommands.js';
-import type { SkillsFolders } from './skillsFolders.js';
+import { SKILL_GROUP_DIRS, type SkillsFolders } from './skillsFolders.js';
 
 /** Which folder(s) `jeeves skills` wires. */
 export type SkillsMode = 'managed' | 'selfHosted';
@@ -42,7 +47,7 @@ export type SkillsConfig = z.infer<typeof skillsConfigSchema>;
 
 /** What a command works on. */
 export interface SkillsContext {
-  /** This package's two skill folders. */
+  /** This package's three skill folders. */
   folders: SkillsFolders;
   /** OpenClaw's current `skills` config block. */
   config: SkillsConfig;
@@ -56,17 +61,43 @@ export interface SkillsChange {
   unsets: string[];
 }
 
-/** One of this package's two skill folders. */
+/** One of this package's three skill folders. */
 type FolderKey = keyof SkillsFolders;
+
+/** Every folder, in wiring and report order. */
+const FOLDER_KEYS: readonly FolderKey[] = ['general', 'openclaw', 'selfHosted'];
+
+/** The folders each mode wires, in order. */
+const MODE_FOLDERS: Readonly<Record<SkillsMode, readonly FolderKey[]>> = {
+  managed: ['general', 'openclaw'],
+  selfHosted: ['general', 'openclaw', 'selfHosted'],
+};
+
+/** The installed package's location, as it ends every entry of ours. */
+const PACKAGE_SUFFIX = '/node_modules/@karmaniverous/jeeves';
 
 /**
  * Path suffix identifying each folder in any install location, so a
  * stale copy (e.g. after an nvm/Node change) is still recognised.
  */
 const FOLDER_SUFFIX: Readonly<Record<FolderKey, string>> = {
-  generic: '/node_modules/@karmaniverous/jeeves/skills',
-  selfHosted: '/node_modules/@karmaniverous/jeeves/skills-self-hosted',
+  general: `${PACKAGE_SUFFIX}/${SKILL_GROUP_DIRS.general}`,
+  openclaw: `${PACKAGE_SUFFIX}/${SKILL_GROUP_DIRS.openclaw}`,
+  selfHosted: `${PACKAGE_SUFFIX}/${SKILL_GROUP_DIRS.selfHosted}`,
 };
+
+/**
+ * The pre-0.16 folders (the running package's own, or any install
+ * location's), and the folders that replace each: `skills/` held every instance's skills; `skills-self-hosted/` the
+ * self-hosted one.
+ */
+const LEGACY_FOLDERS: readonly {
+  dir: string;
+  replacedBy: readonly FolderKey[];
+}[] = [
+  { dir: 'skills', replacedBy: ['general', 'openclaw'] },
+  { dir: 'skills-self-hosted', replacedBy: ['selfHosted'] },
+];
 
 /** Normalize a path for comparison: forward slashes, no trailing slash. */
 const normalize = (value: string): string =>
@@ -76,34 +107,50 @@ const normalize = (value: string): string =>
 const samePath = (a: string, b: string): boolean =>
   normalize(a) === normalize(b);
 
-/** How an `extraDirs` entry relates to one of this package's folders. */
-interface EntryKind {
-  /** Which folder. */
-  folder: FolderKey;
-  /** `true` when it is an old install location, not the running package's. */
-  stale: boolean;
-}
+/** How an `extraDirs` entry relates to this package's folders. */
+type EntryKind =
+  /** One folder: the running package's (`stale: false`) or an old copy. */
+  | { kind: 'folder'; folder: FolderKey; stale: boolean }
+  /** A pre-0.16 folder, standing for the folders that replace it. */
+  | { kind: 'legacy'; replacedBy: readonly FolderKey[] };
 
 /**
- * Classify an `extraDirs` entry as one of this package's folders (current
- * or stale), or `undefined` for anyone else's entry.
+ * Classify an `extraDirs` entry as one of this package's folders (current,
+ * stale or pre-0.16), or `undefined` for anyone else's entry.
  */
 function entryKind(
   entry: string,
   folders: SkillsFolders,
 ): EntryKind | undefined {
-  for (const folder of ['generic', 'selfHosted'] as const) {
-    if (samePath(entry, folders[folder])) return { folder, stale: false };
-    if (normalize(entry).endsWith(FOLDER_SUFFIX[folder])) {
-      return { folder, stale: true };
-    }
+  for (const folder of FOLDER_KEYS) {
+    if (samePath(entry, folders[folder]))
+      return { kind: 'folder', folder, stale: false };
+    if (normalize(entry).endsWith(FOLDER_SUFFIX[folder]))
+      return { kind: 'folder', folder, stale: true };
   }
-  return undefined;
+  // The running package's root: `general` is `<root>/skills/general`.
+  const root = normalize(folders.general).slice(
+    0,
+    -`/${SKILL_GROUP_DIRS.general}`.length,
+  );
+  const legacy = LEGACY_FOLDERS.find(
+    (l) =>
+      samePath(entry, `${root}/${l.dir}`) ||
+      normalize(entry).endsWith(`${PACKAGE_SUFFIX}/${l.dir}`),
+  );
+  return legacy ? { kind: 'legacy', replacedBy: legacy.replacedBy } : undefined;
 }
 
+/** The folders an entry stands for (none for anyone else's entry). */
+const foldersOf = (entry: string, folders: SkillsFolders): FolderKey[] => {
+  const kind = entryKind(entry, folders);
+  if (!kind) return [];
+  return kind.kind === 'folder' ? [kind.folder] : [...kind.replacedBy];
+};
+
 /**
- * Whether an `extraDirs` entry is one of this package's folders (either
- * folder, current or stale).
+ * Whether an `extraDirs` entry is one of this package's folders (any
+ * folder, current, stale or pre-0.16).
  *
  * @param entry - An `extraDirs` entry.
  * @param folders - This package's folders.
@@ -111,13 +158,6 @@ function entryKind(
  */
 export const isOwnEntry = (entry: string, folders: SkillsFolders): boolean =>
   entryKind(entry, folders) !== undefined;
-
-/** Whether an entry is this package's `folder` (current or stale). */
-const isFolder = (
-  entry: string,
-  folders: SkillsFolders,
-  folder: FolderKey,
-): boolean => entryKind(entry, folders)?.folder === folder;
 
 /**
  * Resolve `--managed`/`--self-hosted` into a mode, or `undefined` when
@@ -142,29 +182,28 @@ export function resolveModeFlag(
 
 /**
  * Infer the mode from the current wiring (spec section 5 scope C; Decision 71):
- * self-hosted folder wired (current or stale) wins; else only the generic
- * folder wired means managed; nothing wired (fresh install) means
- * self-hosted. Never flips a mode `install` already applied.
+ * the self-hosted folder wired (current, stale or pre-0.16) wins; else any
+ * other folder of this package wired means managed; nothing wired (fresh
+ * install) means self-hosted. Never flips a mode `install` already applied.
  *
  * @param context - Folders and current config.
  * @returns The inferred mode.
  */
 export function inferMode(context: SkillsContext): SkillsMode {
-  const extraDirs = context.config.load?.extraDirs ?? [];
-  if (extraDirs.some((e) => isFolder(e, context.folders, 'selfHosted'))) {
-    return 'selfHosted';
-  }
-  if (extraDirs.some((e) => isFolder(e, context.folders, 'generic'))) {
-    return 'managed';
-  }
+  const wired = (context.config.load?.extraDirs ?? []).flatMap((e) =>
+    foldersOf(e, context.folders),
+  );
+  if (wired.includes('selfHosted')) return 'selfHosted';
+  if (wired.length > 0) return 'managed';
   return 'selfHosted';
 }
 
 /**
  * The change `install` makes: idempotent, preserves every other entry and
- * its position, replaces a stale copy of either of this package's folders
- * with its current path, and drops the self-hosted folder when `mode` is
- * `managed`. Empty when `extraDirs` is already in the desired state.
+ * its position, puts each of this package's entries (current, stale or
+ * pre-0.16) back as the current path of every folder it stands for that
+ * `mode` wires (once each), and appends any folder still missing. Empty
+ * when `extraDirs` is already in the desired state.
  *
  * @param context - Folders and current config.
  * @param mode - The mode to wire (explicit flag, or {@link inferMode}).
@@ -175,24 +214,23 @@ export function installChange(
   mode: SkillsMode,
 ): SkillsChange {
   const { folders } = context;
+  const wanted = MODE_FOLDERS[mode];
   const extraDirs = context.config.load?.extraDirs ?? [];
+  const placed = new Set<FolderKey>();
   const next: string[] = [];
   for (const entry of extraDirs) {
-    const kind = entryKind(entry, folders);
-    if (!kind) next.push(entry);
-    else if (kind.folder === 'generic' || mode === 'selfHosted') {
-      next.push(folders[kind.folder]);
+    if (!isOwnEntry(entry, folders)) {
+      next.push(entry);
+      continue;
+    }
+    for (const folder of foldersOf(entry, folders)) {
+      if (!wanted.includes(folder) || placed.has(folder)) continue;
+      placed.add(folder);
+      next.push(folders[folder]);
     }
   }
-  if (!next.some((entry) => samePath(entry, folders.generic))) {
-    next.push(folders.generic);
-  }
-  if (
-    mode === 'selfHosted' &&
-    !next.some((entry) => samePath(entry, folders.selfHosted))
-  ) {
-    next.push(folders.selfHosted);
-  }
+  for (const folder of wanted)
+    if (!placed.has(folder)) next.push(folders[folder]);
 
   const changed =
     next.length !== extraDirs.length ||
@@ -211,7 +249,7 @@ const onlyKey = (
 
 /**
  * The change `uninstall` makes: removes exactly this package's entries
- * (current and stale, both folders) and nothing else; unsets
+ * (current, stale and pre-0.16, every folder) and nothing else; unsets
  * `skills.load.extraDirs` (and `skills.load` if that empties it) rather
  * than leaving `[]`. Empty when nothing of this package's is wired.
  *
@@ -239,7 +277,11 @@ export function uninstallChange(context: SkillsContext): SkillsChange {
 /** Folder wiring states for {@link statusLines}. */
 type FolderState = 'wired' | 'missing' | `stale (wired as ${string})`;
 
-/** The wiring state of one of this package's folders. */
+/**
+ * The wiring state of one of this package's folders: `wired` at the
+ * running package's path, else `stale` when an old copy or a pre-0.16
+ * entry stands for it, else `missing`.
+ */
 function folderState(
   extraDirs: readonly string[],
   folders: SkillsFolders,
@@ -248,20 +290,14 @@ function folderState(
   if (extraDirs.some((entry) => samePath(entry, folders[which]))) {
     return 'wired';
   }
-  const stale = extraDirs.find((entry) => {
-    const kind = entryKind(entry, folders);
-    return kind?.folder === which && kind.stale;
-  });
+  const stale = extraDirs.find((entry) =>
+    foldersOf(entry, folders).includes(which),
+  );
   return stale ? `stale (wired as ${stale})` : 'missing';
 }
 
 /** Skill names each folder provides, for {@link statusLines}. */
-export interface SkillsProvided {
-  /** Skills under `skills/`. */
-  generic: readonly string[];
-  /** Skills under `skills-self-hosted/`. */
-  selfHosted: readonly string[];
-}
+export type SkillsProvided = Readonly<Record<FolderKey, readonly string[]>>;
 
 /** Input to {@link statusLines} beyond the context. */
 export interface SkillsStatusInput {
@@ -297,8 +333,9 @@ function folderLines(
  * The `status` report: inferred mode, each folder's wiring state and the
  * skills it provides, and every other source holding a same-named skill
  * (a higher-precedence source shadows the shipped copy; another
- * `extraDirs` entry collides with it). Never fails on shadowing: it only
- * reports.
+ * `extraDirs` entry collides with it). Each folder line is labelled with
+ * its path in the package (`skills/general/: …`). Never fails on
+ * shadowing: it only reports.
  *
  * @param context - Folders and current config.
  * @param input - Inferred mode, provided skills, and workspace skill names.
@@ -311,19 +348,14 @@ export function statusLines(
   const extraDirs = context.config.load?.extraDirs ?? [];
   return [
     `mode: ${input.mode === 'managed' ? 'managed' : 'self-hosted'}`,
-    ...folderLines(
-      'skills/',
-      context.folders.generic,
-      folderState(extraDirs, context.folders, 'generic'),
-      input.providedSkills.generic,
-      input.shadows,
-    ),
-    ...folderLines(
-      'skills-self-hosted/',
-      context.folders.selfHosted,
-      folderState(extraDirs, context.folders, 'selfHosted'),
-      input.providedSkills.selfHosted,
-      input.shadows,
+    ...FOLDER_KEYS.flatMap((folder) =>
+      folderLines(
+        `${SKILL_GROUP_DIRS[folder]}/`,
+        context.folders[folder],
+        folderState(extraDirs, context.folders, folder),
+        input.providedSkills[folder],
+        input.shadows,
+      ),
     ),
   ];
 }

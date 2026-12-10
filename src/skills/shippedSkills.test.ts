@@ -59,7 +59,8 @@ const GENERAL = 'skills/general';
 const OPENCLAW = 'skills/openclaw';
 
 /** Every folder that holds shipped skills directly. */
-const SKILL_FOLDERS = [GENERAL, OPENCLAW, 'skills-self-hosted'];
+const SELF_HOSTED = 'skills/self-hosted';
+const SKILL_FOLDERS = [GENERAL, OPENCLAW, SELF_HOSTED];
 
 /** Folders whose skills every instance gets (managed and self-hosted). */
 const EVERY_INSTANCE = [GENERAL, OPENCLAW];
@@ -115,22 +116,40 @@ const skillTexts = (folder: string, name: string): string[] => [
 ];
 
 describe('shipped skills', () => {
-  it('groups skills/ into general/ and openclaw/ only', () => {
+  it('groups skills/ into general/, openclaw/ and self-hosted/ only', () => {
     expect(
       readdirSync(join(root, 'skills'), { withFileTypes: true })
         .map((e) => e.name)
         .sort(),
-    ).toEqual(['general', 'openclaw']);
+    ).toEqual(['general', 'openclaw', 'self-hosted']);
+  });
+
+  it("keeps every skill within OpenClaw's reach of its wired folder", () => {
+    // A wired folder not named `skills` is searched only 2 levels deep
+    // (OpenClaw 2026.9.6 skill-root-discovery), so a SKILL.md deeper than
+    // `<folder>/<group>/<skill>/SKILL.md` would silently never load.
+    const tooDeep: string[] = [];
+    const walk = (dir: string, depth: number): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (!e.isDirectory()) continue;
+        const child = join(dir, e.name);
+        if (existsSync(join(child, 'SKILL.md'))) continue;
+        if (depth >= 2) tooDeep.push(posix.relative(root, child));
+        else walk(child, depth + 1);
+      }
+    };
+    for (const folder of SKILL_FOLDERS) walk(join(root, folder), 1);
+    expect(tooDeep).toEqual([]);
   });
 
   it('ships the general skills', () => {
     expect(skillDirs(GENERAL)).toEqual(
       expect.arrayContaining([
-        'aws-ssm-remote-ops',
+        'jeeves-aws-ssm',
         'jeeves-coding',
-        'jeeves-design',
         'jeeves-platform',
-        'jeeves-pr-review',
+        'jeeves-pull-requests',
+        'jeeves-specs',
       ]),
     );
   });
@@ -173,8 +192,8 @@ describe('shipped skills', () => {
     ]);
   });
 
-  it('points jeeves-coding at jeeves-pr-review', () => {
-    expect(read(GENERAL, 'jeeves-coding')).toContain('`jeeves-pr-review`');
+  it('points jeeves-coding at jeeves-pull-requests', () => {
+    expect(read(GENERAL, 'jeeves-coding')).toContain('`jeeves-pull-requests`');
   });
 
   it('includes every shipped skill and its linked files in the npm package', () => {
@@ -244,8 +263,8 @@ describe('shipped skills', () => {
     }
   }
 
-  it('ships the jeeves-design references', () => {
-    const refs = join(root, GENERAL, 'jeeves-design', 'references');
+  it('ships the jeeves-specs references', () => {
+    const refs = join(root, GENERAL, 'jeeves-specs', 'references');
     expect(readdirSync(refs).sort()).toEqual([
       'decision-log.md',
       'spec-index.md',
@@ -256,27 +275,22 @@ describe('shipped skills', () => {
   });
 
   it('ships the self-hosted jeeves-onboarding skill', () => {
-    expect(skillDirs('skills-self-hosted')).toEqual(
+    expect(skillDirs(SELF_HOSTED)).toEqual(
       expect.arrayContaining(['jeeves-onboarding']),
     );
   });
 
   it('ships the jeeves-onboarding checklist template', () => {
-    const refs = join(
-      root,
-      'skills-self-hosted',
-      'jeeves-onboarding',
-      'references',
-    );
+    const refs = join(root, SELF_HOSTED, 'jeeves-onboarding', 'references');
     expect(readdirSync(refs)).toContain('onboarding-checklist.md');
   });
 
   it('keeps jeeves-onboarding free of managed/operator content', () => {
-    const skill = read('skills-self-hosted', 'jeeves-onboarding');
+    const skill = read(SELF_HOSTED, 'jeeves-onboarding');
     const template = readFileSync(
       join(
         root,
-        'skills-self-hosted',
+        SELF_HOSTED,
         'jeeves-onboarding',
         'references',
         'onboarding-checklist.md',

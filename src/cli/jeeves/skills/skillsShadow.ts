@@ -36,6 +36,8 @@ export interface ShadowSource {
   label: string;
   /** Root directory to scan. */
   dir: string;
+  /** `true` for a `skills.load.extraDirs` entry (searched as OpenClaw does). */
+  extraDir?: boolean;
 }
 
 /** Inputs to {@link defaultShadowSources}. */
@@ -71,7 +73,11 @@ export function defaultShadowSources(input: ShadowSourceInput): ShadowSource[] {
     }));
   const otherExtraDirs = input.extraDirs
     .filter((entry) => !input.isOwnEntry(entry))
-    .map((entry) => ({ label: `extraDirs entry ${entry}`, dir: entry }));
+    .map((entry) => ({
+      label: `extraDirs entry ${entry}`,
+      dir: entry,
+      extraDir: true,
+    }));
 
   return [
     {
@@ -110,7 +116,7 @@ export function findShadows(
   const wanted = new Set(shipped);
   const shadows: Record<string, string[]> = {};
   for (const source of sources) {
-    for (const name of discoverSkillNames(source.dir)) {
+    for (const name of discoverSkillNames(source.dir, source.extraDir)) {
       if (!wanted.has(name)) continue;
       (shadows[name] ??= []).push(source.label);
     }

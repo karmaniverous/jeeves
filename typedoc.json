@@ -34,6 +34,7 @@
     "./guides/platform-overview.md",
     "./guides/managed-content-system.md",
     "./guides/building-a-component.md",
+    "./guides/migrating-to-0.16.md",
     "./guides/migrating-to-0.15.md",
     "./guides/migrating-to-0.14.md",
     "./guides/migrating-to-0.13.md",

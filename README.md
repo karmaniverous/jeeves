@@ -334,10 +334,16 @@ With the gateway running, OpenClaw applies plugin changes live, and the CLI says
 
 ### Skills
 
-`@karmaniverous/jeeves` ships two skill folders: `skills/` for every instance, and `skills-self-hosted/` (`jeeves-onboarding`) for instances not managed by jeeves-tools. `skills/` is grouped by where a skill can run: `skills/general/` (`jeeves-platform`, `jeeves-coding`, `jeeves-design`, `jeeves-pr-review`, `aws-ssm-remote-ops`) needs only a shell, git and GitHub, so the Claude plugin ships the same folder; `skills/openclaw/` (`jeeves-cli`) needs an OpenClaw host. OpenClaw finds skills in nested folders, so the groups need no wiring of their own. `jeeves skills install` adds them to OpenClaw's `skills.load.extraDirs`, so OpenClaw loads them in place from the installed package and `npm update -g` refreshes them; nothing is copied into the workspace.
+`@karmaniverous/jeeves` ships its skills in three folders under `skills/`, grouped by where a skill can run:
 
-- `--managed` wires `skills/` only; `--self-hosted` wires both. With neither, the mode follows the current wiring, and a fresh install is self-hosted, so re-running never switches modes.
-- `install` edits only this package's entries (exact match), replaces entries left behind under an old global `node_modules`, and keeps everything else in order. `uninstall` removes exactly this package's entries.
+- `skills/general/` (`jeeves-aws-ssm`, `jeeves-coding`, `jeeves-platform`, `jeeves-pull-requests`, `jeeves-specs`) needs only a shell, git and GitHub, so the Claude plugin ships the same folder.
+- `skills/openclaw/` (`jeeves-cli`) needs an OpenClaw host.
+- `skills/self-hosted/` (`jeeves-onboarding`) is for instances not managed by jeeves-tools.
+
+`jeeves skills install` adds each folder it wires to OpenClaw's `skills.load.extraDirs`, so OpenClaw loads them in place from the installed package and `npm update -g` refreshes them; nothing is copied into the workspace. OpenClaw searches such a folder only 2 levels deep, so a skill sits at `<folder>/<skill>/` or one grouping folder below.
+
+- `--managed` wires `skills/general/` and `skills/openclaw/`; `--self-hosted` also wires `skills/self-hosted/`. With neither, the mode follows the current wiring, and a fresh install is self-hosted, so re-running never switches modes.
+- `install` edits only this package's entries (exact match), replaces entries left behind under an old global `node_modules` and the 0.15 entries (`skills/`, `skills-self-hosted/`), and keeps everything else in order. `uninstall` removes exactly this package's entries.
 - `status` shows the mode, each folder as wired, missing or stale, the skills each provides, and every other skill source holding a skill with the same name: the workspace `skills/` and `.agents/skills/`, `~/.agents/skills`, OpenClaw's managed `skills/` and each agent's workshop skills (all of which outrank `extraDirs`, so they shadow the package's copy), and, at the same level (a collision rather than shadowing), any other `extraDirs` entry and every enabled plugin's skills (read from OpenClaw's generated `<state dir>/plugin-skills/` index). OpenClaw's own bundled skills aren't checked. It only reports.
 - No prompts: changes apply directly; `--dry-run` previews the exact `openclaw config` commands.
 - `jeeves install` and `jeeves update` run `skills install`, `jeeves uninstall` runs `skills uninstall`, and `jeeves status` includes `skills status`.

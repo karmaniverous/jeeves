@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { discoverSkillNames } from './skillsFolders.js';
+import { discoverSkillNames, maxSkillDepth } from './skillsFolders.js';
 
 let root: string;
 
@@ -37,24 +37,43 @@ describe('discoverSkillNames', () => {
   it('finds flat and grouped skills, named by frontmatter or folder', () => {
     skill(path.join(root, 'jeeves-platform'), 'jeeves-platform');
     skill(path.join(root, 'group', 'jeeves-coding'), 'jeeves-coding');
-    skill(path.join(root, 'renamed-folder'), 'jeeves-design');
+    skill(path.join(root, 'renamed-folder'), 'jeeves-specs');
     skill(path.join(root, 'bare'));
 
     expect(discoverSkillNames(root)).toEqual([
       'bare',
       'jeeves-coding',
-      'jeeves-design',
       'jeeves-platform',
+      'jeeves-specs',
     ]);
   });
 
-  it('stops at the first SKILL.md and below 6 levels', () => {
-    skill(path.join(root, 'outer'), 'outer');
-    skill(path.join(root, 'outer', 'inner'), 'inner');
-    skill(path.join(root, 'a', 'b', 'c', 'd', 'e', 'six'), 'six');
-    skill(path.join(root, 'a', 'b', 'c', 'd', 'e', 'f', 'seven'), 'seven');
+  it('searches 6 levels below a root named skills, as OpenClaw does', () => {
+    const skills = path.join(root, 'skills');
+    skill(path.join(skills, 'outer'), 'outer');
+    skill(path.join(skills, 'outer', 'inner'), 'inner');
+    skill(path.join(skills, 'a', 'b', 'c', 'd', 'e', 'six'), 'six');
+    skill(path.join(skills, 'a', 'b', 'c', 'd', 'e', 'f', 'seven'), 'seven');
 
-    expect(discoverSkillNames(root)).toEqual(['outer', 'six']);
+    expect(maxSkillDepth(skills)).toBe(6);
+    expect(discoverSkillNames(skills, true)).toEqual(['outer', 'six']);
+  });
+
+  it('searches any non-extraDirs source 6 levels deep, whatever its name', () => {
+    const workshop = path.join(root, 'workshop-skills');
+    skill(path.join(workshop, 'a', 'b', 'c', 'd', 'e', 'six'), 'six');
+
+    expect(discoverSkillNames(workshop)).toEqual(['six']);
+  });
+
+  it('searches 2 levels below an extraDirs root not named skills, as OpenClaw does', () => {
+    const general = path.join(root, 'skills', 'general');
+    skill(path.join(general, 'flat'), 'flat');
+    skill(path.join(general, 'group', 'two'), 'two');
+    skill(path.join(general, 'group', 'deeper', 'three'), 'three');
+
+    expect(maxSkillDepth(general)).toBe(2);
+    expect(discoverSkillNames(general, true)).toEqual(['flat', 'two']);
   });
 
   it('follows directory symlinks and junctions, as in plugin-skills/', () => {

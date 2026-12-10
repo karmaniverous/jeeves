@@ -1,10 +1,10 @@
 ---
-name: jeeves-design
+name: jeeves-specs
 description: >
-  Spec-driven design: does work need a spec, product specs, version planning, design and architecture decisions, dev plans, project onboarding, releases.
+  Spec-driven development: does work need a spec, product specs, version planning, design and architecture decisions, dev plans, project onboarding, releases.
 ---
 
-# Design: Spec-Driven Development
+# Specs: Spec-Driven Development
 
 This skill governs deciding **what** to build. The mechanics of building it (code standards, testing, quality gates, PR workflow) are in the `jeeves-coding` skill.
 

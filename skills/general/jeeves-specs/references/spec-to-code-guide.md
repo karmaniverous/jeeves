@@ -4,7 +4,7 @@ This document defines how developer and AI assistant collaborate to design, buil
 
 ## 1. The Spec Format
 
-A product that needs a spec (see the `jeeves-design` skill: _Do You Need a Spec?_) has one, usually plain documents in a corpus. It memorializes the conclusions of design discussion (what exists, what's being built, what's been decided) and is read first by every thread that works on the product. It is the source of work items: the dev plan is the work list.
+A product that needs a spec (see the `jeeves-specs` skill: _Do You Need a Spec?_) has one, usually plain documents in a corpus. It memorializes the conclusions of design discussion (what exists, what's being built, what's been decided) and is read first by every thread that works on the product. It is the source of work items: the dev plan is the work list.
 
 ### Two Layouts
 

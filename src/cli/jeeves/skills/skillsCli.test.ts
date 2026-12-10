@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DRY_RUN_COMPLETE } from '../cliOutput.js';
 import { failed, fakeRunner, fakeTempFiles, ok } from '../plugins/fakePorts.js';
 import { registerSkillsCommand, skillsModeFromCli } from './skillsCli.js';
+import { managedDirs, selfHostedDirs } from './skillsTestKit.js';
 
 const GET = 'openclaw config get skills --json';
 
@@ -23,7 +24,11 @@ let errors: string[];
 
 beforeEach(() => {
   pkgRoot = mkdtempSync(path.join(tmpdir(), 'jeeves-skills-cli-'));
-  for (const folder of ['skills', 'skills-self-hosted']) {
+  for (const folder of [
+    path.join('skills', 'general'),
+    path.join('skills', 'openclaw'),
+    path.join('skills', 'self-hosted'),
+  ]) {
     mkdirSync(path.join(pkgRoot, folder, 'x'), { recursive: true });
     writeFileSync(path.join(pkgRoot, folder, 'x', 'SKILL.md'), '# x');
   }
@@ -66,26 +71,23 @@ async function runCli(
 }
 
 describe('jeeves skills install', () => {
-  it('--managed wires the generic folder only', async () => {
+  it('--managed wires general and openclaw only', async () => {
     const { batch } = await runCli(['install', '--managed']);
 
     expect(batch()).toEqual([
-      { path: 'skills.load.extraDirs', value: [path.join(pkgRoot, 'skills')] },
+      { path: 'skills.load.extraDirs', value: managedDirs(pkgRoot) },
     ]);
     expect(logs).not.toContain(DRY_RUN_COMPLETE);
     expect(process.exitCode).toBeUndefined();
   });
 
-  it('--self-hosted wires both folders', async () => {
+  it('--self-hosted wires all three folders', async () => {
     const { batch } = await runCli(['install', '--self-hosted']);
 
     expect(batch()).toEqual([
       {
         path: 'skills.load.extraDirs',
-        value: [
-          path.join(pkgRoot, 'skills'),
-          path.join(pkgRoot, 'skills-self-hosted'),
-        ],
+        value: selfHostedDirs(pkgRoot),
       },
     ]);
   });
@@ -121,7 +123,7 @@ describe('jeeves skills install', () => {
 describe('jeeves skills uninstall and status', () => {
   it('uninstall removes exactly this package’s entries', async () => {
     const other = path.join(workspace, 'other-skills');
-    const extraDirs = [path.join(pkgRoot, 'skills'), other];
+    const extraDirs = [...managedDirs(pkgRoot), other];
     const { batch } = await runCli(
       ['uninstall'],
       ok(JSON.stringify({ load: { extraDirs } })),
