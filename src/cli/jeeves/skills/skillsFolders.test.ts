@@ -87,13 +87,11 @@ describe('discoverSkillNames', () => {
     expect(discoverSkillNames(pkg, true)).toEqual(['jeeves-coding', 'six']);
   });
 
-  it('gives a non-extraDirs source no nested skills/ exemption: 6 levels from the root', () => {
+  it("searches any source's nested skills/ folder 6 levels below itself, as OpenClaw does", () => {
     const workshop = path.join(root, 'workshop-skills');
-    skill(path.join(workshop, 'skills', 'a', 'b', 'c', 'd', 'six'), 'six');
-    skill(
-      path.join(workshop, 'skills', 'a', 'b', 'c', 'd', 'e', 'seven'),
-      'seven',
-    );
+    const nested = path.join(workshop, 'skills', 'a', 'b', 'c', 'd', 'e');
+    skill(path.join(nested, 'six'), 'six');
+    skill(path.join(nested, 'f', 'seven'), 'seven');
 
     expect(discoverSkillNames(workshop)).toEqual(['six']);
   });

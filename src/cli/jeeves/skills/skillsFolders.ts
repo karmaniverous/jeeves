@@ -11,9 +11,10 @@
  * holding a `SKILL.md`, with traversal stopping at the first `SKILL.md`.
  * OpenClaw looks up to 6 levels below a root, except that a
  * `skills.load.extraDirs` root not named `skills` is searched only 2 levels
- * deep (`skill-root-discovery`, OpenClaw 2026.9.6), so discovery here does
- * the same. Its name is the frontmatter
- * `name`, or the directory name when the frontmatter is missing or invalid.
+ * deep, and a `skills/` folder directly under any root is searched 6 levels
+ * below itself (`skill-root-discovery`, OpenClaw 2026.9.6), so discovery
+ * here does the same. A skill's name is the frontmatter `name`, or the
+ * directory name when the frontmatter is missing or invalid.
  *
  * @module
  */
@@ -113,11 +114,10 @@ function isDirectoryEntry(entry: fs.Dirent, fullPath: string): boolean {
  *
  * @param root - Skill root to scan.
  * @param extraDir - `true` when the root is a `skills.load.extraDirs`
- *   entry, which OpenClaw searches only to {@link maxSkillDepth}, except a
- *   `skills/` folder directly under it, which it searches as a root named
- *   `skills` (6 levels; `resolveNestedSkillsRoot` and the
- *   `nestedSkillsRootPath` exemption in OpenClaw 2026.9.6). Any other source
- *   is searched 6 levels deep.
+ *   entry, which OpenClaw searches only to {@link maxSkillDepth}; any other
+ *   source is searched 6 levels deep. Either way, a `skills/` folder
+ *   directly under the root is searched 6 levels below itself (OpenClaw
+ *   2026.9.6 queues it at depth 0 for every source).
  * @returns Skill names, sorted and de-duplicated.
  */
 export function discoverSkillNames(root: string, extraDir = false): string[] {
@@ -128,7 +128,7 @@ export function discoverSkillNames(root: string, extraDir = false): string[] {
       if (!isDirectoryEntry(entry, child)) continue;
       if (fs.existsSync(path.join(child, 'SKILL.md'))) {
         names.add(skillName(child));
-      } else if (dir === root && extraDir && entry.name === SKILLS_DIR) {
+      } else if (dir === root && entry.name === SKILLS_DIR) {
         walk(child, 1, MAX_DEPTH_SKILLS_ROOT);
       } else if (depth < maxDepth) {
         walk(child, depth + 1, maxDepth);
