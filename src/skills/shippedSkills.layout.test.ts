@@ -98,6 +98,15 @@ describe('shipped skills layout', () => {
       HOST_ONLY_PATTERNS.some((p) => p.test(text));
     expect(caught('run `jeeves skills install`')).toBe(true);
     expect(caught('openclaw config get skills.limits')).toBe(true);
+    expect(caught('`jeeves config core.workspace`')).toBe(true);
+    expect(caught('trim MEMORY.md under its budget')).toBe(true);
+    expect(caught('HEARTBEAT.md is never read')).toBe(true);
+    expect(caught('agents.defaults.bootstrapMaxChars')).toBe(true);
+    expect(caught('edit openclaw.json')).toBe(true);
+    // Naming what core writes is true anywhere: allowed.
+    expect(caught('core writes the SOUL.md and AGENTS.md managed blocks')).toBe(
+      false,
+    );
     expect(caught('the jeeves CLI writes managed blocks')).toBe(false);
   });
 

@@ -34,15 +34,21 @@ export const FLEET_PATTERNS = [
 
 /**
  * Host-only operations a `general/` skill must not name: they would be wrong
- * outside an OpenClaw host (the Claude plugin ships `general/` as is).
+ * outside an OpenClaw host (the Claude plugin ships `general/` as is). The
+ * workspace bootstrap files are caught where only a host operates on them
+ * (`MEMORY.md`, `HEARTBEAT.md`, `TOOLS.md`, `bootstrapMaxChars`); naming
+ * the SOUL.md and AGENTS.md blocks core writes is true anywhere, so allowed.
  */
 export const HOST_ONLY_PATTERNS = [
-  /\bjeeves (install|update|uninstall|skills|status|patch-openclaw)\b/,
+  /\bjeeves (install|update|uninstall|skills|status|patch-openclaw|config)\b/,
   /\bopenclaw (config|plugins|gateway|skills|cron)\b/,
+  /openclaw\.json/,
   /skills\.load/,
   /extraDirs/,
   /GH_CONFIG_DIR/,
   /sessions_spawn/,
+  /\b(MEMORY|HEARTBEAT|TOOLS)\.md\b/,
+  /bootstrapMaxChars/,
 ];
 
 /** The skill groups under `skills/`, by where a skill can run. */
