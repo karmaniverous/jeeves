@@ -113,24 +113,28 @@ function isDirectoryEntry(entry: fs.Dirent, fullPath: string): boolean {
  *
  * @param root - Skill root to scan.
  * @param extraDir - `true` when the root is a `skills.load.extraDirs`
- *   entry, which OpenClaw searches only to {@link maxSkillDepth}; any other
- *   source is searched 6 levels deep.
+ *   entry, which OpenClaw searches only to {@link maxSkillDepth}, except a
+ *   `skills/` folder directly under it, which it searches as a root named
+ *   `skills` (6 levels; `resolveNestedSkillsRoot` and the
+ *   `nestedSkillsRootPath` exemption in OpenClaw 2026.9.6). Any other source
+ *   is searched 6 levels deep.
  * @returns Skill names, sorted and de-duplicated.
  */
 export function discoverSkillNames(root: string, extraDir = false): string[] {
   const names = new Set<string>();
-  const maxDepth = extraDir ? maxSkillDepth(root) : MAX_DEPTH_SKILLS_ROOT;
-  const walk = (dir: string, depth: number): void => {
+  const walk = (dir: string, depth: number, maxDepth: number): void => {
     for (const entry of readEntries(dir)) {
       const child = path.join(dir, entry.name);
       if (!isDirectoryEntry(entry, child)) continue;
       if (fs.existsSync(path.join(child, 'SKILL.md'))) {
         names.add(skillName(child));
+      } else if (dir === root && extraDir && entry.name === SKILLS_DIR) {
+        walk(child, 1, MAX_DEPTH_SKILLS_ROOT);
       } else if (depth < maxDepth) {
-        walk(child, depth + 1);
+        walk(child, depth + 1, maxDepth);
       }
     }
   };
-  walk(root, 1);
+  walk(root, 1, extraDir ? maxSkillDepth(root) : MAX_DEPTH_SKILLS_ROOT);
   return [...names].sort();
 }

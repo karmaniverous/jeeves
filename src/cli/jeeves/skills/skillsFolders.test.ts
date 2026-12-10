@@ -76,6 +76,15 @@ describe('discoverSkillNames', () => {
     expect(discoverSkillNames(general, true)).toEqual(['flat', 'two']);
   });
 
+  it("searches an extraDirs root's nested skills/ folder 6 levels deep, as OpenClaw does", () => {
+    const pkg = path.join(root, 'pkg');
+    skill(path.join(pkg, 'skills', 'grp', 'jeeves-coding'), 'jeeves-coding');
+    skill(path.join(pkg, 'skills', 'a', 'b', 'c', 'd', 'e', 'six'), 'six');
+    skill(path.join(pkg, 'other', 'grp', 'too-deep'), 'too-deep');
+
+    expect(discoverSkillNames(pkg, true)).toEqual(['jeeves-coding', 'six']);
+  });
+
   it('follows directory symlinks and junctions, as in plugin-skills/', () => {
     const target = path.join(root, 'elsewhere', 'jeeves-watcher');
     skill(target, 'jeeves-watcher');
