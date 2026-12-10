@@ -170,4 +170,4 @@ Never disable lint/typecheck rules without surfacing it for discussion first. Fi
 
 ---
 
-When working in the scripts repo, also read the `jeeves-scripts` skill for repo-specific conventions.
+When working in a Jeeves instance's scripts repo, also read the instance's `jeeves-scripts` skill for repo-specific conventions.

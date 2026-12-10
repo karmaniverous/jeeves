@@ -7,7 +7,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 
 import { getPackageRoot } from '../plugin/index.js';
 
@@ -54,9 +54,9 @@ export const HOST_ONLY_PATTERNS = [
 /** The skill groups under `skills/`, by where a skill can run. */
 export const GENERAL = 'skills/general';
 export const OPENCLAW = 'skills/openclaw';
-
-/** Every folder that holds shipped skills directly. */
 export const SELF_HOSTED = 'skills/self-hosted';
+
+/** Every folder that holds shipped skills. */
 export const SKILL_FOLDERS = [GENERAL, OPENCLAW, SELF_HOSTED];
 
 /** Folders whose skills every instance gets (managed and self-hosted). */
@@ -148,7 +148,8 @@ export function tooDeepSkillDirs(folder: string): string[] {
       if (!e.isDirectory()) continue;
       const child = join(dir, e.name);
       if (existsSync(join(child, 'SKILL.md'))) continue;
-      if (depth >= 2) tooDeep.push(posix.relative(folder, child));
+      if (depth >= 2)
+        tooDeep.push(relative(folder, child).split(sep).join(posix.sep));
       else walk(child, depth + 1);
     }
   };

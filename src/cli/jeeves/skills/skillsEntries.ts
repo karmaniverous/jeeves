@@ -35,8 +35,8 @@ const FOLDER_SUFFIX: Readonly<Record<FolderKey, string>> = {
 
 /**
  * The pre-0.16 folders (the running package's own, or any install
- * location's), and the folders that replace each: `skills/` held every instance's skills; `skills-self-hosted/` the
- * self-hosted one.
+ * location's), and the folders that replace each: `skills/` held every
+ * instance's skills; `skills-self-hosted/` the self-hosted one.
  */
 const LEGACY_FOLDERS: readonly {
   dir: string;

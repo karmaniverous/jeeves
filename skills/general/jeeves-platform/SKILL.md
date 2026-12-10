@@ -47,7 +47,7 @@ Who calls whom:
 | runner | gateway | LLM worker sessions |
 | runner | watcher | indirectly: scripts write files, the watcher indexes them |
 
-**Scripts' domain docs** ship with `@karmaniverous/jeeves-scripts-core` as `guides/<domain>.md` (see the `jeeves-scripts` skill), not in the scripts instance checkout.
+**Scripts' domain docs** ship with `@karmaniverous/jeeves-scripts-core` as `guides/<domain>.md` (on a Jeeves instance, the `jeeves-scripts` skill), not in the scripts instance checkout.
 
 ## Endpoint Catalog
 
