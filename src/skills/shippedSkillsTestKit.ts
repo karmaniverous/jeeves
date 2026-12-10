@@ -64,14 +64,35 @@ export const SELF_HOSTED_FORBIDDEN_PATTERNS = [
   /operator/,
 ];
 
-export const skillDirs = (folder: string): string[] => {
-  const dir = join(root, folder);
+/**
+ * Every skill folder under `dir` that OpenClaw loads when `dir` is wired
+ * (not named `skills`): `<skill>/` or `<group>/<skill>/`, as `/`-separated
+ * paths relative to `dir`. Matches the reach {@link tooDeepSkillDirs}
+ * guards, so a grouped skill still gets every per-skill check.
+ *
+ * @param dir - A wired skill folder.
+ * @returns Relative skill paths, sorted.
+ */
+export function skillPathsUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && existsSync(join(dir, e.name, 'SKILL.md')))
-    .map((e) => e.name)
-    .sort();
-};
+  const found: string[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    if (existsSync(join(dir, e.name, 'SKILL.md'))) found.push(e.name);
+    else
+      for (const g of readdirSync(join(dir, e.name), { withFileTypes: true }))
+        if (
+          g.isDirectory() &&
+          existsSync(join(dir, e.name, g.name, 'SKILL.md'))
+        )
+          found.push(`${e.name}/${g.name}`);
+  }
+  return found.sort();
+}
+
+/** Skill paths under one of this package's folders (see {@link skillPathsUnder}). */
+export const skillDirs = (folder: string): string[] =>
+  skillPathsUnder(join(root, folder));
 
 export const read = (folder: string, name: string): string =>
   readFileSync(join(root, folder, name, 'SKILL.md'), 'utf8');

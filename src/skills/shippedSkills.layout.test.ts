@@ -27,6 +27,7 @@ import {
   root,
   SKILL_FOLDERS,
   skillDirs,
+  skillPathsUnder,
   tooDeepSkillDirs,
 } from './shippedSkillsTestKit.js';
 
@@ -42,6 +43,22 @@ describe('shipped skills layout', () => {
   it("keeps every skill within OpenClaw's reach of its wired folder", () => {
     for (const folder of SKILL_FOLDERS)
       expect(tooDeepSkillDirs(join(root, folder))).toEqual([]);
+  });
+
+  it('lists flat and grouped skills, so every per-skill guard sees them', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'jeeves-skill-list-'));
+    try {
+      const put = (...parts: string[]) => {
+        mkdirSync(join(tmp, ...parts), { recursive: true });
+        writeFileSync(join(tmp, ...parts, 'SKILL.md'), '# x\n');
+      };
+      put('flat');
+      put('group', 'grouped');
+      mkdirSync(join(tmp, 'empty'));
+      expect(skillPathsUnder(tmp)).toEqual(['flat', 'group/grouped']);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('flags a skill below more than one grouping folder', () => {

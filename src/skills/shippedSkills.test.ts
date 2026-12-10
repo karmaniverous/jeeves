@@ -63,7 +63,9 @@ describe('shipped skills', () => {
         const content = read(folder, name);
 
         it('has valid frontmatter naming its folder', () => {
-          expect(validateSkillFrontmatter(content).name).toBe(name);
+          expect(validateSkillFrontmatter(content).name).toBe(
+            posix.basename(name),
+          );
         });
 
         it(`keeps its description within ${String(MAX_DESCRIPTION_CHARS)} characters`, () => {
