@@ -81,8 +81,21 @@ describe('discoverSkillNames', () => {
     skill(path.join(pkg, 'skills', 'grp', 'jeeves-coding'), 'jeeves-coding');
     skill(path.join(pkg, 'skills', 'a', 'b', 'c', 'd', 'e', 'six'), 'six');
     skill(path.join(pkg, 'other', 'grp', 'too-deep'), 'too-deep');
+    // Only a skills/ folder directly under the root is searched as one.
+    skill(path.join(pkg, 'grp', 'skills', 'not-root'), 'not-root');
 
     expect(discoverSkillNames(pkg, true)).toEqual(['jeeves-coding', 'six']);
+  });
+
+  it('gives a non-extraDirs source no nested skills/ exemption: 6 levels from the root', () => {
+    const workshop = path.join(root, 'workshop-skills');
+    skill(path.join(workshop, 'skills', 'a', 'b', 'c', 'd', 'six'), 'six');
+    skill(
+      path.join(workshop, 'skills', 'a', 'b', 'c', 'd', 'e', 'seven'),
+      'seven',
+    );
+
+    expect(discoverSkillNames(workshop)).toEqual(['six']);
   });
 
   it('follows directory symlinks and junctions, as in plugin-skills/', () => {
