@@ -68,6 +68,10 @@ describe('shipped skills', () => {
           );
         });
 
+        it('is named jeeves-* (every skill this package ships)', () => {
+          expect(validateSkillFrontmatter(content).name).toMatch(/^jeeves-/);
+        });
+
         it(`keeps its description within ${String(MAX_DESCRIPTION_CHARS)} characters`, () => {
           expect(
             validateSkillFrontmatter(content).description.length,
