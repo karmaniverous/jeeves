@@ -12,7 +12,7 @@ A product that needs a spec (see the `jeeves-specs` skill: _Do You Need a Spec?_
 - **Split, versioned** (templates [`spec-index.md`](spec-index.md), [`decision-log.md`](decision-log.md), [`version.md`](version.md)): once a single file passes about 600 lines. Three kinds of file:
   - **Index** (`<product>-spec.md`): a map of the files, their section states, and a locked **Current Version** that _points_ to the shipped package documentation (README, guides, changelog, skills) at the release tag, with a short capability summary. The shipped docs are updated in every PR and already describe what shipped; a second description of it would drift.
   - **Decision log** (`<product>-decisions.md`, permanent): spec discipline, context and design principles (the box every version must fit), overview, Decisions and Open Questions numbered across versions and never renumbered, superseded documents, and the Lock Log for every file.
-  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged, except that its relative links are repointed for the new folder (code links at the release tag), so its navigation still resolves.
+  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged.
 
   The backlog is the repo's issues: a version file lists the issues in scope instead of copying them. Section states, edit discipline and the Lock Log are the same in both layouts.
 
@@ -183,7 +183,7 @@ Integrating a merged task PR, adding a change to the executing plan, and regroup
 In the split layout, reconciliation instead:
 
 - Checks the shipped guides, README and skills against the code at the release tag, and files an issue for anything that differs
-- Moves the version file to `archive/` unchanged, only its relative links repointed for the new folder
+- Moves the version file to `archive/` unchanged
 - Rewrites the index's Current Version pointer once (developer-approved): the release tag, the documentation links and the capability summary; then re-locks it (Lock Log entry)
 - Checks every answered Open Question in the decision log has its resolution note
 - Starts the next version file when the developer names the next version (Stage 1)

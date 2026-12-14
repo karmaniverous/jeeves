@@ -15,7 +15,7 @@ authors:
   - Decisions and Open Questions go in the decision log, numbered across
     versions; cite them here by number.
   - At the release gate the whole file is locked; at reconciliation it moves
-    to archive/ unchanged, only its relative links repointed.
+    to archive/ unchanged.
   - Frontmatter: `status` is one of Pre-version (design), In progress,
     Complete, Archived. -->
 
