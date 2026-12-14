@@ -44,7 +44,7 @@ Before creating a spec, state the trigger in one line (e.g. "Spec: this spans je
 - **Split, versioned** once a single file passes about 600 lines:
   - an **index** (`<product>-spec.md`): a map of the files, their states, and a locked Current Version that points to the shipped docs at the release tag ([`references/spec-index.md`](references/spec-index.md));
   - a permanent **decision log** (`<product>-decisions.md`): spec discipline, context and design principles, overview, Decisions and Open Questions numbered across versions, the Lock Log ([`references/decision-log.md`](references/decision-log.md));
-  - one **version file** per version under development (`<product>-v<version>.md`): Theme, Scope, Design, Dev Plan, Release Sequence, Verification; locked at the release gate and moved to `archive/` unchanged at reconciliation ([`references/version.md`](references/version.md)).
+  - one **version file** per version under development (`<product>-v<version>.md`): Theme, Scope, Design, Dev Plan, Release Sequence, Verification; locked at the release gate and moved to `archive/` at reconciliation, unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag ([`references/version.md`](references/version.md)).
 
   The backlog is the repo's issues. Section states, edit discipline and the Lock Log carry over unchanged; a single file moves to the split layout at a release reconciliation. The guide's _Two Layouts_ has the detail.
 
@@ -59,7 +59,7 @@ Every governed section starts with a one-line banner stating its state:
 > ✏️ **Open.** Edit with targeted changes.
 ```
 
-- **🔒 locked:** no edits.
+- **🔒 locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
 - **➕ append-only:** add entries, never modify existing ones. Allowed on existing entries: a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, a resolution note on an Open Question.
 - **✏️ open:** editable.
 
@@ -71,7 +71,7 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 
 1. **Targeted edits only.** Change a spec by editing specific passages, never by rewriting the whole file. The only exceptions: creating a spec, and the developer-approved release reconciliation.
 2. **Before an edit,** read the banner of the target section. If it is locked, don't edit; use the routing table below.
-3. **After an edit,** review the tool's diff. Every change must fall in an open section, or be a pure addition in an append-only section. If anything touched a locked section, undo it and relocate the content.
+3. **After an edit,** review the tool's diff. Every change must fall in an open section, or be a pure addition in an append-only section. If anything touched a locked section, undo it and relocate the content, unless it is that archive move's link repointing.
 
 ## Where Does This Go?
 
