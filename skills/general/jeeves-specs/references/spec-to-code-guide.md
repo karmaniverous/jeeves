@@ -32,7 +32,7 @@ The single-file layout's sections. In the split layout, Current Version is the i
 | ↳ **Design Decisions** | Numbered decisions | ➕ Append-only |
 | ↳ **Dev Plan** | The work list | ➕ Append-only (Status/Ticket editable) |
 | **Backlog** | Future work candidates | ➕ Append-only between versions |
-| **Open Questions** | Unresolved issues (`Q1`, `Q2`, …) | ➕ Append-only (resolve inline, don't delete) |
+| **Open Questions** | Unresolved issues (`Q1`, `Q2`, …) | ➕ Append-only (resolve with a note citing the decision; don't delete) |
 | **Superseded Documents** | Historical record | ➕ Append-only |
 | **Lock Log** | State changes | ➕ Append-only |
 
@@ -97,11 +97,11 @@ Key principles:
 - Estimate complexity and sequence for optimal flow
 - Resolve open questions that block task definition
 
-Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements ([reviews.md](reviews.md)).
+Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements, so ask for the lock once the plan is ready for review ([reviews.md](reviews.md)).
 
 **Output:** A complete Dev Plan with numbered tasks and dependency chains. The dev plan is the work list: tickets are not needed for it. Open a ticket only for an item that won't be completed synchronously with the dev plan (shelved for later, or assigned to someone else); record it in the row's Ticket column and link the ticket back to its spec section and decisions.
 
-**Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture lock here (logged in the Lock Log).
+**Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture (split layout: Scope and Design) lock here (logged in the Lock Log); a dev plan review needs this lock.
 
 ### Stage 3: Implementation
 
@@ -176,7 +176,7 @@ Integrating a merged task PR, adding a change to the executing plan, and regroup
 - Archive the spec as `spec-v{version}.md`
 - Rewrite Current Version once, with developer approval, to match what shipped; then re-lock it (Lock Log entry)
 - Promote backlog items to the new Next Version (developer's choice)
-- Close resolved Open Questions
+- Check every answered Open Question has its resolution note citing the decision (never strike or delete one)
 - Add any new backlog items discovered during implementation
 - If the shipped Next Version leaves an empty Backlog and no Open Questions, propose retiring the spec (fold what remains into README/docs)
 
@@ -185,7 +185,7 @@ In the split layout, reconciliation instead:
 - Checks the shipped guides, README and skills against the code at the release tag, and files an issue for anything that differs
 - Moves the version file to `archive/` unchanged
 - Rewrites the index's Current Version pointer once (developer-approved): the release tag, the documentation links and the capability summary; then re-locks it (Lock Log entry)
-- Closes resolved Open Questions in the decision log
+- Checks every answered Open Question in the decision log has its resolution note
 - Starts the next version file when the developer names the next version (Stage 1)
 
 A single-file spec past about 600 lines moves to the split layout here: Current Version becomes the index's pointer; Overview, Vision (or other context), Design Decisions, Open Questions, Superseded Documents and the Lock Log move to the decision log with their numbers and states; Backlog entries become issues.

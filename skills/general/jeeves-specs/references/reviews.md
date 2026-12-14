@@ -40,7 +40,7 @@ Lead with a verdict ("not yet buildable" or "no open questions"). Answer each of
 
 ### Apply the Answers
 
-1. Record each answer as a decision and strike the question it resolves (the skill's _Evidence and Decisions_).
+1. Record each answer as a decision and add a resolution note to the question it resolves (the skill's _Evidence and Decisions_).
 2. Carry each decision into the design prose and diagrams, not only the decision log.
 3. Make targeted edits (the skill's _Edit Discipline_).
 4. File the downstream issues found in step 4 of the pass and link them from the scope's out-of-scope list.
@@ -48,7 +48,7 @@ Lead with a verdict ("not yet buildable" or "no open questions"). Answer each of
 
 ## Dev Plan Review
 
-Review the dev plan only once the requirements are locked: the developer has locked Scope and Architecture (the Stage 2 lock). Until then the plan is a draft; say so, and ask whether to lock the requirements first.
+Review the dev plan only once the requirements are locked: the developer has locked Scope and Architecture (split layout: Scope and Design; the Stage 2 lock). Until then the plan is a draft; say so, and ask whether to lock the requirements first.
 
 ### The Questions
 
