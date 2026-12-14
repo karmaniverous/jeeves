@@ -1,7 +1,7 @@
 ---
 name: jeeves-specs
 description: >
-  Spec-driven development: does work need a spec, product specs, version planning, design and architecture decisions, dev plans, project onboarding, releases.
+  Specs: need one?, product specs, design and dev plan reviews, decisions, merged-PR integration, release reconciliation, project onboarding.
 ---
 
 # Specs: Spec-Driven Development
@@ -83,6 +83,30 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 | Something unresolved | Open Questions (`Q1`, `Q2`, …); the decision that resolves it cites the ID |
 | Anything that seems to need a locked section | Stop and ask the developer |
 
+## Evidence and Decisions
+
+- **Code wins.** Back every claim about the code, a dependency or another repo with a read of the source at the relevant ref (the release tag for shipped behaviour), not the changelog or memory. Never leave a checkable fact for later ("the PR will check whether X exists"): check it and state the result.
+- **Leads are not evidence.** A subagent's verdict ("looks shipped", "fixed") is checked against the code and the issue's acceptance criteria before it goes into the spec or closes anything.
+- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Strike the answered question and point it at the decision (`~~Q4: …~~ → Decision 37`). Superseded or withdrawn entries keep their numbers; never renumber.
+- **Design in prose.** A version file states its design in prose, with PlantUML diagrams wherever a flow, state or component layout carries it, not only as decisions and answered questions. Render each diagram and look at it.
+
+## Navigable Spec Files
+
+Specs are read by other agents and people who arrive at one file, so each file stands on its own:
+
+- Every spec file opens with a navigation line under its title linking the index, the decision log, the version files, the archive and the shipped docs.
+- Every mention of a decision, an Open Question, a section, an RFC, a source file or a guide is a link: decisions and questions to their heading anchors, code at the default branch for open versions and at the release tag for archived ones.
+- Decisions and questions are headings, so they can be linked. A "Superseded by" note goes on a line under the heading, never in it: changing the heading text changes its anchor. Use the anchor format of the renderer the spec is read in.
+- After an edit, every relative link and anchor resolves.
+
+## Reviews
+
+The developer reviews a design with six questions: internally consistent? externally consistent with the current version and related docs? complete and consistent with all decisions made in the chat? expressed as a coherent design, with diagrams, beyond a list of decisions? buildable as written, with no open questions left? what are we missing? Run these passes yourself until one finds nothing, before presenting a design for approval and after each round of answers.
+
+The dev plan is reviewed only once the requirements are locked, with four questions: single-threaded? rationally and efficiently sequenced? complete with respect to every detail in the spec? the fewest PRs, each small enough to finish in one context window with the `jeeves-pull-requests` passes?
+
+The procedure and report format for both: [`references/reviews.md`](references/reviews.md).
+
 ## The Governing Process
 
 The spec-to-code guide bundled with this skill is the governing development process: [`references/spec-to-code-guide.md`](references/spec-to-code-guide.md). Read it before doing design work. It defines the spec format and section states, decision format, the 7-stage lifecycle (high-level design; detailed design & dev plan; implementation; integration & verification; documentation & content; release; release reconciliation), convergence loops and anti-patterns, the release gate passes (the Release gate requires explicit developer approval), and the conversation patterns.
@@ -92,6 +116,9 @@ The spec-to-code guide bundled with this skill is the governing development proc
 - **Creating a spec:** state the trigger, then start from the template [`references/spec.md`](references/spec.md), keeping only the sections you need.
 - **Planning a version:** Stages 1–2 of the guide. Converge on scope, architecture, and decisions, then produce a dependency-ordered dev plan. In a split spec, start a new version file first.
 - **Making a design or architecture decision:** append it as a numbered decision, with rationale.
+- **Reviewing a design or dev plan:** [`references/reviews.md`](references/reviews.md).
+- **A task PR merged, a change added to an executing plan, or regrouping the remaining PRs:** [`references/plan-execution.md`](references/plan-execution.md).
+- **Release reconciliation** ("bring the spec into sync with the current version", "reset for the next iteration", closing shipped issues): [`references/release-reconciliation.md`](references/release-reconciliation.md).
 - **Onboarding to a project or starting a thread:** read the spec's section states, Next Version, and Open Questions before proposing changes.
 - **Asked about the development process:** answer from the guide.
 

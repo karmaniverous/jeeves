@@ -97,6 +97,8 @@ Key principles:
 - Estimate complexity and sequence for optimal flow
 - Resolve open questions that block task definition
 
+Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements ([reviews.md](reviews.md)).
+
 **Output:** A complete Dev Plan with numbered tasks and dependency chains. The dev plan is the work list: tickets are not needed for it. Open a ticket only for an item that won't be completed synchronously with the dev plan (shelved for later, or assigned to someone else); record it in the row's Ticket column and link the ticket back to its spec section and decisions.
 
 **Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture lock here (logged in the Lock Log).
@@ -120,6 +122,8 @@ Key principles:
 4. Run all quality checks (lint, typecheck, test)
 5. Commit with meaningful message referencing the task number
 6. Push immediately
+
+Integrating a merged task PR, adding a change to the executing plan, and regrouping the remaining PRs: [plan-execution.md](plan-execution.md).
 
 **Output:** Working code, passing tests, updated Dev Plan.
 
@@ -185,6 +189,8 @@ In the split layout, reconciliation instead:
 - Starts the next version file when the developer names the next version (Stage 1)
 
 A single-file spec past about 600 lines moves to the split layout here: Current Version becomes the index's pointer; Overview, Vision (or other context), Design Decisions, Open Questions, Superseded Documents and the Lock Log move to the decision log with their numbers and states; Backlog entries become issues.
+
+The step-by-step procedure, including a spec several releases behind, small follow-on releases and closing shipped issues: [release-reconciliation.md](release-reconciliation.md).
 
 **Output:** A clean spec ready for the next design cycle, or a retired one.
 
