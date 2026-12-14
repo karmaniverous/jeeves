@@ -38,7 +38,7 @@ When the index names an older tag and version files were never frozen at their r
 
 1. List every version and patch from the tags and the registry, naming any tag that was never published.
 2. Check each unticked verification item against the code at the release tag (verified, partly, not found or contradicted, with the test and file). Tick only verified items, with the evidence.
-3. Freeze and archive each missed version file: a frozen banner, a release-outcome paragraph in its Release Sequence (tag, commit, patches, steps not done), links repointed for the new folder. Then update the index, with a Lock Log entry per state change.
+3. Freeze each missed version file as its release gate would have (a frozen banner, a release-outcome paragraph in its Release Sequence: tag, commit, patches, steps not done), then move it to `archive/`. After the move, change only its relative links, which the new folder breaks. Then update the index, with a Lock Log entry per state change.
 4. Restore damaged append-only entries from version history, never by retyping.
 
 ## Small Follow-On Releases

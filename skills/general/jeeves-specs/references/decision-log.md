@@ -84,8 +84,9 @@ Only the developer changes a state, on explicit instruction; every change, in an
 
 > ➕ **Append-only.** Add entries; never modify existing ones.
 
-<!-- IDs never reused across versions. Resolve inline and cite the decision:
-     - ~~**Q1:** {question}~~ → Decision N -->
+<!-- IDs never reused across versions. Resolve with a note under the question, citing the decision:
+     - **Q1:** {question}
+       > **Resolved** {date}: → Decision N -->
 
 - **Q1:** {question}
 

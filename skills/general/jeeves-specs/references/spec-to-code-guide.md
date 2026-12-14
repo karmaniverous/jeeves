@@ -97,11 +97,11 @@ Key principles:
 - Estimate complexity and sequence for optimal flow
 - Resolve open questions that block task definition
 
-Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements ([reviews.md](reviews.md)).
+Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements, so ask for the lock once the plan is ready for review ([reviews.md](reviews.md)).
 
 **Output:** A complete Dev Plan with numbered tasks and dependency chains. The dev plan is the work list: tickets are not needed for it. Open a ticket only for an item that won't be completed synchronously with the dev plan (shelved for later, or assigned to someone else); record it in the row's Ticket column and link the ticket back to its spec section and decisions.
 
-**Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture lock here (logged in the Lock Log).
+**Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture lock here (logged in the Lock Log); a dev plan review needs this lock.
 
 ### Stage 3: Implementation
 
