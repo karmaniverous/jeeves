@@ -32,7 +32,7 @@ The single-file layout's sections. In the split layout, Current Version is the i
 | ↳ **Design Decisions** | Numbered decisions | ➕ Append-only |
 | ↳ **Dev Plan** | The work list | ➕ Append-only (Status/Ticket editable) |
 | **Backlog** | Future work candidates | ➕ Append-only between versions |
-| **Open Questions** | Unresolved issues (`Q1`, `Q2`, …) | ➕ Append-only (resolve inline, don't delete) |
+| **Open Questions** | Unresolved issues (`Q1`, `Q2`, …) | ➕ Append-only (resolve with a note citing the decision; don't delete) |
 | **Superseded Documents** | Historical record | ➕ Append-only |
 | **Lock Log** | State changes | ➕ Append-only |
 
