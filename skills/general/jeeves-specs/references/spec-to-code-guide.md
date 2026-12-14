@@ -12,7 +12,7 @@ A product that needs a spec (see the `jeeves-specs` skill: _Do You Need a Spec?_
 - **Split, versioned** (templates [`spec-index.md`](spec-index.md), [`decision-log.md`](decision-log.md), [`version.md`](version.md)): once a single file passes about 600 lines. Three kinds of file:
   - **Index** (`<product>-spec.md`): a map of the files, their section states, and a locked **Current Version** that _points_ to the shipped package documentation (README, guides, changelog, skills) at the release tag, with a short capability summary. The shipped docs are updated in every PR and already describe what shipped; a second description of it would drift.
   - **Decision log** (`<product>-decisions.md`, permanent): spec discipline, context and design principles (the box every version must fit), overview, Decisions and Open Questions numbered across versions and never renumbered, superseded documents, and the Lock Log for every file.
-  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged.
+  - **Version file** (`<product>-v<version>.md`, one per version under development): Theme, Scope, Design, Dev Plan, Release Sequence, Verification. It holds only what the version changes, and cites Decisions and Open Questions by number. At the release gate it is locked; at reconciliation it moves to `archive/` unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag.
 
   The backlog is the repo's issues: a version file lists the issues in scope instead of copying them. Section states, edit discipline and the Lock Log are the same in both layouts.
 
@@ -42,10 +42,10 @@ Omit sections a spec doesn't need. Never fill the template for completeness.
 
 The lock lives in the document itself; no tooling is required.
 
-- **Banners.** Every governed section starts with a one-line banner stating its state: 🔒 locked (no edits), ➕ append-only (add entries, never modify existing ones), ✏️ open.
+- **Banners.** Every governed section starts with a one-line banner stating its state: 🔒 locked (no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else), ➕ append-only (add entries, never modify existing ones), ✏️ open.
 - **Who changes a state.** Only the developer, on explicit instruction. Each change is appended to the Lock Log (date, section, from → to, reason).
 - **Lifecycle.** Current Version is locked while Next Version is designed; it reflects reality, not aspirations. At release reconciliation it is rewritten once (developer-approved) to match what shipped, then re-locked. Scope and Architecture may lock at the end of Stage 2 if the developer says so. "Frozen" during the release gate means the whole spec is locked.
-- **Edit discipline.** Change a spec only by targeted edits of specific passages, never whole-file rewrites (except creating a spec and the approved reconciliation). Read the target section's banner before editing; review the diff after. If anything touched a locked section, undo it and relocate the content (the skill's _Where Does This Go?_ table says where). A document store's version history (e.g. jeeves-watcher) can help review changes, but is optional.
+- **Edit discipline.** Change a spec only by targeted edits of specific passages, never whole-file rewrites (except creating a spec and the approved reconciliation). Read the target section's banner before editing; review the diff after. If anything touched a locked section (other than the archive move's link repointing), undo it and relocate the content (the skill's _Where Does This Go?_ table says where). A document store's version history (e.g. jeeves-watcher) can help review changes, but is optional.
 - **Design Decisions** are append-only. To revise, add a new decision that supersedes the old one and cross-reference both.
 - **Dev Plan rows** are never deleted or renumbered; only Status (todo, done, dropped) and Ticket change.
 
@@ -183,7 +183,7 @@ Integrating a merged task PR, adding a change to the executing plan, and regroup
 In the split layout, reconciliation instead:
 
 - Checks the shipped guides, README and skills against the code at the release tag, and files an issue for anything that differs
-- Moves the version file to `archive/` unchanged
+- Moves the version file to `archive/`, unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag
 - Rewrites the index's Current Version pointer once (developer-approved): the release tag, the documentation links and the capability summary; then re-locks it (Lock Log entry)
 - Checks every answered Open Question in the decision log has its resolution note
 - Starts the next version file when the developer names the next version (Stage 1)
