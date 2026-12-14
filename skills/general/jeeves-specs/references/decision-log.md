@@ -18,17 +18,17 @@ authors:
 
 > 🔒 **Locked.** No edits. Route changes elsewhere (see below).
 
-**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived unchanged at reconciliation. The backlog is the repo's issues.
+**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived at reconciliation, unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag. The backlog is the repo's issues.
 
 **Section states.** Every governed section starts with a banner:
 
-- 🔒 **Locked:** no edits.
+- 🔒 **Locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
 - ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a resolution note on an Open Question).
 - ✏️ **Open:** edit with targeted changes.
 
 Only the developer changes a state, on explicit instruction; every change, in any of the spec's files, is appended to this log's Lock Log.
 
-**Editing.** Change the spec only by targeted edits of specific passages, never whole-file rewrites (except creating a file and the developer-approved release reconciliation). Before an edit, read the target section's banner. After an edit, review the diff: every change must be in an open section, or a pure addition in an append-only one. If a locked section changed, undo it and relocate the content.
+**Editing.** Change the spec only by targeted edits of specific passages, never whole-file rewrites (except creating a file and the developer-approved release reconciliation). Before an edit, read the target section's banner. After an edit, review the diff: every change must be in an open section, or a pure addition in an append-only one. If a locked section changed (other than the archive move's link repointing), undo it and relocate the content.
 
 **Where does this go?**
 
@@ -42,7 +42,7 @@ Only the developer changes a state, on explicit instruction; every change, in an
 | A future candidate | An issue |
 | Anything that seems to need a locked section | Stop and ask the developer |
 
-**Release.** At the release gate the version file is locked whole. On green: check the shipped docs against the code at the release tag; move the version file to `archive/` unchanged; rewrite the index's Current Version pointer once (developer-approved) and re-lock it; start the next version file.
+**Release.** At the release gate the version file is locked whole. On green: check the shipped docs against the code at the release tag; move the version file to `archive/`, unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag; rewrite the index's Current Version pointer once (developer-approved) and re-lock it; start the next version file.
 
 ## 1. Context
 
