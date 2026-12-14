@@ -18,7 +18,7 @@ authors:
 
 > 🔒 **Locked.** No edits. Route changes elsewhere (see below).
 
-**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived unchanged at reconciliation. The backlog is the repo's issues.
+**Files.** The index ({package-name}-spec.md) maps the spec and points to what shipped. This log holds what outlives a version. Each version under development has its own file ({package-name}-v{version}.md), archived unchanged at reconciliation (only its relative links repointed for the new folder). The backlog is the repo's issues.
 
 **Section states.** Every governed section starts with a banner:
 
@@ -42,7 +42,7 @@ Only the developer changes a state, on explicit instruction; every change, in an
 | A future candidate | An issue |
 | Anything that seems to need a locked section | Stop and ask the developer |
 
-**Release.** At the release gate the version file is locked whole. On green: check the shipped docs against the code at the release tag; move the version file to `archive/` unchanged; rewrite the index's Current Version pointer once (developer-approved) and re-lock it; start the next version file.
+**Release.** At the release gate the version file is locked whole. On green: check the shipped docs against the code at the release tag; move the version file to `archive/` unchanged (only its relative links repointed for the new folder); rewrite the index's Current Version pointer once (developer-approved) and re-lock it; start the next version file.
 
 ## 1. Context
 

@@ -27,7 +27,7 @@ The steps behind Stage 7 of the [spec-to-code guide](spec-to-code-guide.md). Use
 
 Steps 1, 2 and 7 above still apply; these replace steps 3–6:
 
-1. Move the version file, frozen at the release gate with its links already written for `archive/`, to `archive/` unchanged.
+1. Move the version file, frozen at the release gate, to `archive/` unchanged, only its relative links repointed for the new folder (code links at the release tag).
 2. Check the shipped guides, README and skills against the code at the release tag (every registered entry point and config key is documented). File each mismatch as an issue or Open Question.
 3. With approval, rewrite only the index's Current Version pointer (tag, date, capability summary, what was and wasn't checked), and add Lock Log entries.
 4. Check every answered Open Question in the decision log has its resolution note. Start the next version file from the issues the developer promotes, recording the scope as a decision and blocking questions as Open Questions.
@@ -38,7 +38,7 @@ When the index names an older tag and version files were never frozen at their r
 
 1. List every version and patch from the tags and the registry, naming any tag that was never published.
 2. Check each unticked verification item against the code at the release tag (verified, partly, not found or contradicted, with the test and file). Tick only verified items, with the evidence.
-3. Freeze each missed version file: add a release-outcome paragraph to its Release Sequence (tag, commit, patches, steps not done), write its links for `archive/` as the guide's Spec Gate does, add the frozen banner, then move it to `archive/` unchanged. Then update the index, with a Lock Log entry per state change.
+3. Freeze each missed version file: add a release-outcome paragraph to its Release Sequence (tag, commit, patches, steps not done), add the frozen banner, then move it to `archive/` as step 1 does. Then update the index, with a Lock Log entry per state change.
 4. Restore damaged append-only entries from version history, never by retyping.
 
 ## Small Follow-On Releases

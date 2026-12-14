@@ -15,7 +15,8 @@ authors:
   - Three kinds of file: this index ({package-name}-spec.md), the permanent
     decision log ({package-name}-decisions.md, from decision-log.md) and one
     version file per version under development ({package-name}-v{version}.md,
-    from version.md). Shipped version files move to archive/ unchanged.
+    from version.md). Shipped version files move to archive/ unchanged,
+    only their relative links repointed.
   - The backlog is the repo's issues. Nothing here copies them.
   - Keep it short: a map, the section states and a pointer. -->
 
@@ -27,7 +28,7 @@ authors:
 | --- | --- | --- |
 | [{package-name}-decisions.md]({package-name}-decisions.md) | Spec discipline, context, overview, Decisions, Open Questions, Lock Log | Per section (see its banners) |
 | [{package-name}-v{next-version}.md]({package-name}-v{next-version}.md) | The version under development: Theme, Scope, Design, Dev Plan, Release Sequence, Verification | ✏️ Open until the release gate |
-| [archive/]({archive-folder-url}) | Shipped version files, unchanged | 🔒 Locked |
+| [archive/]({archive-folder-url}) | Shipped version files, unchanged but for repointed links | 🔒 Locked |
 | [Issues]({repo-url}/issues) | The backlog | — |
 
 ## Current Version: {current-version}
