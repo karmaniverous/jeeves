@@ -87,7 +87,7 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 
 - **Code wins.** Back every claim about the code, a dependency or another repo with a read of the source at the relevant ref (the release tag for shipped behaviour), not the changelog or memory. Never leave a checkable fact for later ("the PR will check whether X exists"): check it and state the result.
 - **Leads are not evidence.** A subagent's verdict ("looks shipped", "fixed") is checked against the code and the issue's acceptance criteria before it goes into the spec or closes anything.
-- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Add a resolution note under the answered question pointing at the decision (`> **Resolved** <date>: → Decision 37`); never edit the question itself. Superseded or withdrawn entries keep their numbers; never renumber.
+- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Add a resolution note under the answered question pointing at the decision (`> **Resolved** <date>: → [Decision 37](#decision-37-…)`); never edit the question itself. Superseded or withdrawn entries keep their numbers; never renumber.
 - **Design in prose.** A version file states its design in prose, with PlantUML diagrams wherever a flow, state or component layout carries it, not only as decisions and answered questions. Render each diagram and look at it.
 
 ## Navigable Spec Files

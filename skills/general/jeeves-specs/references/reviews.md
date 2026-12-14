@@ -48,7 +48,7 @@ Lead with a verdict ("not yet buildable" or "no open questions"). Answer each of
 
 ## Dev Plan Review
 
-Review the dev plan only once the requirements are locked: the developer has locked Scope and Architecture (the Stage 2 lock). Until then the plan is a draft; say so, and ask whether to lock the requirements first.
+Review the dev plan only once the requirements are locked: the developer has locked Scope and Architecture (split layout: Scope and Design; the Stage 2 lock). Until then the plan is a draft; say so, and ask whether to lock the requirements first.
 
 ### The Questions
 

@@ -150,7 +150,7 @@ No current version. {package-name} has not yet been built.
 
 <!-- IDs never reused. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}
-       > **Resolved** {date}: → Decision N -->
+       > **Resolved** {date}: → [Decision N](#decision-n-{slug}) -->
 
 - **Q1:** {question}
 

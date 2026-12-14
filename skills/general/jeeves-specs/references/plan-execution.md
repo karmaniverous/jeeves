@@ -20,7 +20,7 @@ Use when the developer asks you to review a merged PR against the spec and dev p
    - The task row's Status (done, or "via" the carrying task for each folded row) and Ticket (the PR and merge commit).
    - One decision, "PR N as built", listing the choices made where the spec left room, accepted gaps and open questions, with links to where the owner approved them. A change of design direction gets its own decision quoting the developer and the PR; put "Superseded by" under each decision it replaces.
    - In open design sections, a short **As built** note per subject, linking that decision.
-   - Each follow-up issue becomes a backlog issue linked from the spec; one whose whole work is a spec edit is done by this integration: report it as ready to close, and close it, with a comment saying what the spec now says, only when the developer says so.
+   - Each follow-up issue becomes a backlog issue linked from the spec; one whose whole work is a spec edit is done by this integration: report it as ready to close; when the developer says so, close it with a comment saying what the spec now says.
 7. **"Are we ready to release?"** Answer from the dev plan, not the code: CI on the merge commit, the unfinished rows ahead of the release row in the plan's order, the approvals they need, and any item ticked with an exception a later task must close.
 
 Put any decision the developer must make last, as numbered questions with a recommendation each.
