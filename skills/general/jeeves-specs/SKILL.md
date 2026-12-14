@@ -70,7 +70,7 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 ## Edit Discipline
 
 1. **Targeted edits only.** Change a spec by editing specific passages, never by rewriting the whole file. The only exceptions: creating a spec, and the developer-approved release reconciliation.
-2. **Before an edit,** read the banner of the target section. If it is locked, don't edit; use the routing table below.
+2. **Before an edit,** read the banner of the target section. If it is locked, don't edit (except the archive move's link repointing, under _Section States_); use the routing table below.
 3. **After an edit,** review the tool's diff. Every change must fall in an open section, or be a pure addition in an append-only section. If anything touched a locked section, undo it and relocate the content, unless it is that archive move's link repointing.
 
 ## Where Does This Go?
