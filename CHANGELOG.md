@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.0] - 2026-12-14
+
+### 📚 Documentation
+
+- *(skills)* Jeeves-specs review questions, plan execution and release reconciliation
+- *(skills)* Jeeves-specs procedures keep append-only and Lock Log rules
+- *(skills)* Jeeves-specs procedures agree on Open Questions, issue closing, archiving and the plan-review lock
+- *(skills)* The guide's section table resolves Open Questions with a note
+- *(skills)* Review fixes: archive links written at the freeze, resolution notes everywhere
+- *(skills)* Archived version files keep their content; only relative links are repointed on the move
+- *(skills)* Archived version files move unchanged; link repointing left to the owner
+- *(skills)* Archived version files keep working links: a named exception to the lock
+- *(skills)* Edit Discipline step 2 names the archive-move exception too
+
+### ⚙️ Miscellaneous Tasks
+
+- Restore the lefthook scripts' file mode
 ## [0.16.0] - 2026-12-10
 
 ### 🚀 Features
@@ -26,6 +43,10 @@ All notable changes to this project will be documented in this file.
 - *(skills)* Host-only guard covers jeeves config and bootstrap files
 - *(skills)* Paired tests for skillsEntries, Windows paths included
 - *(skills)* Nested skills/ exemption applies only directly under an extraDirs root
+
+### ⚙️ Miscellaneous Tasks
+
+- Release v0.16.0
 ## [0.15.0] - 2026-12-08
 
 ### 🚀 Features
