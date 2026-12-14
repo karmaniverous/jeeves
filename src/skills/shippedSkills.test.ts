@@ -116,6 +116,9 @@ describe('shipped skills', () => {
     const refs = join(root, GENERAL, 'jeeves-specs', 'references');
     expect(readdirSync(refs).sort()).toEqual([
       'decision-log.md',
+      'plan-execution.md',
+      'release-reconciliation.md',
+      'reviews.md',
       'spec-index.md',
       'spec-to-code-guide.md',
       'spec.md',
