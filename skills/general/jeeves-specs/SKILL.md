@@ -1,7 +1,7 @@
 ---
 name: jeeves-specs
 description: >
-  Specs: need one?, product specs, design and dev plan reviews, decisions, merged-PR integration, release reconciliation, project onboarding.
+  Spec-driven development: need a spec?, version planning, design/dev-plan reviews, decisions, merged-PR integration, release reconciliation.
 ---
 
 # Specs: Spec-Driven Development
@@ -87,7 +87,7 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 
 - **Code wins.** Back every claim about the code, a dependency or another repo with a read of the source at the relevant ref (the release tag for shipped behaviour), not the changelog or memory. Never leave a checkable fact for later ("the PR will check whether X exists"): check it and state the result.
 - **Leads are not evidence.** A subagent's verdict ("looks shipped", "fixed") is checked against the code and the issue's acceptance criteria before it goes into the spec or closes anything.
-- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Strike the answered question and point it at the decision (`~~Q4: …~~ → Decision 37`). Superseded or withdrawn entries keep their numbers; never renumber.
+- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Strike the answered question inline and point it at the decision (`~~Q4: …~~ → Decision 37`). Superseded or withdrawn entries keep their numbers; never renumber.
 - **Design in prose.** A version file states its design in prose, with PlantUML diagrams wherever a flow, state or component layout carries it, not only as decisions and answered questions. Render each diagram and look at it.
 
 ## Navigable Spec Files
@@ -96,16 +96,12 @@ Specs are read by other agents and people who arrive at one file, so each file s
 
 - Every spec file opens with a navigation line under its title linking the index, the decision log, the version files, the archive and the shipped docs.
 - Every mention of a decision, an Open Question, a section, an RFC, a source file or a guide is a link: decisions and questions to their heading anchors, code at the default branch for open versions and at the release tag for archived ones.
-- Decisions and questions are headings, so they can be linked. A "Superseded by" note goes on a line under the heading, never in it: changing the heading text changes its anchor. Use the anchor format of the renderer the spec is read in.
+- Decisions are headings, so they can be linked; Open Questions are linked by their `Q#`. A "Superseded by" note goes on a line under a decision's heading, never in it: changing the heading text changes its anchor. Use the anchor format of the renderer the spec is read in.
 - After an edit, every relative link and anchor resolves.
 
 ## Reviews
 
-The developer reviews a design with six questions: internally consistent? externally consistent with the current version and related docs? complete and consistent with all decisions made in the chat? expressed as a coherent design, with diagrams, beyond a list of decisions? buildable as written, with no open questions left? what are we missing? Run these passes yourself until one finds nothing, before presenting a design for approval and after each round of answers.
-
-The dev plan is reviewed only once the requirements are locked, with four questions: single-threaded? rationally and efficiently sequenced? complete with respect to every detail in the spec? the fewest PRs, each small enough to finish in one context window with the `jeeves-pull-requests` passes?
-
-The procedure and report format for both: [`references/reviews.md`](references/reviews.md).
+A design is reviewed with six questions (consistent internally, consistent with the current version, complete against the chat's decisions, a coherent design with diagrams, buildable with no open questions, what's missing), in passes you run yourself until one finds nothing. A dev plan is reviewed only once the requirements are locked, with four (single-threaded, well sequenced, complete, fewest PRs that each fit a context window). The questions, procedure and report format: [`references/reviews.md`](references/reviews.md).
 
 ## The Governing Process
 
