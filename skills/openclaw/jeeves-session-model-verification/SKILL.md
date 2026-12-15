@@ -6,7 +6,7 @@ description: >
 
 # Verifying the actual session model
 
-The system prompt's model identity line is the platform's best guess when the session starts, not a live check. A channel's effective model can diverge from it silently: plugin routing can keep a channel pinned to one model for a whole multi-hour task while the injected identity line names another throughout. A model switch can also report success before a later query reflects it, so never assume an earlier switch took without checking.
+The system prompt's model identity line is the platform's best guess when the session starts, not a live check. A channel's effective model can differ from it silently (for example when plugin routing pins the channel to another model), for a whole task. A model switch can also report success before a later query reflects it, so never assume an earlier switch took without checking.
 
 ## Switching the session model
 
@@ -15,13 +15,13 @@ Call `session_status` with `{ sessionKey: "current", model: "<alias>" }` (throug
 - `changedModel: true`: the switch was made.
 - `changedModel: false` with `model` already equal to the request: the session was already on it. Report it as in effect; don't retry the switch or call it a failure.
 
-The status shows "live switch pending": the new model takes effect from the next message, so say that the reply that made the switch still came from the old model.
+The status shows a pending live switch: the new model takes effect from the next message, so say that the reply that made the switch still came from the old model.
 
 ## Running a subagent on another model
 
 To get another model's output without changing the session's model (for example a blind A/B comparison of drafts), spawn a subagent with `sessions_spawn` and a `model` alias instead of switching the session. Done when the spawn receipt shows the expected `resolvedModel` (and `modelApplied: true` where the receipt carries it): the receipt is the confirmation, not the alias you requested.
 
-A session can have at most `agents.defaults.subagents.maxChildrenPerAgent` active children (OpenClaw's default is 5; read the configured value with `openclaw config get agents.defaults.subagents.maxChildrenPerAgent`). A spawn beyond the cap returns `forbidden`. Fan out in batches of that size, and start the rest as slots free.
+A session can have at most `agents.defaults.subagents.maxChildrenPerAgent` active children (OpenClaw's default is 5; read the configured value with `openclaw config get agents.defaults.subagents.maxChildrenPerAgent`). A spawn beyond the cap is refused (`forbidden` on current OpenClaw versions). Fan out in batches of that size, and start the rest as slots free.
 
 ## Checking which model produced output
 
@@ -32,4 +32,4 @@ A session can have at most `agents.defaults.subagents.maxChildrenPerAgent` activ
 
 ## Done when
 
-The reported model comes from `.model` on a transcript message timestamped at or after the point in question (or from the spawn receipt, for a subagent), never from the identity line or from memory of an earlier switch.
+The reported model comes from `.model` on a transcript message timestamped at or after the point in question (for a switch just made, the `session_status` result; for a subagent, the spawn receipt), never from the identity line or from memory of an earlier switch.
