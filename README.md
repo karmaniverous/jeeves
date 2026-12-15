@@ -337,7 +337,7 @@ With the gateway running, OpenClaw applies plugin changes live, and the CLI says
 `@karmaniverous/jeeves` ships its skills in three folders under `skills/`, grouped by where a skill can run:
 
 - `skills/general/` (`jeeves-aws-ssm`, `jeeves-coding`, `jeeves-platform`, `jeeves-pull-requests`, `jeeves-specs`) needs only a shell, git and GitHub, so the Claude plugin ships the same folder.
-- `skills/openclaw/` (`jeeves-cli`) needs an OpenClaw host.
+- `skills/openclaw/` (`jeeves-cli`, `jeeves-session-model-verification`) needs an OpenClaw host.
 - `skills/self-hosted/` (`jeeves-onboarding`) is for instances not managed by jeeves-tools.
 
 `jeeves skills install` adds each folder it wires to OpenClaw's `skills.load.extraDirs`, so OpenClaw loads them in place from the installed package and `npm update -g` refreshes them; nothing is copied into the workspace. OpenClaw searches such a folder only 2 levels deep, so a skill sits at `<folder>/<skill>/` or one grouping folder below.

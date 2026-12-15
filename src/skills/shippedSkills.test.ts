@@ -40,6 +40,12 @@ describe('shipped skills', () => {
     expect(read(GENERAL, 'jeeves-coding')).toContain('`jeeves-pull-requests`');
   });
 
+  it('keeps the shared-CI rule in jeeves-coding: CI is the framework, repos give the scripts', () => {
+    const coding = read(GENERAL, 'jeeves-coding');
+    expect(coding).toContain('## Shared CI Workflows');
+    expect(coding).toContain('--if-present');
+  });
+
   it('includes every shipped skill and its linked files in the npm package', () => {
     const packArgs = ['pack', '--dry-run', '--json', '--ignore-scripts'];
     // Windows runs npm's .cmd shim through cmd.exe explicitly: `shell: true`
