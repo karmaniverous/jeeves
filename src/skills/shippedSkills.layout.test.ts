@@ -90,7 +90,12 @@ describe('shipped skills layout', () => {
   });
 
   it('ships the OpenClaw host skills', () => {
-    expect(skillDirs(OPENCLAW)).toEqual(expect.arrayContaining(['jeeves-cli']));
+    expect(skillDirs(OPENCLAW)).toEqual(
+      expect.arrayContaining([
+        'jeeves-cli',
+        'jeeves-session-model-verification',
+      ]),
+    );
   });
 
   it('catches host-only operations', () => {

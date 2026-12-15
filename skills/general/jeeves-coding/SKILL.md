@@ -65,6 +65,16 @@ Run the repo's lint, typecheck, test, and build commands before each commit. All
 - **Push after every commit.** Don't accumulate unpushed local commits. The owner needs to be able to see your work at any time.
 - All quality gates must pass before claiming work is complete.
 
+## Shared CI Workflows
+
+When designing or changing CI workflows or actions that many repos call (reusable workflows, composite actions): **CI provides the framework; each repo provides the scripts.**
+
+- Never give a job a default command, `npm run <script> --if-present`, or a "run script X if it's defined" hook. Each fails silently when a repo lacks the script, and the job goes green having checked nothing.
+- Every command a job runs comes from a caller input (for example a JSON list of commands), required for each job that runs, with `[]` as the explicit "nothing to run".
+- Validate the caller against the repo's layout before installing anything (for example, a service directory with no service inputs, or service inputs with no service directory), and fail with an error that names the input.
+- Defaults are fine only for settings that aren't scripts: paths, branch lists, limits.
+- Callers then differ from repo to repo: same shape, their own commands. That is the point, not duplication to remove.
+
 ## Cross-Package Verification
 
 When changes affect exports consumed by another repo:
