@@ -9,6 +9,8 @@ authors:
 
 # {package-name} — Product Specification
 
+[Decision log]({package-name}-decisions.md) · [{next-version}]({package-name}-v{next-version}.md) · [Archive]({archive-folder-url}) · [Docs]({repo-url}/blob/v{current-version}/README.md)
+
 <!-- Template notes (delete this comment when creating a spec):
   - The index of a split, versioned spec. Use this layout once a single
     spec.md passes about 600 lines; below that, use spec.md.

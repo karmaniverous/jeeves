@@ -10,6 +10,8 @@ previous: '{previous-spec-filename}'
 
 # {package-name} — Product Specification
 
+[Previous spec]({previous-spec-filename}) · [Docs]({repo-url}#readme)
+
 <!-- Template notes (delete this comment when creating a spec):
   - Keep only the sections this spec needs. Never leave placeholder stubs.
   - Record decisions, constraints, and open questions: what shapes future work.
@@ -24,7 +26,7 @@ previous: '{previous-spec-filename}'
 **Section states.** Every governed section starts with a banner:
 
 - 🔒 **Locked:** no edits.
-- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a resolution note on an Open Question).
+- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a Resolved or Withdrawn note under an Open Question).
 - ✏️ **Open:** edit with targeted changes.
 
 Only the developer changes a state, on explicit instruction; every change is appended to the Lock Log.
@@ -146,11 +148,12 @@ No current version. {package-name} has not yet been built.
 
 ## 6. Open Questions
 
-> ➕ **Append-only.** Add entries; never modify existing ones.
+> ➕ **Append-only.** Add entries; never modify existing ones (a Resolved or Withdrawn note under a question is allowed).
 
 <!-- IDs never reused. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}
-       > **Resolved** {date}: → [Decision N](#decision-n-{slug}) -->
+       > **Resolved** {date}: → [Decision N](#decision-n-{slug})
+     A question dropped without a decision: > **Withdrawn** {date}: {reason} -->
 
 - **Q1:** {question}
 

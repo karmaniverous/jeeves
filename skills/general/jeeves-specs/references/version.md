@@ -9,6 +9,8 @@ authors:
 
 # {package-name} {version}
 
+[Index]({package-name}-spec.md) · [Decision log]({package-name}-decisions.md) · [Archive]({archive-folder-url}) · [Docs]({repo-url}#readme)
+
 <!-- Template notes (delete this comment when creating a version file):
   - One file per version under development ({package-name}-v{version}.md) in
     a split, versioned spec. It holds only what this version changes.

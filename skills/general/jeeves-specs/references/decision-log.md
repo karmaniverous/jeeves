@@ -7,6 +7,8 @@ authors:
 
 # {package-name} — Decision Log
 
+[Index]({package-name}-spec.md) · [{next-version}]({package-name}-v{next-version}.md) · [Archive]({archive-folder-url}) · [Docs]({repo-url}#readme)
+
 <!-- Template notes (delete this comment when creating a spec):
   - The permanent part of a split, versioned spec ({package-name}-decisions.md).
     It outlives every version: nothing here is archived.
@@ -23,7 +25,7 @@ authors:
 **Section states.** Every governed section starts with a banner:
 
 - 🔒 **Locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
-- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a resolution note on an Open Question).
+- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a Resolved or Withdrawn note under an Open Question).
 - ✏️ **Open:** edit with targeted changes.
 
 Only the developer changes a state, on explicit instruction; every change, in any of the spec's files, is appended to this log's Lock Log.
@@ -82,11 +84,12 @@ Only the developer changes a state, on explicit instruction; every change, in an
 
 ## 5. Open Questions
 
-> ➕ **Append-only.** Add entries; never modify existing ones.
+> ➕ **Append-only.** Add entries; never modify existing ones (a Resolved or Withdrawn note under a question is allowed).
 
 <!-- IDs never reused across versions. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}
-       > **Resolved** {date}: → [Decision N](#decision-n-{slug}) -->
+       > **Resolved** {date}: → [Decision N](#decision-n-{slug})
+     A question dropped without a decision: > **Withdrawn** {date}: {reason} -->
 
 - **Q1:** {question}
 

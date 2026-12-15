@@ -60,12 +60,12 @@ Every governed section starts with a one-line banner stating its state:
 ```
 
 - **🔒 locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
-- **➕ append-only:** add entries, never modify existing ones. Allowed on existing entries: a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, a resolution note on an Open Question.
+- **➕ append-only:** add entries, never modify existing ones. Allowed on existing entries: a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, a Resolved or Withdrawn note under an Open Question.
 - **✏️ open:** editable.
 
 Only the developer changes a state, and only on explicit instruction. Each change is appended to the spec's Lock Log (date, section, from → to, reason).
 
-Lifecycle: Current Version is locked while Next Version is designed. At release reconciliation it is rewritten once (developer-approved) to match what shipped, then re-locked. Scope and Architecture may lock at the end of Stage 2 if the developer says so. "Frozen" during the release gate means the whole spec is locked.
+Lifecycle: Current Version is locked while Next Version is designed. At release reconciliation it is rewritten once (developer-approved) to match what shipped, then re-locked. Scope and Architecture (split layout: Scope and Design) may lock at the end of Stage 2 if the developer says so. "Frozen" during the release gate means the whole spec is locked.
 
 ## Edit Discipline
 
@@ -87,14 +87,14 @@ Lifecycle: Current Version is locked while Next Version is designed. At release 
 
 - **Code wins.** Back every claim about the code, a dependency or another repo with a read of the source at the relevant ref (the release tag for shipped behaviour), not the changelog or memory. Never leave a checkable fact for later ("the PR will check whether X exists"): check it and state the result.
 - **Leads are not evidence.** A subagent's verdict ("looks shipped", "fixed") is checked against the code and the issue's acceptance criteria before it goes into the spec or closes anything.
-- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Add a resolution note under the answered question pointing at the decision (`> **Resolved** <date>: → [Decision 37](#decision-37-…)`); never edit the question itself. Superseded or withdrawn entries keep their numbers; never renumber.
+- **Answers become decisions.** Each answer from the developer becomes a numbered decision quoting them with the date and time. Add a resolution note under the answered question pointing at the decision (`> **Resolved** <date>: → [Decision 37](#decision-37-…)`), or, for a question dropped without a decision, `> **Withdrawn** <date>: <reason>`; never edit the question itself. Superseded or withdrawn entries keep their numbers; never renumber.
 - **Design in prose.** A version file states its design in prose, with PlantUML diagrams wherever a flow, state or component layout carries it, not only as decisions and answered questions. Render each diagram and look at it.
 
 ## Navigable Spec Files
 
 Specs are read by other agents and people who arrive at one file, so each file stands on its own:
 
-- Every spec file opens with a navigation line under its title linking the index, the decision log, the version files, the archive and the shipped docs.
+- Every spec file opens with a navigation line under its title linking whichever of these exist: the index, the decision log, the version files, the archive (or previous spec) and the shipped docs. The templates carry one.
 - Every mention of a decision, an Open Question, a section, an RFC, a source file or a guide is a link: decisions and questions to their heading anchors, code at the default branch for open versions and at the release tag for archived ones.
 - Decisions are headings, so they can be linked; Open Questions are linked by their `Q#`. A "Superseded by" note goes on a line under a decision's heading, never in it: changing the heading text changes its anchor. Use the anchor format of the renderer the spec is read in.
 - After an edit, every relative link and anchor resolves.
