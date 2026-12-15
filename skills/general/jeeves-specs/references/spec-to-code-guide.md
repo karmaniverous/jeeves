@@ -28,7 +28,7 @@ The single-file layout's sections. In the split layout, Current Version is the i
 | **Overview** | What it is, what it isn't, boundaries | ✏️ Open (stable after v1) |
 | **Vision** | Architecture, component relationships | ✏️ Open (evolves slowly) |
 | **Current Version** | What's shipped and working | 🔒 Locked; rewritten only at release reconciliation |
-| **Next Version** | Scope, Architecture, Release Sequence, Verification Checklist | ✏️ Open (Scope/Architecture may lock at end of Stage 2) |
+| **Next Version** | Scope, Architecture, Release Sequence, Verification Checklist | ✏️ Open (Scope/Architecture may lock at end of Stage 2; split layout: Scope/Design) |
 | ↳ **Design Decisions** | Numbered decisions | ➕ Append-only |
 | ↳ **Dev Plan** | The work list | ➕ Append-only (Status/Ticket editable) |
 | **Backlog** | Future work candidates | ➕ Append-only between versions |
@@ -44,7 +44,7 @@ The lock lives in the document itself; no tooling is required.
 
 - **Banners.** Every governed section starts with a one-line banner stating its state: 🔒 locked (no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else), ➕ append-only (add entries, never modify existing ones), ✏️ open.
 - **Who changes a state.** Only the developer, on explicit instruction. Each change is appended to the Lock Log (date, section, from → to, reason).
-- **Lifecycle.** Current Version is locked while Next Version is designed; it reflects reality, not aspirations. At release reconciliation it is rewritten once (developer-approved) to match what shipped, then re-locked. Scope and Architecture may lock at the end of Stage 2 if the developer says so. "Frozen" during the release gate means the whole spec is locked.
+- **Lifecycle.** Current Version is locked while Next Version is designed; it reflects reality, not aspirations. At release reconciliation it is rewritten once (developer-approved) to match what shipped, then re-locked. Scope and Architecture (split layout: Scope and Design) may lock at the end of Stage 2 if the developer says so. "Frozen" during the release gate means the whole spec is locked.
 - **Edit discipline.** Change a spec only by targeted edits of specific passages, never whole-file rewrites (except creating a spec and the approved reconciliation). Read the target section's banner before editing; review the diff after. If anything touched a locked section (other than the archive move's link repointing), undo it and relocate the content (the skill's _Where Does This Go?_ table says where). A document store's version history (e.g. jeeves-watcher) can help review changes, but is optional.
 - **Design Decisions** are append-only. To revise, add a new decision that supersedes the old one and cross-reference both.
 - **Dev Plan rows** are never deleted or renumbered; only Status (todo, done, dropped) and Ticket change.
@@ -176,7 +176,7 @@ Integrating a merged task PR, adding a change to the executing plan, and regroup
 - Archive the spec as `spec-v{version}.md`
 - Rewrite Current Version once, with developer approval, to match what shipped; then re-lock it (Lock Log entry)
 - Promote backlog items to the new Next Version (developer's choice)
-- Check every answered Open Question has its resolution note citing the decision (never strike or delete one)
+- Check every answered Open Question has its resolution note citing the decision, and append any that is missing (never strike or delete one)
 - Add any new backlog items discovered during implementation
 - If the shipped Next Version leaves an empty Backlog and no Open Questions, propose retiring the spec (fold what remains into README/docs)
 
@@ -185,7 +185,7 @@ In the split layout, reconciliation instead:
 - Checks the shipped guides, README and skills against the code at the release tag, and files an issue for anything that differs
 - Moves the version file to `archive/`, unchanged but for its relative links repointed for the new folder and its code links pinned to the release tag
 - Rewrites the index's Current Version pointer once (developer-approved): the release tag, the documentation links and the capability summary; then re-locks it (Lock Log entry)
-- Checks every answered Open Question in the decision log has its resolution note
+- Checks every answered Open Question in the decision log has its resolution note, appending any that is missing
 - Starts the next version file when the developer names the next version (Stage 1)
 
 A single-file spec past about 600 lines moves to the split layout here: Current Version becomes the index's pointer; Overview, Vision (or other context), Design Decisions, Open Questions, Superseded Documents and the Lock Log move to the decision log with their numbers and states; Backlog entries become issues.

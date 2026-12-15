@@ -10,6 +10,8 @@ previous: '{previous-spec-filename}'
 
 # {package-name} — Product Specification
 
+[Previous spec]({previous-spec-filename}) · [README]({repo-url}#readme)
+
 <!-- Template notes (delete this comment when creating a spec):
   - Keep only the sections this spec needs. Never leave placeholder stubs.
   - Record decisions, constraints, and open questions: what shapes future work.
@@ -146,11 +148,12 @@ No current version. {package-name} has not yet been built.
 
 ## 6. Open Questions
 
-> ➕ **Append-only.** Add entries; never modify existing ones.
+> ➕ **Append-only.** Add entries; never modify existing ones (a resolution note under a question is allowed).
 
 <!-- IDs never reused. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}
-       > **Resolved** {date}: → [Decision N](#decision-n-{slug}) -->
+       > **Resolved** {date}: → [Decision N](#decision-n-{slug})
+     A question dropped without a decision: > **Withdrawn** {date}: {reason} -->
 
 - **Q1:** {question}
 
