@@ -6,7 +6,8 @@
  * (`skills/general/`, `skills/openclaw/`) carry no managed-fleet
  * specifics, which belong to jeeves-tools' `jeeves-platform-managed`; a
  * `skills/general/` skill also names no host-only operation, since the
- * Claude plugin ships that folder as is. The layout itself is guarded in `shippedSkills.layout.test.ts`.
+ * Claude plugin ships that folder as is. The layout itself is guarded in
+ * `shippedSkills.layout.test.ts`.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -87,13 +88,13 @@ describe('shipped skills', () => {
             expect(existsSync(join(root, folder, name, target))).toBe(true);
         });
 
-        it('links only to files it ships from its reference files', () => {
+        it('links from its reference files only to files it ships', () => {
           const refs = join(root, folder, name, 'references');
           // A `{placeholder}` link is template text for the spec author.
           for (const file of referenceFiles(folder, name))
             for (const target of relativeLinks(
               readFileSync(join(refs, file), 'utf8'),
-            ).filter((link) => !link.includes('{')))
+            ).filter((link) => !/\{[a-z][a-z-]*\}/.test(link)))
               expect(
                 existsSync(join(refs, target)),
                 `${file} → ${target}`,

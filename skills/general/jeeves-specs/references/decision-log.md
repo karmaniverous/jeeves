@@ -84,7 +84,7 @@ Only the developer changes a state, on explicit instruction; every change, in an
 
 ## 5. Open Questions
 
-> ➕ **Append-only.** Add entries; never modify existing ones (a resolution note under a question is allowed).
+> ➕ **Append-only.** Add entries; never modify existing ones (a Resolved or Withdrawn note under a question is allowed).
 
 <!-- IDs never reused across versions. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}

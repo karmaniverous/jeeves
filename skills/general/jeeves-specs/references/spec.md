@@ -10,7 +10,7 @@ previous: '{previous-spec-filename}'
 
 # {package-name} — Product Specification
 
-[Previous spec]({previous-spec-filename}) · [README]({repo-url}#readme)
+[Previous spec]({previous-spec-filename}) · [Docs]({repo-url}#readme)
 
 <!-- Template notes (delete this comment when creating a spec):
   - Keep only the sections this spec needs. Never leave placeholder stubs.
@@ -148,7 +148,7 @@ No current version. {package-name} has not yet been built.
 
 ## 6. Open Questions
 
-> ➕ **Append-only.** Add entries; never modify existing ones (a resolution note under a question is allowed).
+> ➕ **Append-only.** Add entries; never modify existing ones (a Resolved or Withdrawn note under a question is allowed).
 
 <!-- IDs never reused. Resolve with a note under the question, citing the decision:
      - **Q1:** {question}

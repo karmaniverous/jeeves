@@ -12,7 +12,7 @@ The steps behind Stage 7 of the [spec-to-code guide](spec-to-code-guide.md). Use
 1. **Inventory.** Read the header, the section list and every banner. Keep a notes file: delta per package, stale passages, progress.
 2. **Build the delta** from the recorded version to the current tag, per package, checking each claim against the code at the tag (some shipped work never reaches the changelog). Separate stale wording (the spec describes an older shipped state) from shipped behaviour that is wrong (a bug or an Open Question, never an edit to Current Version). Note pre-existing gaps or duplicate numbers; never renumber.
 3. **Archive first:** copy the spec byte for byte to `spec-v{version}.md` (the guide's Stage 7), and point the spec's "previous" reference at it.
-4. **Draft and show** the Current Version rewrite and the other Stage 7 changes. Write nothing to the locked Current Version until the developer approves. A request to reset for the next iteration is that approval.
+4. **Draft and show** the Current Version rewrite and the other Stage 7 changes. Write nothing to the locked Current Version until the developer approves. A request to reset for the next iteration is that approval. Propose here, before anything is written, retiring the spec if the shipped Next Version leaves an empty Backlog and no Open Questions, or moving it to the split layout if it has passed about 600 lines (the guide's Stage 7); an accepted move replaces step 5 with the guide's split move.
 5. **Apply** as targeted edits:
    - Fold the shipped Next Version content into Current Version, written as the product as it is, not as a change list, without task ids.
    - Keep the version's decisions in the spec's Design Decisions, adding "Superseded by" under older ones they replace. (They move to a decision log only when the spec moves to the split layout.)
@@ -20,7 +20,6 @@ The steps behind Stage 7 of the [spec-to-code guide](spec-to-code-guide.md). Use
    - Reset Next Version to open with the backlog items the developer promotes; "not yet scoped" if none.
    - If the old Next Version is a merged but unreleased slice, Current Version still describes the last release; carry the slice into the new Next Version as "Phase 1 (done, PR #N)".
    - Re-lock Current Version, with a Lock Log entry for every state change.
-   - Propose retiring the spec if the shipped Next Version leaves an empty Backlog and no Open Questions, or moving it to the split layout if it has passed about 600 lines (the guide's Stage 7).
 6. **Verify:** locked sections and the Lock Log are byte-identical to the archive copy except approved changes; each decision appears once; every "Decision N" reference resolves; code fences are balanced; line endings are consistent. Compare the archive with the new spec word by word: every removed passage survives elsewhere or is superseded.
 7. **Report** the changes, where the code contradicted the old spec, and the open issues whose fix shipped (fully or partly). Close them only when the developer says so.
 
@@ -44,7 +43,7 @@ When the index names an older tag and version files were never frozen at their r
 
 ## Small Follow-On Releases
 
-In the single-file layout, when the developer chooses to defer a full reconciliation, a small release on top of a specified version gets its own delta section ("Next Version: X (revision on Y)"), merged into Current Version at the next full reconciliation. Until then Current Version lags the shipped product; say so at the top of the delta section. In the split layout, a follow-on release gets its own version file and the usual reconciliation. Never add scope to a released section.
+In the single-file layout, when the developer chooses to defer a full reconciliation, a small release on top of a specified version gets its own delta section ("Next Version: X (revision on Y)"), merged into Current Version at the next full reconciliation. Until then Current Version lags the shipped product; say so at the top of the delta section. Its banner is ✏️ open until that release ships, then 🔒 locked like Current Version. In the split layout, a follow-on release gets its own version file and the usual reconciliation. Never add scope to a released section.
 
 ## Splitting the Next Version
 
