@@ -25,7 +25,7 @@ authors:
 **Section states.** Every governed section starts with a banner:
 
 - 🔒 **Locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
-- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a resolution note on an Open Question).
+- ➕ **Append-only:** add entries; never modify existing ones (except a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, or a Resolved or Withdrawn note under an Open Question).
 - ✏️ **Open:** edit with targeted changes.
 
 Only the developer changes a state, on explicit instruction; every change, in any of the spec's files, is appended to this log's Lock Log.

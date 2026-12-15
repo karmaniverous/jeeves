@@ -1,6 +1,6 @@
 # Keeping the Spec in Step with an Executing Plan
 
-Stages 3–4 change the spec in three ways: a merged task PR is integrated, a change is added to an approved plan, or the remaining PRs are regrouped. The Dev Plan and the decisions are append-only: record each change as new rows and new decisions, and on existing entries change only what the skill's _Section States_ allow (a row's Status or Ticket, a "Superseded by" note under a decision, a resolution note on an Open Question). The Lock Log records state changes only.
+Stages 3–4 change the spec in three ways: a merged task PR is integrated, a change is added to an approved plan, or the remaining PRs are regrouped. The Dev Plan and the decisions are append-only: record each change as new rows and new decisions, and on existing entries change only what the skill's _Section States_ allow (a row's Status or Ticket, a "Superseded by" note under a decision, a Resolved or Withdrawn note under an Open Question). The Lock Log records state changes only.
 
 ## A Task PR Is Merged
 
@@ -12,7 +12,7 @@ Use when the developer asks you to review a merged PR against the spec and dev p
 4. **Check the code against the spec.** Read the merged diff by area, and check the merged tree equals the approved head. Done when each folded requirement maps to code and a test, and each spec sentence the PR contradicts is listed.
 5. **Sort the findings.**
    - An approved owner decision that fills a gap the spec left open: an as-built record (step 6).
-   - A spec sentence the built code now contradicts: in an open section, correct it; in a locked section of the version under development (for example a Stage 2 lock on Scope and Architecture), record it in the as-built decision (step 6) and ask the developer whether to unlock the section. Leave Current Version (the index pointer in the split layout) alone: Stage 7 reconciles it.
+   - A spec sentence the built code now contradicts: in an open section, correct it; in a locked section of the version under development (for example a Stage 2 lock on Scope and Architecture; split layout: Scope and Design), record it in the as-built decision (step 6) and ask the developer whether to unlock the section. Leave Current Version (the index pointer in the split layout) alone: Stage 7 reconciles it.
    - Shipped behaviour that is wrong: a bug or an Open Question, never a silent spec edit.
    - An approval with a later follow-up ("keep for now, add X later"): a backlog issue.
    - Work routed elsewhere, deferred or still open: an added dev-plan row saying where it went, or stating the decision needed.
@@ -41,7 +41,7 @@ Use when the developer approves adding a change to a version whose dev plan is a
 2. Add a lettered row (`7a`, next free letter) directly after the task whose code it builds on. This is an addition, not an edit; never renumber, and never touch a row in progress.
 3. Add a decision: why now, the contract (new fields, errors, which callers must change, that others are unchanged), quoting the developer with the time and where it was said.
 4. The new row lists code, schemas, docs, skills and tests; add a verification item naming it.
-5. Update the design prose and every list of the decisions a section carries, in open sections only. Read each target section's banner (_Edit Discipline_): where Scope or Architecture (split layout: Scope or Design) is locked, the new decision carries the change, and the section itself is edited only after the developer unlocks it (a Lock Log entry).
+5. Update the design prose and every list of the decisions a section carries, in open sections only. Read each target section's banner (the skill's _Edit Discipline_): where Scope or Architecture (split layout: Scope or Design) is locked, the new decision carries the change, and the section itself is edited only after the developer unlocks it (a Lock Log entry).
 6. Search the spec for the new decision number, row id and field names: each appears everywhere it should. Tell whoever is implementing the plan where the row sits and whether the current task is affected.
 
 ## Regrouping the Remaining PRs

@@ -60,7 +60,7 @@ Every governed section starts with a one-line banner stating its state:
 ```
 
 - **🔒 locked:** no edits, except when a version file moves to `archive/`: its relative links are repointed for the new folder and its code links pinned to the release tag, nothing else.
-- **➕ append-only:** add entries, never modify existing ones. Allowed on existing entries: a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, a resolution note on an Open Question.
+- **➕ append-only:** add entries, never modify existing ones. Allowed on existing entries: a dev-plan row's Status/Ticket, a "Superseded by" note on a decision, a Resolved or Withdrawn note under an Open Question.
 - **✏️ open:** editable.
 
 Only the developer changes a state, and only on explicit instruction. Each change is appended to the spec's Lock Log (date, section, from → to, reason).
