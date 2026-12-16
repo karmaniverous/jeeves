@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.1] - 2026-12-16
+
+### 📚 Documentation
+
+- *(skills)* Jeeves-specs procedures respect locked sections; reference links tested (#209) ([#209](https://github.com/karmaniverous/jeeves/pull/209))
+- *(skills)* Hoist Skill Workshop rules: session-model verification skill, shared-CI rule, release install checks
+
+### ⚙️ Miscellaneous Tasks
+
+- Remove obsolete cloud sync workflow (#210) ([#210](https://github.com/karmaniverous/jeeves/pull/210))
 ## [0.17.0] - 2026-12-14
 
 ### 📚 Documentation
@@ -19,6 +29,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Restore the lefthook scripts' file mode
+- Release v0.17.0
 ## [0.16.0] - 2026-12-10
 
 ### 🚀 Features
