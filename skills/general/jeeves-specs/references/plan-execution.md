@@ -22,7 +22,7 @@ Use when the developer asks you to review a merged PR against the spec and dev p
    - In open design sections, a short **As built** note per subject, linking that decision. In a locked section, the decision alone carries it.
    - Each follow-up issue becomes a backlog issue linked from the spec; one whose whole work is a spec edit is done by this integration: report it as ready to close; when the developer says so, close it with a comment saying what the spec now says.
 7. **The wave.** Where the Waves block plans a rebase after this merge, tell the thread whose row rebases. Rows added in step 5 get a footprint and a wave as in _Adding a Change_ below.
-8. **"Are we ready to release?"** Answer from the dev plan, not the code: CI on the merge commit, the unfinished rows in the waves (every row of every wave must be done or dropped), the approvals they need, and any item ticked with an exception a later task must close.
+8. **"Are we ready to release?"** Answer from the dev plan, not the code: CI on the merge commit, the unfinished rows in the numbered waves (every one must be done or dropped; `after release` rows don't count), the approvals they need, and any item ticked with an exception a later task must close.
 
 Put any decision the developer must make last, as numbered questions with a recommendation each.
 

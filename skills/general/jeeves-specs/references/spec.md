@@ -133,13 +133,15 @@ No current version. {package-name} has not yet been built.
 <!-- Set at the dev plan review (reviews.md). One line per row.
      Rows in one wave run as parallel threads; a wave starts once every row
      of the wave before it is done or dropped. Release, version bumps and
-     reconciliation follow the last wave, serially (Release Sequence).
+     reconciliation follow the last wave, serially (Release Sequence);
+     a row that can only run after the release has `after release` in
+     its Wave column.
      A row's footprint: the repo and paths it edits, shared files included,
      plus any interface it changes; for a manual or corpus row, what it
      changes (corpus files, a host, a service).
      Notes: a planned rebase on a shared file, the check that runs after
-     the wave, and the single-threaded or parallel call made when the wave
-     started. -->
+     the wave, and (on the wave's first line) the single-threaded or
+     parallel call made when the wave started. -->
 
 | Wave | Row | Footprint                    | Notes |
 | ---- | --- | ---------------------------- | ----- |
