@@ -110,7 +110,7 @@ Review the design with the six design-review questions until a pass finds nothin
 
 **Activities:**
 
-- Work through the waves in order. A wave starts once every row of the wave before it is `done` or `dropped`. A row shelved to a ticket shows `shelved (#<ticket>)` in its Wave column, and every row that depends on it moves out with it; when it returns, it and they go into the earliest wave that hasn't started, as for an added row. A dev plan with no Waves block runs one row at a time, in row order.
+- Work through the waves in order. A wave starts once every row of the wave before it is `done` or `dropped`. A row shelved to a ticket shows `shelved (#<ticket>)` in its Wave column, and every row that depends on it, directly or through another row, moves out with it and shows `shelved with <row>`; when it returns, it and they go into the earliest wave that hasn't started, as for an added row. A dev plan with no Waves block runs one row at a time, in row order.
 - At the start of each wave, and again when a new session or another environment picks the plan up, decide whether this environment must run single-threaded. Record the answer and the reason in the Notes of the wave's first line in the Waves block, where the next session reads it. The plan doesn't change with the environment; only how many of a wave's rows run at once does.
   - **Single-threaded** when the threads would share a working tree or any other mutable state: one clone that every thread works in (a Jeeves instance), subagents in the same checkout, one local database or service. Also single-threaded when you can't tell. The wave's rows then run one at a time, in the order the Waves block lists them, and each starts from the merged result of the one before (its PR merged, not just its thread finished).
   - **Parallel** only when you can confirm that each thread gets its own isolated environment, with its own clone of every repo its row touches (for example a cloud agent thread per row). Every row of the wave then starts at once, each on its own branch and PR.
@@ -249,7 +249,7 @@ Before any release, these gates must pass:
 
 ### Spec Gate
 
-- [ ] Dev Plan: every task `done` or `dropped`
+- [ ] Dev Plan: every task `done` or `dropped`, except rows whose Wave is `after release`: each of those carries a Ticket, a backlog issue that tracks it once the spec is frozen
 - [ ] Open Questions: none blocking this release
 - [ ] Verification Checklist: all items checked
 - [ ] Design Decisions: no unrecorded decisions from implementation
