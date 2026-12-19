@@ -101,7 +101,7 @@ Specs are read by other agents and people who arrive at one file, so each file s
 
 ## Reviews
 
-A design is reviewed with six questions (consistent internally, consistent with the current version, complete against the chat's decisions, a coherent design with diagrams, buildable with no open questions, what's missing), in passes you run yourself until one finds nothing. A dev plan is reviewed only once the requirements are locked, with four (single-threaded, well sequenced, complete, fewest PRs that each fit a context window). The questions, procedure and report format: [`references/reviews.md`](references/reviews.md).
+A design is reviewed with six questions (consistent internally, consistent with the current version, complete against the chat's decisions, a coherent design with diagrams, buildable with no open questions, what's missing), in passes you run yourself until one finds nothing. A dev plan is reviewed only once the requirements are locked, with four (waves that are safe to run as parallel threads, well sequenced, complete, fewest PRs that each fit a context window). The questions, procedure and report format: [`references/reviews.md`](references/reviews.md).
 
 ## The Governing Process
 
@@ -128,3 +128,5 @@ The spec-to-code guide bundled with this skill is the governing development proc
 ## Handoff to Implementation
 
 Stages 3–4 (implementation, integration & verification) and the quality and release gates are carried out under the `jeeves-coding` skill's engineering standards.
+
+The dev plan runs wave by wave. Before the first wave, decide explicitly whether the environment must run single-threaded (threads share a working tree or other state, or you can't tell) or can run each wave's rows all at once (each thread confirmed isolated, with its own clones), and say which: the guide's Stage 3.

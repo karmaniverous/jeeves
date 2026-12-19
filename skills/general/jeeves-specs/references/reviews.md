@@ -50,13 +50,21 @@ Lead with a verdict ("not yet buildable" or "no open questions"). Answer each of
 
 Review the dev plan only once the requirements are locked: the developer has locked Scope and Architecture (split layout: Scope and Design; the Stage 2 lock). Until then the plan is a draft; say so, and ask whether to lock the requirements first.
 
+The review groups the rows into **waves**, recorded in the plan's Waves block. The rows of one wave run as parallel threads, each on its own branch and PR; a wave starts once every row of the wave before it has merged. Whether a wave's rows actually run at once is decided by the environment, not the plan: single-threaded where threads would share a working tree, the whole wave at once where each thread is isolated (the guide's Stage 3). The same plan serves both.
+
 ### The Questions
 
-1. **Is it single-threaded?** One task at a time, each starting from the merged result of the one before. No two tasks in flight on overlapping code.
-2. **Rationally and efficiently sequenced?** Lower layers before the layers built on them (types and schemas before the services and adapters that use them). A library release never waits on a downstream repo: components depend on the library, never the reverse, so the library's gates contain no downstream feature. Code-level gates and manual checks run before docs, finishing passes and independent review, so a failure doesn't force a re-review. Release reconciliation and closing issues come after the release.
+1. **Are its waves parallel-safe?** Every row declares its footprint, and two rows share a wave only if they are independent in three ways:
+   - **Files:** their footprints don't overlap. A shared file both rows would edit counts as overlap: `package.json`, the lockfile, a config schema, a hand-kept changelog, checked-in generated docs. Where such an overlap is small and unavoidable, the Waves block says which row rebases after the other merges, so the rebase is planned, not discovered.
+   - **Code:** neither row builds on the other's unmerged code, or on an interface (a type, schema, API or CLI) the other changes. Otherwise the second row is written against a guess.
+   - **Verification:** no manual check needs both rows' changes in one build. A check that does runs after the wave: its own row, in a later wave.
+
+   Release, version bumps and release reconciliation are serial, in waves of their own at the end. A plan with one row per wave is single-threaded, and sound.
+
+2. **Rationally and efficiently sequenced?** Lower layers before the layers built on them (types and schemas before the services and adapters that use them). A library release never waits on a downstream repo: components depend on the library, never the reverse, so the library's gates contain no downstream feature. Code-level gates and manual checks run before docs, finishing passes and independent review, so a failure doesn't force a re-review. Release reconciliation and closing issues come after the release. Each row sits in the earliest wave its Depends On rows and its footprint allow.
 3. **Complete with respect to all details raised in the spec?** Every design subsection (code, schemas, config, docs, guides, skills, tests, migrations, manual steps, post-release follow-ups) maps to a task. Each test sits in the task whose code it tests. Every manual step names the person who does it.
 4. **Does it minimize PR count, with each PR small enough to fit in the agent's context window?** Fewer PRs is better, as long as each PR, with its gates and the `jeeves-pull-requests` finishing passes and independent review, still fits in the context window of the model doing the work. Calibrate from the repo's recent PRs (additions, deletions, changed files, and which finished cleanly in one session), size the groups to match, and state the range in the Dev Plan's introduction.
 
 ### Report
 
-Answer each question yes or no, then list the changes that would make it yes: rows to add, reorder, merge or split, with the reason for each.
+Answer each question yes or no, then list the changes that would make it yes: rows to add, reorder, merge or split, footprints to correct, and rows to move between waves, with the reason for each. Give the proposed Waves block in full.
