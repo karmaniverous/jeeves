@@ -155,11 +155,14 @@ describe('shipped skills', () => {
     );
     expect(guide).toContain("Also single-threaded when you can't tell.");
     expect(guide).toContain('**Parallel** only when you can confirm');
+    expect(guide).toContain(
+      'A dev plan with no Waves block runs one row at a time',
+    );
     const reviews = readFileSync(join(refs, 'reviews.md'), 'utf8');
     expect(reviews).toContain('**Are its waves parallel-safe?**');
     for (const template of ['version.md', 'spec.md'])
       expect(readFileSync(join(refs, template), 'utf8')).toMatch(
-        /Waves\n\n> ✏️ \*\*Open\.\*\*/,
+        /Waves\n\n> ✏️ \*\*Open\.\*\*[\s\S]*\| Wave \| Row \| Footprint /,
       );
   });
 

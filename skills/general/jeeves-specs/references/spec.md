@@ -118,28 +118,32 @@ No current version. {package-name} has not yet been built.
 
 > ➕ **Append-only.** Add rows; change only a row's Status or Ticket.
 
-<!-- The work list, in dependency order. Footprint: the repo and paths the row edits,
-     shared files included, plus any interface it changes. Status: todo, done, or dropped
-     (cite the decision). Ticket: only when a ticket exists (item shelved or assigned to
-     someone else). -->
+<!-- The work list, in dependency order. Status: todo, done, or dropped (cite the decision).
+     Ticket: only when a ticket exists (item shelved or assigned to someone else). -->
 
-| #   | Task   | Footprint                    | Depends On | Status | Ticket |
-| --- | ------ | ---------------------------- | ---------- | ------ | ------ |
-| 1   | {task} | {repo}: {paths}; {interface} | —          | todo   |        |
-| 2   | {task} | {repo}: {paths}              | 1          | todo   |        |
+| #   | Task   | Depends On | Status | Ticket |
+| --- | ------ | ---------- | ------ | ------ |
+| 1   | {task} | —          | todo   |        |
+| 2   | {task} | 1          | todo   |        |
 
 #### Waves
 
 > ✏️ **Open.** Edit with targeted changes.
 
-<!-- Set at the dev plan review. Rows in one wave run as parallel threads; a wave starts
-     when the one before it has merged. Notes: a planned rebase on a shared file, or the
-     check that runs after the wave. Release and reconciliation are last. -->
+<!-- Set at the dev plan review (reviews.md). One line per row.
+     Rows in one wave run as parallel threads; a wave starts once every row
+     of the wave before it is done or dropped. Release, version bumps and
+     reconciliation follow the last wave, serially (Release Sequence).
+     A row's footprint: the repo and paths it edits, shared files included,
+     plus any interface it changes; for a manual or corpus row, what it
+     changes (corpus files, a host, a service).
+     Notes: a planned rebase on a shared file, the check that runs after
+     the wave, and the single-threaded or parallel call made when the wave
+     started. -->
 
-| Wave | Rows | Notes |
-| ---- | ---- | ----- |
-| 1    | 1    |       |
-| 2    | 2    |       |
+| Wave | Row | Footprint                    | Notes |
+| ---- | --- | ---------------------------- | ----- |
+| 1    | 1   | {repo}: {paths}; {interface} |       |
 
 ### Release Sequence
 

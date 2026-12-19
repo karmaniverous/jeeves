@@ -129,4 +129,4 @@ The spec-to-code guide bundled with this skill is the governing development proc
 
 Stages 3–4 (implementation, integration & verification) and the quality and release gates are carried out under the `jeeves-coding` skill's engineering standards.
 
-The dev plan runs wave by wave. Before the first wave, decide explicitly whether the environment must run single-threaded (threads share a working tree or other state, or you can't tell) or can run each wave's rows all at once (each thread confirmed isolated, with its own clones), and say which: the guide's Stage 3.
+The dev plan runs wave by wave. At the start of each wave (and when a new session or environment picks the plan up), decide explicitly whether the environment must run single-threaded (threads share a working tree or other state, or you can't tell) or can run each wave's rows all at once (each thread confirmed isolated, with its own clones), and record which in the Waves block: the guide's Stage 3.

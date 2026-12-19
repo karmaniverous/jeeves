@@ -31,7 +31,7 @@ The single-file layout's sections. In the split layout, Current Version is the i
 | **Next Version** | Scope, Architecture, Release Sequence, Verification Checklist | ✏️ Open (Scope/Architecture may lock at end of Stage 2; split layout: Scope/Design) |
 | ↳ **Design Decisions** | Numbered decisions | ➕ Append-only |
 | ↳ **Dev Plan** | The work list | ➕ Append-only (Status/Ticket editable) |
-| ↳ **Waves** | Which Dev Plan rows run as parallel threads | ✏️ Open |
+| ↳ **Waves** | Each row's footprint and wave: which rows run as parallel threads | ✏️ Open |
 | **Backlog** | Future work candidates | ➕ Append-only between versions |
 | **Open Questions** | Unresolved issues (`Q1`, `Q2`, …) | ➕ Append-only (resolve with a note citing the decision, or withdraw with a reason; don't delete) |
 | **Superseded Documents** | Historical record | ➕ Append-only |
@@ -100,7 +100,7 @@ Key principles:
 
 Review the design with the six design-review questions until a pass finds nothing; review the dev plan only after the developer locks the requirements, so ask for the lock once the plan is ready for review ([reviews.md](reviews.md)).
 
-**Output:** A complete Dev Plan with numbered tasks, the footprint of each, and dependency chains; the dev plan review groups them into waves. The dev plan is the work list: tickets are not needed for it. Open a ticket only for an item that won't be completed synchronously with the dev plan (shelved for later, or assigned to someone else); record it in the row's Ticket column and link the ticket back to its spec section and decisions.
+**Output:** A complete Dev Plan with numbered tasks and dependency chains, and a Waves block giving each row's footprint; the dev plan review groups the rows into waves. The dev plan is the work list: tickets are not needed for it. Open a ticket only for an item that won't be completed synchronously with the dev plan (shelved for later, or assigned to someone else); record it in the row's Ticket column and link the ticket back to its spec section and decisions.
 
 **Convergence signal:** Every architectural element maps to at least one task. Every task has clear inputs and outputs. No circular dependencies. If the developer says so, Scope and Architecture (split layout: Scope and Design) lock here (logged in the Lock Log); a dev plan review needs this lock.
 
@@ -110,11 +110,11 @@ Review the design with the six design-review questions until a pass finds nothin
 
 **Activities:**
 
-- Work through the waves in order. A wave starts once every row of the wave before it is merged or dropped; a dev plan with no Waves block runs one row at a time.
-- Before the first wave, decide whether this environment must run single-threaded, and state the answer and the reason in the thread or session that runs the plan. The plan doesn't change with the environment; only how many of a wave's rows run at once does.
-  - **Single-threaded** when the threads would share a working tree or any other mutable state: one clone that every thread works in (a Jeeves instance), subagents in the same checkout, one local database or service. Also single-threaded when you can't tell. The wave's rows then run one at a time, in the order the Waves block lists them.
+- Work through the waves in order. A wave starts once every row of the wave before it is `done` or `dropped`. A row shelved to a ticket moves out of its wave (the Waves block says so), and every row that depends on it moves to a wave after its return. A dev plan with no Waves block runs one row at a time, in row order.
+- At the start of each wave, and again when a new session or another environment picks the plan up, decide whether this environment must run single-threaded. Record the answer and the reason in that wave's Notes in the Waves block, where the next session reads it. The plan doesn't change with the environment; only how many of a wave's rows run at once does.
+  - **Single-threaded** when the threads would share a working tree or any other mutable state: one clone that every thread works in (a Jeeves instance), subagents in the same checkout, one local database or service. Also single-threaded when you can't tell. The wave's rows then run one at a time, in the order the Waves block lists them, and each starts from the merged result of the one before (its PR merged, not just its thread finished).
   - **Parallel** only when you can confirm that each thread gets its own isolated environment, with its own clone of every repo its row touches (for example a cloud agent thread per row). Every row of the wave then starts at once, each on its own branch and PR.
-- A thread works inside its row's footprint. A change it needs outside the footprint is a plan change (one-way rule): stop, report it, and move the row, or the row it would collide with, to a later wave before work continues
+- A thread works inside its row's footprint. A change it needs outside the footprint is a plan change (one-way rule): stop, report it, and correct the row's footprint and move the row, or the row it would collide with, to a later wave before work continues.
 - For each task: branch, implement, test, commit, push
 - Record any new decisions discovered during implementation (one-way rule: a design problem goes back into the spec as an Open Question or superseding decision before work continues)
 - Mark completed tasks `done`
@@ -122,7 +122,7 @@ Review the design with the six design-review questions until a pass finds nothin
 **Workflow per task:**
 
 1. Confirm task scope, footprint and acceptance criteria
-2. Create branch (if not already on a feature branch)
+2. Create the row's own branch from the current base (never stack it on another row's unmerged branch)
 3. Implement with tests
 4. Run all quality checks (lint, typecheck, test)
 5. Commit with meaningful message referencing the task number
