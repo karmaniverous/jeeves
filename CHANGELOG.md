@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.2] - 2026-12-19
+
+### 🚀 Features
+
+- *(jeeves-specs)* Run dev-plan rows in parallel waves (#213) ([#213](https://github.com/karmaniverous/jeeves/pull/213))
 ## [0.17.1] - 2026-12-16
 
 ### 📚 Documentation
@@ -12,6 +17,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - Remove obsolete cloud sync workflow (#210) ([#210](https://github.com/karmaniverous/jeeves/pull/210))
+- Release v0.17.1
 ## [0.17.0] - 2026-12-14
 
 ### 📚 Documentation
