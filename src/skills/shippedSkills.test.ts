@@ -146,6 +146,26 @@ describe('shipped skills', () => {
     ]);
   });
 
+  it('keeps the explicit single-threaded-or-parallel call in jeeves-specs', () => {
+    const refs = join(root, GENERAL, 'jeeves-specs', 'references');
+    const guide = readFileSync(join(refs, 'spec-to-code-guide.md'), 'utf8');
+    // Sharing a tree, or not knowing, must mean one row at a time.
+    expect(guide).toMatch(
+      /\*\*Single-threaded\*\* when the threads would share a working tree/,
+    );
+    expect(guide).toContain("Also single-threaded when you can't tell.");
+    expect(guide).toContain('**Parallel** only when you can confirm');
+    expect(guide).toContain(
+      'A dev plan with no Waves block runs one row at a time',
+    );
+    const reviews = readFileSync(join(refs, 'reviews.md'), 'utf8');
+    expect(reviews).toContain('**Are its waves parallel-safe?**');
+    for (const template of ['version.md', 'spec.md'])
+      expect(readFileSync(join(refs, template), 'utf8')).toMatch(
+        /Waves\n\n> ✏️ \*\*Open\.\*\*[\s\S]*\| Wave \| Row \| Footprint /,
+      );
+  });
+
   it('ships the self-hosted jeeves-onboarding skill', () => {
     expect(skillDirs(SELF_HOSTED)).toEqual(
       expect.arrayContaining(['jeeves-onboarding']),
