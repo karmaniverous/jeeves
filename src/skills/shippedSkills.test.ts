@@ -43,7 +43,12 @@ describe('shipped skills', () => {
   it('keeps the shared-CI rule in jeeves-coding: CI is the framework, repos give the scripts', () => {
     const coding = read(GENERAL, 'jeeves-coding');
     expect(coding).toContain('## Shared CI Workflows');
-    expect(coding).toContain('--if-present');
+    expect(coding).toContain(
+      'CI provides the framework; each repo provides the scripts.',
+    );
+    expect(coding).toMatch(
+      /Never give a job a default command, `npm run <script> --if-present`/,
+    );
   });
 
   it('includes every shipped skill and its linked files in the npm package', () => {
