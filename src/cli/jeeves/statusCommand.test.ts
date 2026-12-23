@@ -150,8 +150,8 @@ describe('registerStatusCommand', () => {
   ])(
     'reports MEMORY.md with %i chars against the budget',
     async (chars, line) => {
-      const saved = process.env['JEEVES_MEMORY_BUDGET'];
-      process.env['JEEVES_MEMORY_BUDGET'] = '1000';
+      const saved = process.env.JEEVES_MEMORY_BUDGET;
+      process.env.JEEVES_MEMORY_BUDGET = '1000';
       try {
         mkdirSync(join(testDir, 'workspace'), { recursive: true });
         writeFileSync(
@@ -171,7 +171,7 @@ describe('registerStatusCommand', () => {
       } finally {
         if (saved === undefined)
           Reflect.deleteProperty(process.env, 'JEEVES_MEMORY_BUDGET');
-        else process.env['JEEVES_MEMORY_BUDGET'] = saved;
+        else process.env.JEEVES_MEMORY_BUDGET = saved;
       }
     },
   );

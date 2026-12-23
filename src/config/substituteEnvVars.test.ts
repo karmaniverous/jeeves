@@ -7,8 +7,8 @@ describe('substituteEnvVars', () => {
 
   beforeEach(() => {
     process.env = { ...ORIGINAL_ENV };
-    process.env['TEST_VAR'] = 'hello';
-    process.env['OTHER_VAR'] = 'world';
+    process.env.TEST_VAR = 'hello';
+    process.env.OTHER_VAR = 'world';
   });
 
   afterEach(() => {

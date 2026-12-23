@@ -69,14 +69,14 @@ const catalog = defineCatalog([
 ]);
 
 const doc = buildOpenApiDocument(catalog, info);
-type Operation = {
+interface Operation {
   operationId: string;
   security: Record<string, string[]>[];
   parameters?: { in: string; name: string; schema: unknown }[];
   requestBody?: { content: Record<string, { schema: unknown }> };
   responses: Record<string, { content: Record<string, { schema: unknown }> }>;
   'x-jeeves-insider-only'?: boolean;
-};
+}
 const op = (path: string, method: string) =>
   (doc.paths as Record<string, Record<string, Operation>>)[path][method];
 
@@ -201,7 +201,7 @@ describe('buildOpenApiDocument', () => {
       defineCatalog([entry('list', 'GET'), entry('create', 'POST')]),
       info,
     );
-    expect(Object.keys((merged.paths ?? {})['/items'] ?? {})).toEqual([
+    expect(Object.keys(merged.paths?.['/items'] ?? {})).toEqual([
       'get',
       'post',
     ]);
@@ -225,7 +225,7 @@ describe('buildOpenApiDocument', () => {
       info,
     );
     const operation = (
-      (doc.paths ?? {})['/items/{id}'] as Record<
+      doc.paths?.['/items/{id}'] as Record<
         string,
         { operationId?: string; requestBody?: unknown }
       >
@@ -258,7 +258,7 @@ describe('buildOpenApiDocument', () => {
       info,
     );
     const operation = (
-      (binary.paths ?? {})['/upload'] as Record<
+      binary.paths?.['/upload'] as Record<
         string,
         { requestBody?: { required?: boolean; content: unknown } }
       >

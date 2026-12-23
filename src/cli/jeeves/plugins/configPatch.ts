@@ -77,9 +77,7 @@ export function computeHookAccessOps(
 export function isLeftoverDisabledEntry(entry: unknown): boolean {
   if (!isRecord(entry)) return false;
   const keys = Object.keys(entry);
-  return (
-    keys.length === 1 && keys[0] === 'enabled' && entry['enabled'] === false
-  );
+  return keys.length === 1 && keys[0] === 'enabled' && entry.enabled === false;
 }
 
 /**

@@ -126,7 +126,7 @@ function existingConfig(
   pluginId: string,
 ): Record<string, unknown> {
   const entry = plugins.entries?.[pluginId];
-  const config = isRecord(entry) ? entry['config'] : undefined;
+  const config = isRecord(entry) ? entry.config : undefined;
   return isRecord(config) ? config : {};
 }
 

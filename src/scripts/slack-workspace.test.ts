@@ -66,7 +66,7 @@ describe('getChannelWorkspace', () => {
       string,
       string
     >;
-    expect(cached['C_NEW']).toBe('T_FOREIGN');
+    expect(cached.C_NEW).toBe('T_FOREIGN');
   });
 
   it('returns default workspace on API error', async () => {
@@ -125,6 +125,6 @@ describe('saveCache', () => {
       string,
       string
     >;
-    expect(cached['C_SAVE']).toBe('T_SAVE');
+    expect(cached.C_SAVE).toBe('T_SAVE');
   });
 });

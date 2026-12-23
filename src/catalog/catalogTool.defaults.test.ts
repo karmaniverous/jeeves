@@ -43,14 +43,14 @@ const entry: CatalogEntry = {
   kind: 'write',
 };
 
-type Schema = {
+interface Schema {
   properties: Record<string, Schema & { default?: unknown }>;
   required?: string[];
   items?: Schema;
   additionalProperties?: Schema;
   oneOf?: Schema[];
   anyOf?: Schema[];
-};
+}
 
 const definition = (options: Parameters<typeof catalogToolDefinition>[1]) =>
   catalogToolDefinition(entry, options).inputSchema as unknown as Schema;

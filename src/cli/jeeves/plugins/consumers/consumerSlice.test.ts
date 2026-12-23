@@ -77,9 +77,9 @@ describe('planConsumer (slice)', () => {
       defaults: { opts: { list: [1] } },
     });
     const plan = planConsumer(t, ok(), generate);
-    const written = plan.change?.next['opts'];
+    const written = plan.change?.next.opts;
     expect(written).toEqual({ list: [1] });
-    expect(written).not.toBe(t.compiled.declaration.defaults?.['opts']);
+    expect(written).not.toBe(t.compiled.declaration.defaults?.opts);
   });
 
   it('lists $secrets: existing string entries plus declared fields, sorted', () => {
@@ -88,7 +88,7 @@ describe('planConsumer (slice)', () => {
       ok({ key: 'seed', $secrets: ['zeta', 3, 'alpha', 'key'] }),
       generate,
     );
-    expect(plan.change?.next['$secrets']).toEqual(['alpha', 'key', 'zeta']);
+    expect(plan.change?.next.$secrets).toEqual(['alpha', 'key', 'zeta']);
   });
 
   it('replaces a $secrets value that is not a list', () => {
@@ -97,7 +97,7 @@ describe('planConsumer (slice)', () => {
       ok({ key: 'seed', $secrets: 'key' }),
       generate,
     );
-    expect(plan.change?.next['$secrets']).toEqual(['key']);
+    expect(plan.change?.next.$secrets).toEqual(['key']);
   });
 
   it('validates the slice without $secrets', () => {

@@ -77,7 +77,7 @@ export function resolveBootstrapLimits(
 ): BootstrapLimits {
   const defaults = agents.defaults ?? {};
   const target = canonical(workspacePath, home);
-  const owners: Array<z.infer<typeof limitsSchema>> = Object.values(
+  const owners: z.infer<typeof limitsSchema>[] = Object.values(
     agents.entries ?? {},
   ).filter(
     (e) => e.workspace !== undefined && canonical(e.workspace, home) === target,

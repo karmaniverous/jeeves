@@ -61,7 +61,7 @@ describe('jeeves install (plugin config)', () => {
   });
   const installs = () =>
     (state.fake?.lines() ?? []).filter((l) =>
-      / plugins install /.test(` ${l} `),
+      ` ${l} `.includes(' plugins install '),
     );
   /** A fresh program, for runs without the `server` target. */
   const runAll = async (...args: string[]) => {
@@ -150,7 +150,7 @@ describe('jeeves install (plugin config)', () => {
     await run('-c', join(paths.dir, 'cfg'), '--force-reinstall');
     const lines = state.fake.lines();
     const firstInstall = lines.findIndex((l) =>
-      / plugins install /.test(` ${l} `),
+      ` ${l} `.includes(' plugins install '),
     );
     expect(firstInstall).toBeGreaterThanOrEqual(0);
     // Only the post-install migration sweep may inspect; no install-record read.

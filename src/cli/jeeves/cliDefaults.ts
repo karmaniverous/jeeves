@@ -67,7 +67,7 @@ function readNumericEnv(name: string): number | undefined {
 export function resolveCliConfig(opts: WorkspaceOptions): ResolvedCliConfig {
   const workspaceSeed = resolveConfigValue(
     opts.workspace,
-    process.env['JEEVES_WORKSPACE'],
+    process.env.JEEVES_WORKSPACE,
     undefined,
     DEFAULT_WORKSPACE,
   );
@@ -77,19 +77,19 @@ export function resolveCliConfig(opts: WorkspaceOptions): ResolvedCliConfig {
     core: {
       workspace: resolveConfigValue(
         opts.workspace,
-        process.env['JEEVES_WORKSPACE'],
+        process.env.JEEVES_WORKSPACE,
         fileConfig?.core?.workspace,
         DEFAULT_WORKSPACE,
       ),
       configRoot: resolveConfigValue(
         opts.configRoot,
-        process.env['JEEVES_CONFIG_ROOT'],
+        process.env.JEEVES_CONFIG_ROOT,
         fileConfig?.core?.configRoot,
         DEFAULT_CONFIG_ROOT,
       ),
       gatewayUrl: resolveConfigValue(
         undefined,
-        process.env['JEEVES_GATEWAY_URL'],
+        process.env.JEEVES_GATEWAY_URL,
         fileConfig?.core?.gatewayUrl,
         WORKSPACE_CONFIG_DEFAULTS.core.gatewayUrl,
       ),

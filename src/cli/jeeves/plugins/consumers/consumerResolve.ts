@@ -86,7 +86,7 @@ const LEGACY_KEYED: ReadonlyMap<string, string> = new Map([
 /** The plugin entry's current config. */
 function pluginConfigOf(plugins: PluginsConfig, pluginId: string) {
   const entry = plugins.entries?.[pluginId];
-  const config = isRecord(entry) ? entry['config'] : undefined;
+  const config = isRecord(entry) ? entry.config : undefined;
   return isRecord(config) ? config : {};
 }
 

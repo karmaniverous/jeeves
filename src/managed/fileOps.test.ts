@@ -15,7 +15,7 @@ vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal();
   const mod = actual as Record<string, unknown>;
   return Object.assign({}, mod, {
-    renameSync: vi.fn(mod['renameSync'] as typeof renameSync),
+    renameSync: vi.fn(mod.renameSync as typeof renameSync),
   });
 });
 

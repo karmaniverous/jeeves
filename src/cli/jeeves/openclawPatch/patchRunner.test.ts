@@ -46,7 +46,7 @@ describe('runAllPatches', () => {
   });
 
   it('passes distDir and dryRun through to each patch', () => {
-    const calls: Array<{ distDir: string; dryRun: boolean }> = [];
+    const calls: { distDir: string; dryRun: boolean }[] = [];
     const patches: DistPatch[] = [
       {
         name: 'a',

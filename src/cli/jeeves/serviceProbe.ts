@@ -39,8 +39,8 @@ export async function readStatusVersion(
 ): Promise<string | undefined> {
   try {
     const body: unknown = await response.json();
-    return isRecord(body) && typeof body['version'] === 'string'
-      ? body['version']
+    return isRecord(body) && typeof body.version === 'string'
+      ? body.version
       : undefined;
   } catch {
     return undefined;

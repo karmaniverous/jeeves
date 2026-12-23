@@ -127,6 +127,9 @@ export function resolvePluginApiUrl(
   defaultPort: number,
 ): string {
   const value = (typeof apiUrl === 'function' ? apiUrl() : apiUrl)?.trim();
-  const url = value ? value : `http://127.0.0.1:${String(defaultPort)}`;
+  const url =
+    value === undefined || value === ''
+      ? `http://127.0.0.1:${String(defaultPort)}`
+      : value;
   return url.replace(/\/+$/, '');
 }

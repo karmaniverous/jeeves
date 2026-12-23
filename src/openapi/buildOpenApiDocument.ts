@@ -113,7 +113,7 @@ function successContent(entry: CatalogEntry): ZodOpenApiContentObject {
     return {
       [entry.contentType ?? 'application/json']: { schema: entry.response },
     };
-  const contentType = entry.contentType as string;
+  const contentType = entry.contentType!;
   return {
     [contentType]: {
       schema: isTextContentType(contentType)

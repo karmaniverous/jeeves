@@ -75,7 +75,7 @@ export function allMatches(content: string, re: RegExp): RegExpExecArray[] {
  */
 export function planAcrossFiles(results: FilePatchResult[]): DistPatchPlan {
   const errors: string[] = [];
-  const hits: Array<{ file: string; result: SiteResult }> = [];
+  const hits: { file: string; result: SiteResult }[] = [];
 
   for (const { file, result } of results) {
     if (result.status === 'ambiguous') {

@@ -54,14 +54,14 @@ describe('defineError', () => {
 
   it('accepts your own Error subclass as base (prototype inherited)', () => {
     class AcmeError extends Error {
-      get vendor() {
+      vendor() {
         return 'acme';
       }
     }
     const Mine = defineError('ACME_MINE', 'Mine', 409, { base: AcmeError });
     const error = new Mine();
     expect(error).toBeInstanceOf(AcmeError);
-    expect((error as unknown as AcmeError).vendor).toBe('acme');
+    expect((error as unknown as AcmeError).vendor()).toBe('acme');
     expect(isDeliberateError(error)).toBe(true);
   });
 

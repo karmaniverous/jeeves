@@ -90,7 +90,6 @@ export function registerInstallCommand(program: Command): void {
       'Plugin specs, e.g. watcher, watcher@1.2.3 (default: runner, watcher, server, meta at latest)',
     );
   addPluginOptions(command);
-  command;
   addPostPluginOptions(
     command,
     'Skills: also wire skills/self-hosted/ (default on a fresh install)',

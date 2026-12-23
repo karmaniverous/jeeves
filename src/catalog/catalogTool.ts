@@ -275,7 +275,6 @@ export async function toolResultFromResponse(
   if (res.status >= 300)
     return fail(`HTTP ${String(res.status)}: ${await res.text()}`);
   if (isJsonContentType(entry.contentType)) return ok(await res.json());
-  if (isTextContentType(entry.contentType as string))
-    return ok(await res.text());
+  if (isTextContentType(entry.contentType!)) return ok(await res.text());
   return fail('Binary response is not supported as a tool result');
 }

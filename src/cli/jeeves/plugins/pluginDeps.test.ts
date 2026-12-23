@@ -15,7 +15,7 @@ describe('createPluginWorkflowDeps', () => {
   useUnsetEnv('OPENCLAW_CONFIG_PATH');
 
   it('passes dry run through, resolves the OpenClaw config dir and logs to stdout', () => {
-    process.env['OPENCLAW_STATE_DIR'] = '/srv/openclaw';
+    process.env.OPENCLAW_STATE_DIR = '/srv/openclaw';
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       const dry = createPluginWorkflowDeps(true);

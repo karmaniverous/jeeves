@@ -52,7 +52,7 @@ export function consumerSliceNotices(
     let consumers: unknown;
     try {
       const raw: unknown = JSON.parse(text);
-      consumers = isRecord(raw) ? raw['consumers'] : undefined;
+      consumers = isRecord(raw) ? raw.consumers : undefined;
     } catch {
       continue;
     }

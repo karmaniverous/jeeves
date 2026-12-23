@@ -38,10 +38,10 @@ export const USER_FILE_MAX_CHARS = 4_000;
 export const WARN_RATIO = 0.9;
 
 /** Workspace bootstrap files OpenClaw injects, with their managed markers. */
-const BOOTSTRAP_FILES: ReadonlyArray<{
+const BOOTSTRAP_FILES: readonly {
   name: string;
   markers?: ManagedMarkers;
-}> = [
+}[] = [
   { name: 'AGENTS.md', markers: AGENTS_MARKERS },
   { name: 'SOUL.md', markers: SOUL_MARKERS },
   { name: 'IDENTITY.md' },

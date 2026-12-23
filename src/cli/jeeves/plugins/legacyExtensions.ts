@@ -48,9 +48,9 @@ export function resolveOpenClawConfigDir(
   env: NodeJS.ProcessEnv = process.env,
   home: string = osHomedir(),
 ): string {
-  const stateDir = env['OPENCLAW_STATE_DIR']?.trim();
+  const stateDir = env.OPENCLAW_STATE_DIR?.trim();
   if (stateDir) return resolve(expandHome(stateDir, home));
-  const configPath = env['OPENCLAW_CONFIG_PATH']?.trim();
+  const configPath = env.OPENCLAW_CONFIG_PATH?.trim();
   if (configPath) return dirname(resolve(expandHome(configPath, home)));
   return join(home, '.openclaw');
 }
@@ -95,8 +95,8 @@ export const nodeLegacyFs: LegacyFs = {
       const pkg: unknown = JSON.parse(
         readFileSync(join(dir, 'package.json'), 'utf-8'),
       );
-      return isRecord(pkg) && typeof pkg['name'] === 'string'
-        ? pkg['name']
+      return isRecord(pkg) && typeof pkg.name === 'string'
+        ? pkg.name
         : undefined;
     } catch {
       return undefined;

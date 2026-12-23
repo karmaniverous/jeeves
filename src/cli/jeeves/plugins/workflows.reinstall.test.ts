@@ -57,7 +57,7 @@ describe('installPlugins: already installed', () => {
     });
     const lines = fake.lines();
     const firstInstall = lines.findIndex((l) =>
-      / plugins install /.test(` ${l} `),
+      ` ${l} `.includes(' plugins install '),
     );
     expect(firstInstall).toBeGreaterThanOrEqual(0);
     // Only the post-install migration sweep may inspect; no install-record read.
