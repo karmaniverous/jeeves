@@ -135,7 +135,7 @@ describe('spawnCommandRunner', () => {
       () => {
         expect(errWrite).toHaveBeenCalledWith('npm warn');
       },
-      { timeout: 30_000 },
+      { timeout: 10_000 },
     );
     child.emit('close', 0);
     await expect(pending).resolves.toMatchObject({ stderr: 'npm warn' });

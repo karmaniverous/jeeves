@@ -151,8 +151,8 @@ describe('runWithRetry', () => {
       .map(Number);
     expect(timestamps).toHaveLength(3);
     expect(vi.mocked(sleepMs).mock.calls).toEqual([[400], [800]]);
-    // It really waited: 1200ms, less what node's start-up time varies by. No
+    // It really waited those 1200ms (less a margin for timer rounding). No
     // upper bound, since a busy machine can take any time to start node.
-    expect(timestamps[2] - timestamps[0]).toBeGreaterThanOrEqual(900);
+    expect(timestamps[2] - timestamps[0]).toBeGreaterThanOrEqual(1_150);
   });
 });

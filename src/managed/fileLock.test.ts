@@ -45,7 +45,7 @@ describe('withFileLock', () => {
       () => {
         expect(release).toBeTypeOf('function');
       },
-      { timeout: 30_000 },
+      { timeout: 10_000 },
     );
 
     const fn = vi.fn();
