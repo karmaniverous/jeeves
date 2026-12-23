@@ -12,5 +12,5 @@ Synced files are written by `npm run sync`. Edit only the lines outside a manage
 
 ## This repository
 
-- `npm run verify:repo` packs the package and proves every entry point in a consumer project, with and without the optional peers. `npm run check:packed` does the same after a build, on its own.
+- `npm run verify:repo` packs what is in `dist` and proves every entry point in a consumer project, with and without the optional peers. `verify` has just built it; to run the check on its own, use `npm run check:packed`, which builds first.
 - `entry-points.ts` says which optional peers each entry point may import. The build and that check both enforce it, so add a new entry point there.

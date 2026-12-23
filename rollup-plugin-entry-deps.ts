@@ -21,20 +21,6 @@ export function packageNameOf(specifier: string): string {
 }
 
 /**
- * Rollup `external` predicate for a list of packages: a package and any of
- * its subpaths (e.g. `zod-openapi/api`). Matching subpaths keeps them out of
- * the bundle, so the entry guard sees them as imports of their package.
- *
- * @param packages - Package names to keep external.
- * @returns Whether a module id is one of the packages or a subpath of one.
- */
-export function externalMatcher(
-  packages: readonly string[],
-): (id: string) => boolean {
-  return (id) => packages.some((p) => id === p || id.startsWith(`${p}/`));
-}
-
-/**
  * Find bare-module imports that consumers could not resolve from the
  * published package's declared runtime dependencies, or that this entry
  * point may not import.
