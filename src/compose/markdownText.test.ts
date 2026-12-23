@@ -107,6 +107,10 @@ describe('selectHeading', () => {
     expect(selectHeading('```\n# H\n', 'H')).toBeUndefined();
   });
 
+  it('lets a tilde fence have a backtick in its info string', () => {
+    expect(selectHeading('~~~ a`b\n# H\n~~~\n# H\nh', 'H')).toBe('# H\nh');
+  });
+
   it('a shorter or different fence does not close it', () => {
     expect(selectHeading('````\n```\n~~~~\n# H\n````\n# H\nh', 'H')).toBe(
       '# H\nh',
