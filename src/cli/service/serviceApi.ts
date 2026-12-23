@@ -162,9 +162,7 @@ export function serviceApi(catalog?: Catalog): ServiceApi {
     key?: string,
   ): Promise<unknown> => {
     const { entry: entryName, ...input } = request;
-    const auth = key
-      ? keyAuth(entries.get(entryName) as CatalogEntry, key)
-      : undefined;
+    const auth = key ? keyAuth(entries.get(entryName)!, key) : undefined;
     const client = createCatalogClient(catalog, {
       baseUrl: `http://127.0.0.1:${port}`,
       ...(auth ? { auth } : {}),

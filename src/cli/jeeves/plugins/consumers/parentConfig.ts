@@ -58,7 +58,7 @@ export function parseParentSlice(
   if (!isRecord(raw)) {
     return { kind: 'unreadable', reason: 'is not a JSON object' };
   }
-  const consumers = raw['consumers'];
+  const consumers = raw.consumers;
   if (consumers === undefined) return { kind: 'ok' };
   if (!isRecord(consumers)) {
     return {

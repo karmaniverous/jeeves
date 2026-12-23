@@ -128,9 +128,9 @@ export async function mcpResultFromResponse(
   const deferred = async () =>
     toCallToolResult(await toolResultFromResponse(entry, res));
   if (res.status >= 300 || isJsonContentType(declared)) return deferred();
-  if (isTextContentType(declared as string)) return textResult(res);
+  if (isTextContentType(declared!)) return textResult(res);
 
-  const declaredBare = bare(declared as string);
+  const declaredBare = bare(declared!);
   let type = declaredBare;
   if (isMediaRange(declaredBare)) {
     if (!declaredBare.startsWith('image/')) return deferred();

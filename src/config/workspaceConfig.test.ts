@@ -41,7 +41,7 @@ describe('loadWorkspaceConfig', () => {
   });
 
   it('returns undefined and warns for corrupt JSON', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockReturnValue(undefined);
     writeFileSync(join(testDir, WORKSPACE_CONFIG_FILE), 'not json');
     expect(loadWorkspaceConfig(testDir)).toBeUndefined();
     expect(warnSpy).toHaveBeenCalledOnce();
@@ -50,7 +50,7 @@ describe('loadWorkspaceConfig', () => {
   });
 
   it('returns undefined and warns for invalid schema', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockReturnValue(undefined);
     writeFileSync(
       join(testDir, WORKSPACE_CONFIG_FILE),
       JSON.stringify({ memory: { budget: -5 } }),

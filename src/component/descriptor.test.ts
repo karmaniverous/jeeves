@@ -133,7 +133,7 @@ describe('jeevesComponentDescriptorSchema', () => {
 
   it('should require the run field', () => {
     const withoutRun: Record<string, unknown> = { ...makeDescriptor() };
-    delete withoutRun['run'];
+    delete withoutRun.run;
     const result = jeevesComponentDescriptorSchema.safeParse(withoutRun);
     expect(result.success).toBe(false);
   });

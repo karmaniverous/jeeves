@@ -5,7 +5,6 @@ import pkg from './package.json' with { type: 'json' };
 import {
   collectEntryImports,
   entryDependencyGuardPlugin,
-  externalMatcher,
   findUndeclaredImports,
   packageNameOf,
 } from './rollup-plugin-entry-deps.js';
@@ -38,24 +37,6 @@ describe('packageNameOf', () => {
   ])('%s -> %s', (specifier, expected) => {
     expect(packageNameOf(specifier)).toBe(expected);
   });
-});
-
-describe('externalMatcher', () => {
-  const isExternal = externalMatcher(['zod-openapi', '@scope/pkg']);
-
-  it.each(['zod-openapi', 'zod-openapi/api', '@scope/pkg', '@scope/pkg/sub'])(
-    'keeps %s external',
-    (id) => {
-      expect(isExternal(id)).toBe(true);
-    },
-  );
-
-  it.each(['zod', 'zod-openapi-extra', '@scope/pkgx', './zod-openapi'])(
-    'bundles %s',
-    (id) => {
-      expect(isExternal(id)).toBe(false);
-    },
-  );
 });
 
 describe('findUndeclaredImports', () => {

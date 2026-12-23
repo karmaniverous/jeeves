@@ -77,7 +77,7 @@ function headings(
       return undefined;
     }
     // A backtick fence's info string may not contain a backtick.
-    if (match && !(match[1][0] === '`' && match[2].includes('`'))) {
+    if (match && !(match[1].startsWith('`') && match[2].includes('`'))) {
       fence = { char: match[1][0], length: match[1].length };
       return undefined;
     }

@@ -95,9 +95,7 @@ async function readResponse(
     });
   }
   if (!isJsonContentType(entry.contentType))
-    return isTextContentType(entry.contentType as string)
-      ? res.text()
-      : res.bytes();
+    return isTextContentType(entry.contentType!) ? res.text() : res.bytes();
   const parsed = entry.response.safeParse(await res.json());
   if (!parsed.success)
     throw new CatalogClientError(

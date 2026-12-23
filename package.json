@@ -19,44 +19,29 @@
   "description": "Shared library and CLI for the Jeeves AI assistant platform.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@eslint/js": "^10.0.1",
+    "@karmaniverous/repo-tools": "^0.2.0",
     "@modelcontextprotocol/client": "^2.5.0",
     "@modelcontextprotocol/server": "^2.5.0",
-    "@rollup/plugin-alias": "^6.1.0",
-    "@rollup/plugin-commonjs": "^29.1.1",
-    "@rollup/plugin-json": "^6.2.0",
-    "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-replace": "^6.1.0",
-    "@rollup/plugin-typescript": "^12.4.0",
     "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/cross-spawn": "^6.0.6",
-    "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-simple-import-sort": "^14.0.0",
-    "eslint-plugin-tsdoc": "^0.5.4",
     "fastify": "^5.12.9",
-    "fs-extra": "^11.4.1",
     "git-cliff": "^2.14.2",
-    "knip": "^6.56.0",
-    "lefthook": "^2.3.2",
+    "knip": "^6.57.0",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
-    "release-it": "^21.2.0",
-    "rimraf": "^6.1.5",
-    "rollup": "^4.71.0",
-    "rollup-plugin-dts": "^6.5.1",
-    "tslib": "^2.9.1",
+    "release-it": "^21.3.0",
+    "rimraf": "^6.1.6",
+    "rollup": "^4.71.1",
     "tsx": "^4.23.16",
     "typedoc": "^0.28.20",
     "typedoc-plugin-mdn-links": "^5.1.1",
     "typedoc-plugin-replace-text": "^4.2.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1",
     "zod-openapi": "^6.0.3"
@@ -82,7 +67,7 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24.22.2"
   },
   "exports": {
     ".": {
@@ -156,57 +141,29 @@
   "publishConfig": {
     "access": "public"
   },
-  "release-it": {
-    "git": {
-      "changelog": "npx git-cliff --unreleased --strip header",
-      "commitMessage": "chore: release v${version}",
-      "requireBranch": "main"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "${name.split('/').pop()}@${version}",
-      "releaseNotes": "npx git-cliff --tag ${version} --unreleased --strip header"
-    },
-    "hooks": {
-      "after:init": [
-        "npm run lint",
-        "npm run test",
-        "npm run knip"
-      ],
-      "after:release": [
-        "git switch -c release/${version}",
-        "git push -u origin release/${version}",
-        "git switch ${branchName}"
-      ],
-      "after:bump": [
-        "npm run build",
-        "npx git-cliff --tag ${version} -o CHANGELOG.md",
-        "npm run docs",
-        "git add CHANGELOG.md"
-      ]
-    },
-    "npm": {
-      "publish": true
-    }
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/karmaniverous/jeeves.git"
   },
   "scripts": {
-    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin ./rollup-config-plugin.mjs",
-    "changelog": "git-cliff -o CHANGELOG.md",
+    "build": "rimraf dist && rollup --config rollup.config.ts --configPlugin \"typescript={incremental:false,outputToFilesystem:false}\"",
+    "changelog": "repo-tools changelog",
     "check:packed": "npm run build && tsx scripts/check-packed-consumer.ts",
-    "generate:type-compat": "tsx scripts/generate-type-compat.ts",
     "diagrams": "cd diagrams/src && plantuml -tpng -o ../out -r .",
     "docs": "typedoc",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "generate:type-compat": "tsx scripts/generate-type-compat.ts",
     "knip": "knip",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "release": "dotenvx run -f .env.local -- release-it",
-    "release:pre": "dotenvx run -f .env.local -- release-it --no-git.requireBranch --github.preRelease --preRelease",
+    "release:pre": "dotenvx run -f .env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "sync": "repo-tools sync",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "verify": "npm run sync -- --check && npm run format && npm run lint && npm run typecheck && npm run knip && npm run test && npm run build --if-present && npm run docs --if-present && npm run verify:repo --if-present",
+    "verify:repo": "tsx scripts/check-packed-consumer.ts"
   },
   "type": "module",
   "types": "dist/index.d.ts",
@@ -216,9 +173,7 @@
     "esbuild": true
   },
   "overrides": {
-    "basic-ftp": "^6.2.6",
-    "release-it": {
-      "undici": "7.30.1"
-    }
-  }
+    "basic-ftp": "^6.2.6"
+  },
+  "prettier": "@karmaniverous/repo-tools/prettier"
 }

@@ -47,7 +47,7 @@ const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 export const stripAnsi = (text: string): string => text.replace(ANSI, '');
 
 /** The benign reason OpenClaw gives while a configured plugin is missing. */
-const NOT_CONVERGED = /missing or has not converged/;
+const NOT_CONVERGED = 'missing or has not converged';
 
 /** An item-list warning line: prefix, then `; `-separated entry items. */
 interface ItemLine {
@@ -117,12 +117,12 @@ function benignUnfinished(
   pending: ReadonlySet<string>,
 ): string | undefined {
   const id = UNFINISHED.exec(text)?.[1];
-  return id !== undefined && pending.has(id) && NOT_CONVERGED.test(text)
+  return id !== undefined && pending.has(id) && text.includes(NOT_CONVERGED)
     ? id
     : undefined;
 }
 
-const STATE_MIGRATION = /^\[state-migrations\] /;
+const STATE_MIGRATION = '[state-migrations] ';
 const BOX_START = /^◇\s+Doctor warnings\b/;
 const BOX_END = /^├─+╯\s*$/;
 const BOX_RAIL = /^│\s*$/;
@@ -191,7 +191,7 @@ export function filterTransientNoise(
         continue;
       }
     }
-    if (STATE_MIGRATION.test(plain)) {
+    if (plain.startsWith(STATE_MIGRATION)) {
       const id = benignUnfinished(plain, pending);
       if (id !== undefined) {
         suppressed.add(id);

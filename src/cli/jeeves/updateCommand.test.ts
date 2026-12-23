@@ -113,7 +113,7 @@ describe('jeeves update (plugin config)', () => {
 
   it('takes configRoot from JEEVES_CONFIG_ROOT', async () => {
     const root = join(paths.dir, 'cfg');
-    process.env['JEEVES_CONFIG_ROOT'] = root;
+    process.env.JEEVES_CONFIG_ROOT = root;
     state.fake = fakeRunner(script({ [W]: { enabled: true } }));
     await run();
     expect(state.temp?.batch()).toEqual([

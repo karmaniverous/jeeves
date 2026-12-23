@@ -193,7 +193,7 @@ describe('createCatalogClient with a fetch spy', () => {
   ]);
 
   /** A fetch spy answering every call with `body` at `status`. */
-  const spy = (body: string = '{"ok":true}', status = 200) =>
+  const spy = (body = '{"ok":true}', status = 200) =>
     vi.fn<typeof fetch>(() => Promise.resolve(new Response(body, { status })));
 
   /** URL and headers of the spy's only call. */

@@ -36,7 +36,7 @@ type Declared = { fields: string[] } | { problem: string };
 
 /** `properties` keys of a config schema. */
 function declaredFields(schema: unknown): Declared {
-  const properties = isRecord(schema) ? schema['properties'] : undefined;
+  const properties = isRecord(schema) ? schema.properties : undefined;
   return isRecord(properties)
     ? { fields: Object.keys(properties) }
     : { problem: 'its configSchema has no properties' };
@@ -47,10 +47,10 @@ function manifestFields(
   plugin: Record<string, unknown>,
   readText: ReadTextFile,
 ): Declared {
-  if (isRecord(plugin['configJsonSchema'])) {
-    return declaredFields(plugin['configJsonSchema']);
+  if (isRecord(plugin.configJsonSchema)) {
+    return declaredFields(plugin.configJsonSchema);
   }
-  const rootDir = plugin['rootDir'];
+  const rootDir = plugin.rootDir;
   if (typeof rootDir !== 'string') {
     return {
       problem: 'its inspect record has neither configJsonSchema nor rootDir',
@@ -66,7 +66,7 @@ function manifestFields(
     manifest = undefined;
   }
   return isRecord(manifest)
-    ? declaredFields(manifest['configSchema'])
+    ? declaredFields(manifest.configSchema)
     : { problem: `${path} is not a JSON object` };
 }
 

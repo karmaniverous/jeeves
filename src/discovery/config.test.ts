@@ -27,7 +27,7 @@ describe('config', () => {
         },
       });
       expect(result.owners).toEqual(['jason']);
-      expect(result.services['watcher'].url).toBe('http://127.0.0.1:1936');
+      expect(result.services.watcher.url).toBe('http://127.0.0.1:1936');
     });
 
     it('should apply defaults for missing fields', () => {
@@ -61,9 +61,9 @@ describe('config', () => {
   describe('generateJsonSchema', () => {
     it('should return a valid JSON Schema object', () => {
       const schema = generateJsonSchema();
-      expect(schema['$schema']).toBe('http://json-schema.org/draft-07/schema#');
-      expect(schema['type']).toBe('object');
-      expect(Object.keys(schema['properties'] as object)).toEqual([
+      expect(schema.$schema).toBe('http://json-schema.org/draft-07/schema#');
+      expect(schema.type).toBe('object');
+      expect(Object.keys(schema.properties as object)).toEqual([
         '$schema',
         'owners',
         'bindAddress',

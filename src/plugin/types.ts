@@ -20,12 +20,12 @@ import type {
 /** Result shape returned by tool executions. */
 export interface ToolResult {
   /** Content blocks — typically a single text block. */
-  content: Array<{
+  content: {
     /** MIME type identifier (e.g. `"text"`). */
     type: string;
     /** Text content of the block. */
     text: string;
-  }>;
+  }[];
   /** Whether this result represents an error. */
   isError?: boolean;
 }

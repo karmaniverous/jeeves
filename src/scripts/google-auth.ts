@@ -160,11 +160,9 @@ export function createGoogleAuth(options: GoogleAuthOptions) {
   let _oauthClient: OAuthClientCredentials | null = null;
 
   function getOAuthClient(): OAuthClientCredentials {
-    if (!_oauthClient) {
-      _oauthClient = JSON.parse(
-        fs.readFileSync(clientCredentialsPath, 'utf8'),
-      ) as OAuthClientCredentials;
-    }
+    _oauthClient ??= JSON.parse(
+      fs.readFileSync(clientCredentialsPath, 'utf8'),
+    ) as OAuthClientCredentials;
     return _oauthClient;
   }
 

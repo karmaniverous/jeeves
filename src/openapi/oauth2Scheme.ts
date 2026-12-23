@@ -44,10 +44,12 @@ export interface OpenApiOptions {
 }
 
 /**
- * The OAuth 2.0 security scheme object (a type alias, so it fits
- * zod-openapi's security scheme index signature).
+ * The OAuth 2.0 security scheme object. The extension index signature makes
+ * it fit zod-openapi's security scheme type.
  */
-export type OAuth2SchemeObject = {
+export interface OAuth2SchemeObject {
+  /** Specification extensions, as every OpenAPI object allows. */
+  [extension: `x-${string}`]: unknown;
   type: 'oauth2';
   description?: string;
   flows: {
@@ -58,7 +60,7 @@ export type OAuth2SchemeObject = {
       scopes: Record<string, string>;
     };
   };
-};
+}
 
 /** The scheme, checked against a catalog, ready to write. */
 export interface PreparedOAuth2 {

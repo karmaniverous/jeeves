@@ -34,7 +34,7 @@ export function getBindAddress(componentName?: string): string {
   }
 
   // Tier 3: Environment variable
-  const envValue = process.env['JEEVES_BIND_ADDRESS'];
+  const envValue = process.env.JEEVES_BIND_ADDRESS;
   if (envValue) {
     return envValue;
   }

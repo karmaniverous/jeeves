@@ -117,13 +117,13 @@ export function setSlicesInText(
   path: string,
 ): string {
   const raw = parseObject(text, path);
-  const current = raw['consumers'] ?? {};
+  const current = raw.consumers ?? {};
   if (!isRecord(current)) {
     throw new Error(`consumers in ${path} is not an object`);
   }
   const consumers: Record<string, unknown> = { ...current };
   for (const { consumerId, next } of changes) consumers[consumerId] = next;
-  raw['consumers'] = consumers;
+  raw.consumers = consumers;
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const body = JSON.stringify(raw, null, detectIndent(text));
   const trailing = /\r?\n$/.test(text) ? eol : '';
@@ -133,7 +133,7 @@ export function setSlicesInText(
 /** Consumers whose slice in the file is no longer the planned one. */
 function changedSince(text: string, write: SliceFileWrite): string[] {
   const raw = parseObject(text, write.path);
-  const consumers = isRecord(raw['consumers']) ? raw['consumers'] : {};
+  const consumers = isRecord(raw.consumers) ? raw.consumers : {};
   return write.changes
     .filter(
       (c) =>

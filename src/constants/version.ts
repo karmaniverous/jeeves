@@ -10,4 +10,4 @@
  */
 
 /** The core library version from package.json (inlined at build time). */
-export const CORE_VERSION: string = '__JEEVES_CORE_VERSION__';
+export const CORE_VERSION = '__JEEVES_CORE_VERSION__' as string;

@@ -105,7 +105,7 @@ export function windowsAccount(
   env: NodeJS.ProcessEnv = process.env,
   username: string = userInfo().username,
 ): string {
-  const domain = env['USERDOMAIN']?.trim();
+  const domain = env.USERDOMAIN?.trim();
   return domain ? `${domain}\\${username}` : username;
 }
 

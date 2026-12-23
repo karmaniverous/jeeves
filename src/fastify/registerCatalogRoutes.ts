@@ -89,8 +89,7 @@ function send(
   }
   if (result.headers) void reply.headers(result.headers);
   if (isJsonContentType(entry.contentType)) return reply.send(result.body);
-  if (!reply.hasHeader('content-type'))
-    void reply.type(entry.contentType as string);
+  if (!reply.hasHeader('content-type')) void reply.type(entry.contentType!);
   const { body } = result;
   return reply.send(
     body instanceof Uint8Array && !Buffer.isBuffer(body)

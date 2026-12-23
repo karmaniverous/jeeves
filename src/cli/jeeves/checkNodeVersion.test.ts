@@ -1,50 +1,59 @@
-import { describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
+import pkg from '../../../package.json' with { type: 'json' };
 import { checkNodeVersion } from './checkNodeVersion.js';
 
+const original = process.versions.node;
+
+/** Make `process.versions.node` report a version. */
+const runOn = (version: string): void => {
+  Object.defineProperty(process.versions, 'node', {
+    value: version,
+    writable: true,
+    configurable: true,
+  });
+};
+
 describe('checkNodeVersion', () => {
-  it('does not exit when Node version meets minimum', () => {
-    const exitSpy = vi
-      .spyOn(process, 'exit')
-      .mockImplementation(() => undefined as never);
+  const exit = vi.spyOn(process, 'exit');
+  const error = vi.spyOn(console, 'error');
 
-    // Current test runner is Node >= 22, so this should pass
-    checkNodeVersion();
-    expect(exitSpy).not.toHaveBeenCalled();
-
-    exitSpy.mockRestore();
+  beforeEach(() => {
+    exit.mockReset().mockImplementation(() => undefined as never);
+    error.mockReset().mockReturnValue(undefined);
   });
 
-  it('exits with code 1 when Node version is too low', () => {
-    const exitSpy = vi
-      .spyOn(process, 'exit')
-      .mockImplementation(() => undefined as never);
-    const errorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-
-    // Mock a low Node version
-    const original = process.versions.node;
-    Object.defineProperty(process.versions, 'node', {
-      value: '20.0.0',
-      writable: true,
-      configurable: true,
-    });
-
-    checkNodeVersion();
-
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('requires Node.js >= 22'),
-    );
-
-    // Restore
-    Object.defineProperty(process.versions, 'node', {
-      value: original,
-      writable: true,
-      configurable: true,
-    });
-    exitSpy.mockRestore();
-    errorSpy.mockRestore();
+  afterEach(() => {
+    runOn(original);
   });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(['24.22.2', '24.23.0', '26.0.0'])('accepts %s', (version) => {
+    runOn(version);
+    checkNodeVersion();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it.each(['22.99.0', '24.22.1'])(
+    'exits with code 1 on %s, naming the minimum in engines.node',
+    (version) => {
+      runOn(version);
+      checkNodeVersion();
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(error).toHaveBeenCalledWith(
+        `Error: jeeves requires Node.js ${pkg.engines.node.replace('>=', '>= ')}. Current: ${version}`,
+      );
+    },
+  );
 });

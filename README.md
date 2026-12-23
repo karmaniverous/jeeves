@@ -284,7 +284,7 @@ The keys jeeves-server accepts on share and browse URLs, so other components (je
 
 ## Prerequisites
 
-- **Node.js >= 22** — the CLI enforces this at startup.
+- **Node.js >= 24.22.2** — the CLI enforces this at startup.
 
 ## CLI
 

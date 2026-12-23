@@ -83,6 +83,24 @@ describe('createGoogleAuth', () => {
     expect(url).toBe('https://oauth2.googleapis.com/token');
   });
 
+  it('reads the client credentials once', async () => {
+    fs.writeFileSync(
+      path.join(credentialsDir, 'token.json'),
+      JSON.stringify({ refresh_token: 'test-refresh-token' }),
+    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(Response.json({ access_token: 'mock-access-token' })),
+    );
+    const auth = createGoogleAuth({ clientCredentialsPath, credentialsDir });
+    const account = { email: 'test@example.com', tokenFile: 'token.json' };
+
+    await auth.getAccessToken(account, []);
+    fs.rmSync(clientCredentialsPath);
+    await expect(auth.getAccessToken(account, [])).resolves.toBe(
+      'mock-access-token',
+    );
+  });
+
   it('throws when no auth method configured', async () => {
     const auth = createGoogleAuth({
       clientCredentialsPath,

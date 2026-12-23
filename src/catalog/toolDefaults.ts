@@ -113,11 +113,11 @@ function childrenOf(schema: Schema): Child[] {
       ];
     }
     case 'array':
-      return [[def.element as Schema, true]];
+      return [[def.element!, true]];
     case 'record':
       return [
-        [def.keyType as Schema, false],
-        [def.valueType as Schema, true],
+        [def.keyType!, false],
+        [def.valueType!, true],
       ];
     case 'union': {
       const { options, discriminator } = unionDef(schema);
@@ -236,11 +236,11 @@ export function fillDefaults(
     const def = walkDef(s);
     if (KEEPS_SHAPE.has(def.type)) return fill(innerOf(s), v, path, top);
     if (def.type === 'array' && Array.isArray(v)) {
-      const element = def.element as Schema;
+      const element = def.element!;
       return v.map((item, i) => fill(element, item, [...path, i], false));
     }
     if (def.type === 'record' && isRecord(v)) {
-      const valueType = def.valueType as Schema;
+      const valueType = def.valueType!;
       return Object.fromEntries(
         Object.entries(v).map(([k, item]) => [
           k,
