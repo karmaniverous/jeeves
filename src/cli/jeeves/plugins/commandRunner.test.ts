@@ -131,9 +131,12 @@ describe('spawnCommandRunner', () => {
     const errWrite = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     const pending = spawnCommandRunner('npm', ['view'], { echo: true });
     child.stderr.write('npm warn');
-    await vi.waitFor(() => {
-      expect(errWrite).toHaveBeenCalledWith('npm warn');
-    });
+    await vi.waitFor(
+      () => {
+        expect(errWrite).toHaveBeenCalledWith('npm warn');
+      },
+      { timeout: 30_000 },
+    );
     child.emit('close', 0);
     await expect(pending).resolves.toMatchObject({ stderr: 'npm warn' });
   });

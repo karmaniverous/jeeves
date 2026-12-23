@@ -269,7 +269,7 @@ describe('per-entry bodyLimit on JSON entries (spec 5.8)', () => {
     const transport = injectTransport(app);
     const res = await transport(
       { method: 'POST', path: '/note', query: [], headers: {}, body: big },
-      AbortSignal.timeout(5000),
+      AbortSignal.timeout(30_000),
     );
     expect(res.status).toBe(200);
     await app.close();

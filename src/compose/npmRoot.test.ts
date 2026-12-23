@@ -50,14 +50,21 @@ describe('runNpmRootGlobal', () => {
   });
 
   it('gives up on a hung npm after the timeout, kills it and lets go of it', async () => {
-    const { child, launch } = fakeSpawn();
-    const started = Date.now();
-    expect(await runNpmRootGlobal(launch, 50)).toBeUndefined();
-    expect(Date.now() - started).toBeLessThan(1_000);
-    expect(child.kill).toHaveBeenCalled();
-    // On Windows killing cmd.exe leaves npm holding stdout; without letting
-    // go of the pipe and the child, a short-lived process couldn't exit.
-    expect(child.stdout.destroy).toHaveBeenCalled();
-    expect(child.unref).toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      const { child, launch } = fakeSpawn();
+      const answer = runNpmRootGlobal(launch, 50);
+      vi.advanceTimersByTime(49);
+      expect(child.kill).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(await answer).toBeUndefined();
+      expect(child.kill).toHaveBeenCalled();
+      // On Windows killing cmd.exe leaves npm holding stdout; without letting
+      // go of the pipe and the child, a short-lived process couldn't exit.
+      expect(child.stdout.destroy).toHaveBeenCalled();
+      expect(child.unref).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

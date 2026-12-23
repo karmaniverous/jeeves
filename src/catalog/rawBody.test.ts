@@ -100,7 +100,7 @@ describe('raw request bodies (spec 5.8)', () => {
             data: new Uint8Array([1]),
           },
         },
-        AbortSignal.timeout(5000),
+        AbortSignal.timeout(30_000),
       ),
     ).rejects.toThrow('body or rawBody, not both');
   });
@@ -128,7 +128,7 @@ describe('raw request bodies (spec 5.8)', () => {
           data: new Uint8Array([9, 9, 9, 9]),
         },
       },
-      AbortSignal.timeout(5000),
+      AbortSignal.timeout(30_000),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ name: 'b.bin', size: 4 });

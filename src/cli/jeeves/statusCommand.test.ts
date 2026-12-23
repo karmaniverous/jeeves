@@ -215,4 +215,4 @@ describe('registerStatusCommand', () => {
     expect(output).toContain('\u2014');
     expect(process.exitCode).toBeUndefined();
   });
-}, 15_000);
+});
