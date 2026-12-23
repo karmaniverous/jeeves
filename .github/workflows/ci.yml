@@ -30,6 +30,3 @@ jobs:
     with:
       package-commands: '["npm run verify"]'
       docs-commands: '["npm run build", "npm run docs"]'
-      # The versions the package supports; engines.node starts below what the
-      # tooling runs on.
-      node-versions: '["22", "24"]'
