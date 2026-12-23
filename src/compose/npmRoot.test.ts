@@ -8,10 +8,12 @@
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 
-import type spawn from 'cross-spawn';
+import spawn from 'cross-spawn';
 import { describe, expect, it, vi } from 'vitest';
 
-import { runNpmRootGlobal } from './globalRoots.js';
+import { processGlobalRootDeps, runNpmRootGlobal } from './globalRoots.js';
+
+vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
 /** A fake child process and a launcher returning it. */
 function fakeSpawn() {
@@ -50,14 +52,51 @@ describe('runNpmRootGlobal', () => {
   });
 
   it('gives up on a hung npm after the timeout, kills it and lets go of it', async () => {
+    vi.useFakeTimers();
+    try {
+      const { child, launch } = fakeSpawn();
+      const answer = runNpmRootGlobal(launch, 50);
+      vi.advanceTimersByTime(49);
+      expect(child.kill).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(await answer).toBeUndefined();
+      expect(child.kill).toHaveBeenCalled();
+      // On Windows killing cmd.exe leaves npm holding stdout; without letting
+      // go of the pipe and the child, a short-lived process couldn't exit.
+      expect(child.stdout.destroy).toHaveBeenCalled();
+      expect(child.unref).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('processGlobalRootDeps.npmRootGlobal', () => {
+  it("launches npm and gives npm's answer", async () => {
     const { child, launch } = fakeSpawn();
-    const started = Date.now();
-    expect(await runNpmRootGlobal(launch, 50)).toBeUndefined();
-    expect(Date.now() - started).toBeLessThan(1_000);
-    expect(child.kill).toHaveBeenCalled();
-    // On Windows killing cmd.exe leaves npm holding stdout; without letting
-    // go of the pipe and the child, a short-lived process couldn't exit.
-    expect(child.stdout.destroy).toHaveBeenCalled();
-    expect(child.unref).toHaveBeenCalled();
+    vi.mocked(spawn).mockImplementationOnce(launch);
+    const answer = processGlobalRootDeps.npmRootGlobal();
+    child.stdout.emit('data', Buffer.from('/usr/lib/node_modules\n'));
+    child.emit('close', 0);
+    expect(await answer).toBe('/usr/lib/node_modules');
+    expect(vi.mocked(spawn).mock.lastCall?.slice(0, 2)).toEqual([
+      'npm',
+      ['root', '-g'],
+    ]);
+  });
+
+  it('gives a hung npm 15 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const { child, launch } = fakeSpawn();
+      vi.mocked(spawn).mockImplementationOnce(launch);
+      const answer = processGlobalRootDeps.npmRootGlobal();
+      vi.advanceTimersByTime(14_999);
+      expect(child.kill).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(await answer).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

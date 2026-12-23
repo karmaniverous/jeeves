@@ -73,7 +73,7 @@ async function connect(
     catalog: CATALOG,
     prefix: 'things',
     tools: { getThing: true },
-    timeoutMs: 1_000,
+    timeoutMs: 30_000,
     ...overrides,
     transport,
   });
@@ -163,7 +163,7 @@ describe('createCatalogMcpServer', () => {
       arguments: { value: 'v' },
     });
 
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([50, 1_000]);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([50, 30_000]);
   });
 
   it('derives annotations from the entry kind', async () => {
@@ -298,7 +298,7 @@ describe('createCatalogMcpServer', () => {
         catalog: CATALOG,
         prefix: 'things',
         tools: { getThing: { inputAliases: { nope: 'x' } } },
-        timeoutMs: 1_000,
+        timeoutMs: 30_000,
         transport: vi.fn<CatalogTransport>(),
       }),
     ).toThrow('input alias for unknown field "nope"');

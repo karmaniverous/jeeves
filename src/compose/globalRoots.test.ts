@@ -18,6 +18,7 @@ import {
   nodePrefixRoot,
   npmRootFrom,
   processGlobalRootDeps,
+  runNpmRootGlobal,
 } from './globalRoots.js';
 import {
   createFixture,
@@ -178,11 +179,12 @@ describe('global roots', () => {
   });
 
   it('npm root -g runs on this machine', async () => {
-    const root = await processGlobalRootDeps.npmRootGlobal();
+    // A busy machine can pass the default limit, so the test's own applies.
+    const root = await runNpmRootGlobal(undefined, 60_000);
     // npm prints the path and a newline; only the trimmed path comes back.
     expect(root).toBe(root?.trim());
     expect(isAbsolute(root ?? '')).toBe(true);
-  }, 30_000);
+  });
 
   it('npm root -g with no npm on the PATH gives undefined', async () => {
     const saved = { PATH: process.env.PATH, Path: process.env.Path };
@@ -194,7 +196,7 @@ describe('global roots', () => {
       process.env.PATH = saved.PATH;
       process.env.Path = saved.Path;
     }
-  }, 30_000);
+  });
 });
 
 describe('npmRootFrom', () => {

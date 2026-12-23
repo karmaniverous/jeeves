@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTempDir } from '../test/tempDir.js';
 import { withFileLock } from './fileLock.js';
 
+/** Long enough that a lock made by a test doesn't go stale while it runs. */
+const STALE_MS = 30_000;
+
 describe('withFileLock', () => {
   let testDir: string;
   let target: string;
@@ -38,9 +41,12 @@ describe('withFileLock', () => {
         release = resolve;
       });
     });
-    await vi.waitFor(() => {
-      expect(release).toBeTypeOf('function');
-    });
+    await vi.waitFor(
+      () => {
+        expect(release).toBeTypeOf('function');
+      },
+      { timeout: 10_000 },
+    );
 
     const fn = vi.fn();
     await expect(withFileLock(target, fn)).rejects.toMatchObject({
@@ -66,11 +72,11 @@ describe('withFileLock', () => {
   it('takes over a stale lock', async () => {
     const lockPath = `${target}.lock`;
     mkdirSync(lockPath);
-    const old = new Date(Date.now() - 10_000);
+    const old = new Date(Date.now() - 2 * STALE_MS);
     utimesSync(lockPath, old, old);
 
     const fn = vi.fn();
-    await withFileLock(target, fn, 1_000);
+    await withFileLock(target, fn, STALE_MS);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(existsSync(lockPath)).toBe(false);
     expect(existsSync(`${lockPath}.takeover`)).toBe(false);
@@ -80,12 +86,14 @@ describe('withFileLock', () => {
     const lockPath = `${target}.lock`;
     mkdirSync(lockPath);
     mkdirSync(`${lockPath}.takeover`);
-    const old = new Date(Date.now() - 10_000);
+    const old = new Date(Date.now() - 2 * STALE_MS);
     utimesSync(lockPath, old, old);
 
-    await expect(withFileLock(target, vi.fn(), 1_000)).rejects.toMatchObject({
-      code: 'ELOCKED',
-    });
+    await expect(withFileLock(target, vi.fn(), STALE_MS)).rejects.toMatchObject(
+      {
+        code: 'ELOCKED',
+      },
+    );
     expect(existsSync(lockPath)).toBe(true);
     expect(existsSync(`${lockPath}.takeover`)).toBe(true);
   });
@@ -95,18 +103,18 @@ describe('withFileLock', () => {
     const guardPath = `${lockPath}.takeover`;
     mkdirSync(lockPath);
     mkdirSync(guardPath);
-    const old = new Date(Date.now() - 10_000);
+    const old = new Date(Date.now() - 2 * STALE_MS);
     utimesSync(lockPath, old, old);
     utimesSync(guardPath, old, old);
 
     const fn = vi.fn();
-    await expect(withFileLock(target, fn, 1_000)).rejects.toMatchObject({
+    await expect(withFileLock(target, fn, STALE_MS)).rejects.toMatchObject({
       code: 'ELOCKED',
     });
     expect(existsSync(guardPath)).toBe(false);
     expect(existsSync(lockPath)).toBe(true);
 
-    await withFileLock(target, fn, 1_000);
+    await withFileLock(target, fn, STALE_MS);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(existsSync(lockPath)).toBe(false);
   });

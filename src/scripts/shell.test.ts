@@ -6,9 +6,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as FsUtils from './fs-utils.js';
+import { sleepMs } from './fs-utils.js';
 import { run, runWithRetry } from './shell.js';
+
+// Still sleeps, but records each wait.
+vi.mock('./fs-utils.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof FsUtils>();
+  return { ...actual, sleepMs: vi.fn(actual.sleepMs) };
+});
 
 describe('run', () => {
   it('executes a command and returns stdout', () => {
@@ -131,6 +139,7 @@ describe('runWithRetry', () => {
       if (n < 3) { console.error('timeout'); process.exit(1); }
       console.log('ok');
     `;
+    vi.mocked(sleepMs).mockClear();
     runWithRetry('node', ['-e', script], {
       backoffMs: 400,
       isRetryable: () => true,
@@ -141,13 +150,9 @@ describe('runWithRetry', () => {
       .split('\n')
       .map(Number);
     expect(timestamps).toHaveLength(3);
-    const gap1 = timestamps[1] - timestamps[0];
-    const gap2 = timestamps[2] - timestamps[1];
-    // First gap ~= backoffMs (400ms), second gap ~= 2x backoffMs (800ms).
-    // Use loose bounds tolerant of node spawn overhead jitter: the key
-    // invariant is that the second wait is clearly longer than the first.
-    expect(gap1).toBeGreaterThanOrEqual(300);
-    expect(gap2).toBeGreaterThan(gap1);
-    expect(gap2).toBeGreaterThanOrEqual(600);
+    expect(vi.mocked(sleepMs).mock.calls).toEqual([[400], [800]]);
+    // It really waited those 1200ms (less a margin for timer rounding). No
+    // upper bound, since a busy machine can take any time to start node.
+    expect(timestamps[2] - timestamps[0]).toBeGreaterThanOrEqual(1_150);
   });
 });
