@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.0] - 2026-12-23
+
+### 🚀 Features
+
+- [**breaking**] Require Node 24.22.2, and take the tooling and CI from repo-tools and karmaniverous/ci (#216) ([#216](https://github.com/karmaniverous/jeeves/pull/216))
+
+Node 22 is no longer supported. Upgrade to Node 24.22.2 or later; the jeeves CLI exits at startup on anything older.
+
+
+
+### 📚 Documentation
+
+- *(skills)* Review fixes for the hoisted skill text
+- Add John Galt Services line to README footer
+- Standardize README footer
 ## [0.17.2] - 2026-12-19
 
 ### 🚀 Features
@@ -14,10 +29,9 @@ All notable changes to this project will be documented in this file.
 - *(skills)* Jeeves-specs procedures respect locked sections; reference links tested (#209) ([#209](https://github.com/karmaniverous/jeeves/pull/209))
 - *(skills)* Hoist Skill Workshop rules: session-model verification skill, shared-CI rule, release install checks
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
 - Remove obsolete cloud sync workflow (#210) ([#210](https://github.com/karmaniverous/jeeves/pull/210))
-- Release v0.17.1
 ## [0.17.0] - 2026-12-14
 
 ### 📚 Documentation
@@ -32,16 +46,31 @@ All notable changes to this project will be documented in this file.
 - *(skills)* Archived version files keep working links: a named exception to the lock
 - *(skills)* Edit Discipline step 2 names the archive-move exception too
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Restore the lefthook scripts' file mode
-- Release v0.17.0
+
+### 📦 Dependencies
+
+- *(deps)* Update dependencies within peer constraints
 ## [0.16.0] - 2026-12-10
 
 ### 🚀 Features
 
 - *(skills)* [**breaking**] Group skills by where they run; split jeeves-platform
+
+a consumer that reads a skill by path (packageSource)
+must use skills/general/<name>/ instead of skills/<name>/.
+
+
 - *(skills)* [**breaking**] Three skill folders wired separately; jeeves-* names
+
+skill folders and three skill names changed; a
+consumer reading a skill by path uses skills/<group>/<new name>/, and
+hosts need `jeeves skills install` (run by install and update) to
+rewire.
+
+
 
 ### 🐛 Bug Fixes
 
@@ -49,7 +78,7 @@ All notable changes to this project will be documented in this file.
 - *(skills)* Review nits — Windows-safe depth guard, doc placement, wrapping, instance-only pointers
 - *(skills)* Any root's nested skills/ folder is searched 6 levels below itself
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(skills)* Split skillsModel and shipped-skills guards; test gaps
 
@@ -60,10 +89,6 @@ All notable changes to this project will be documented in this file.
 - *(skills)* Host-only guard covers jeeves config and bootstrap files
 - *(skills)* Paired tests for skillsEntries, Windows paths included
 - *(skills)* Nested skills/ exemption applies only directly under an extraDirs root
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.16.0
 ## [0.15.0] - 2026-12-08
 
 ### 🚀 Features
@@ -84,10 +109,9 @@ All notable changes to this project will be documented in this file.
 
 - *(plugin)* Pin the status probe's 5 s timeout; docs: wrapper boundary (review 2)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Removed cross-env
-- Release v0.15.0
 ## [0.14.0] - 2026-12-07
 
 ### 🚀 Features
@@ -99,7 +123,7 @@ All notable changes to this project will be documented in this file.
 
 - *(mcp)* Refuse an allowedOrigins string other than '*' (review)
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(openapi)* Prepared oauth2 holds each entry's alternative
 
@@ -111,10 +135,13 @@ All notable changes to this project will be documented in this file.
 - *(readme)* Point to Migrating to 0.14; the two new options (review)
 - *(tsdoc)* Wrap the new modules' summary lines (review 2)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Keep Prettier off the 0.13.0 OpenAPI baseline (review)
-- Release v0.14.0
+
+### 📦 Dependencies
+
+- *(deps)* Patch and minor updates from ncu --peer
 ## [0.13.0] - 2026-12-03
 
 ### 🚀 Features
@@ -126,6 +153,14 @@ All notable changes to this project will be documented in this file.
 - *(cli)* CreateServiceCli(descriptor, { catalog }) sends credentials
 - *(config)* ConsumersSchema and ConsumerConfigs; refuse the marker at consumer $secrets without the redact option (Q18)
 - *(cli)* [**breaking**] Consumer config replaces jeeves-server plugin key handling; --server-plugin-key removed
+
+--server-plugin-key and server.pluginKey in --plugin-config
+are removed, with the CLI's built-in handling of jeeves-server's keys._plugin
+(serverPluginKey.ts, serverKeySync.ts, serverConfigWrite.ts). jeeves-server
+only (Decision 100): jeeves-server-openclaw 3.17 declares its key as consumer
+config; keep hosts with an older server plugin on the 0.12 CLI.
+
+
 - *(content)* An explicit global root is the only candidate (Q23)
 - *(mcp)* Return 2xx text/* tool results raw (Q22)
 - *(cli)* Per-command --api-key and ServiceCliOptions.apiKey (Q25b, Q25c)
@@ -155,12 +190,7 @@ All notable changes to this project will be documented in this file.
 - Review 3 and first-adopter findings (strict test-kit options, hint keySent, blank keys)
 - Review 4 of PR 188 (no key hint on unkeyed commands, guide example seed)
 
-### 💼 Other
-
-- Export ./package.json; check:packed proves composeContent
-- Npm audit fix
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - *(cli)* Close unreachable arms in the slice schema, declaration and plan; test array/object enum types (coverage)
 - *(catalog)* One isCatalog check for option schemas
@@ -174,6 +204,11 @@ All notable changes to this project will be documented in this file.
 - A nested package.json sets the fileSource base (review)
 - Redaction, credentialHeaders, dynamic /mcp text, service CLI catalog
 - *(mcp)* [**breaking**] /mcp forwards only the selected tools' credential headers by default
+
+jeeves-server only (Decision 100): a header declared only on
+non-tool routes (jeeves-server's X-API-Key) is no longer forwarded to tools.
+
+
 - Consumer config lock scope, schema rules, update rule; migrating-to-v1 notes the 0.13 removal (review 1)
 - Consumer config schema rules; drop a dead README link in migrating-to-v1 (review 2)
 - Consumer config update rule covers schemas without properties (review 5)
@@ -190,10 +225,6 @@ All notable changes to this project will be documented in this file.
 - *(tsdoc)* Document the /mcp/testing types and ServiceCliOptions as interfaces
 - Rename the component guide to Building a Component (Q24); document Q22-Q25
 
-### 🎨 Styling
-
-- *(cli)* Sort createServiceCli imports
-
 ### 🧪 Testing
 
 - Check:packed stages for /content, /build and /markdown
@@ -206,14 +237,30 @@ All notable changes to this project will be documented in this file.
 - *(cli)* Declaration rules tested on an open schema so each fails for its own reason (mutants D3, D5)
 - /mcp/testing error paths; unkeyed commands never call resolve
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
 
-- Update knip and rollup (minor)
-- Release v0.13.0
+- *(cli)* Sort createServiceCli imports
 
-### ◀️ Revert
+### 🔧 Build & CI
+
+- Export ./package.json; check:packed proves composeContent
+
+### ◀️ Reverts
 
 - Hold cross-spawn 8 for 4.0.0 (Node floor is breaking)
+
+### ⚙️ Chores
+
+- Update knip and rollup (minor)
+
+### 📦 Dependencies
+
+- *(deps)* Cross-spawn 8, drop @types/cross-spawn
+- *(deps)* Rollup 4.69.3
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.12.0] - 2026-11-29
 
 ### 🚀 Features
@@ -230,11 +277,7 @@ All notable changes to this project will be documented in this file.
 - Review findings (empty binary body, malformed wildcard types, cookie never forwarded, maxImageBytes applied, client body check)
 - *(lint)* Use zod error param instead of deprecated message
 
-### 💼 Other
-
-- Updated dependencies
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Split wildcard replies, binary routes, serializers and MCP tool preparation into modules; cover remaining branches
 
@@ -249,9 +292,9 @@ All notable changes to this project will be documented in this file.
 - *(packed)* Prove /mcp from the tarball with its peer installed
 - Type the wildcard test handler's headers
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release v0.12.0
+- Updated dependencies
 ## [0.11.1] - 2026-11-23
 
 ### 📚 Documentation
@@ -269,10 +312,9 @@ All notable changes to this project will be documented in this file.
 - Use real Response and Stats instances in mocks; type the runSkills default
 - Cover runPostPluginSteps default steps
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update dev dependencies, basic-ftp override and esbuild install-script approval
-- Release v0.11.1
 ## [0.11.0] - 2026-11-11
 
 ### 🚀 Features
@@ -287,15 +329,16 @@ All notable changes to this project will be documented in this file.
 - Deliberate means own statusCode; review 5857419273
 - Re-review of 8567583
 - Final review of cafd5d2
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.11.0
 ## [0.10.0] - 2026-11-11
 
 ### 🚀 Features
 
 - [**breaking**] Catalog apps return Fastify's standard error body
+
+error bodies of catalog routes, core's config handlers and
+the client error message change shape; formatValidationError is removed.
+
+
 - Drop the code of an undeclared 5xx crash
 
 ### 🐛 Bug Fixes
@@ -306,10 +349,6 @@ All notable changes to this project will be documented in this file.
 ### 💼 Other
 
 - Updated dependencies
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.10.0
 ## [0.9.2] - 2026-11-10
 
 ### 🚀 Features
@@ -319,41 +358,23 @@ All notable changes to this project will be documented in this file.
 ### 🐛 Bug Fixes
 
 - Review 5837502032
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.9.2
 ## [0.9.1] - 2026-11-10
 
 ### 📚 Documentation
 
 - *(skills)* Add worker-thread coverage, every-mention docs and Node-switch skill rewiring checks
 - *(skills)* Say why managed blocks are refreshed after a Node switch; tighten README wording
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.9.1
 ## [0.9.0] - 2026-11-04
-
-### 📚 Documentation
-
-- Trim shipped skill descriptions to 160 characters
-
-### ⚙️ Miscellaneous Tasks
-
-- Widen fastify peer range to ^5
-- Release v0.9.0
-## [0.9.0-0] - 2026-11-02
 
 ### 🚀 Features
 
 - Core request validation; fastify and zod-openapi optional peers
-
-### 💼 Other
-
 - [157] feat: CatalogClientError keeps response headers and retryAfterMs
 
 Spec 5a.5: every error built from a received response (non-2xx, or a 2xx body that fails its schema) carries the response headers, and retryAfterMs parsed from Retry-After (delta-seconds, or an HTTP date relative to now, never negative; the date branch requires a leading day name because V8's Date.parse also accepts e.g. -5 or 1.5). Absent at status 0. Additive; the parser is internal.
+
+### 🐛 Bug Fixes
+
 - [157] fix: independent review 5722842379
 
 Retry-After: parse RFC 9110's three HTTP-date forms explicitly as GMT (asctime was read in local time), reject anything else (junk no longer becomes 0) and delta-seconds beyond a safe integer; parser in its own module with tests at a fixed now. Exact 400 issue tests (message and params), a params-slot test, ftpz-nowhere guard, check:packed installs peers at their peerDependencies range and walks node_modules for nested copies; stale Decision 88 comments.
@@ -361,90 +382,22 @@ Retry-After: parse RFC 9110's three HTTP-date forms explicitly as GMT (asctime w
 
 RFC 850 two-digit years pick the latest century not more than 50 calendar years ahead (previously only ever stepped back); a leap second reads as second 59; the setTimeout cap note is on the public CatalogClientError.retryAfterMs and in both guides; check:packed's stage-0 walk takes its forbidden list from peerDependencies and matches scoped names; tests for the century and 50-year boundary, leap second, RFC 850 and asctime anchors and GMT, and an unsafe delta.
 
+### 📚 Documentation
+
+- Trim shipped skill descriptions to 160 characters
+
 ### 🧪 Testing
 
 - Platform-neutral configRoot paths in configCommand.test
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
 - Run build, tests and check:packed on pull requests
-- Release v0.9.0-0
+
+### ⚙️ Chores
+
+- Widen fastify peer range to ^5
 ## [0.8.0] - 2026-10-31
-
-### 🚀 Features
-
-- Add jeeves-server link-key functions (computePathKey, computeInsiderKey, computeOutsiderKeyWithExpiry)
-
-### 🐛 Bug Fixes
-
-- Close entry-guard gaps found in step 21 review
-- Follow-up review nits (entry table test, probe, guard wording)
-
-### 💼 Other
-
-- Merge main: keep main's link-key implementation (#149)
-
-main merged #149 as src/crypto.ts (same functions and output, fuller pinned-output tests); feature/135's duplicate src/linkKeys.ts, its test and README section are removed. package.json keeps feature/135's dependencies with main's dependency updates.
-
-### 🚜 Refactor
-
-- *(crypto)* Share one HMAC helper; document link keys in README
-
-### ⚙️ Miscellaneous Tasks
-
-- Update copilot review instructions
-- Release v0.8.0
-## [0.8.0-6] - 2026-10-30
-
-### 🐛 Bug Fixes
-
-- Make fastify, fastify-type-provider-zod and zod-openapi dependencies
-
-### 📚 Documentation
-
-- Jeeves-pr-review no longer mentions Copilot
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.8.0-6
-## [0.8.0-5] - 2026-10-30
-
-### 🚀 Features
-
-- Bring the runnable argument parser up to jeeves-scripts-core's (#151)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.8.0-5
-## [0.8.0-4] - 2026-10-29
-
-### 🚀 Features
-
-- Export jeeves-server link-key functions from the root (#149)
-
-### ⚙️ Miscellaneous Tasks
-
-- Merge main (0.8.0-0 release commit) into feature/135
-- Release v0.8.0-4
-## [0.8.0-3] - 2026-10-29
-
-### 🐛 Bug Fixes
-
-- Declarations built in one run so Catalog is declared once (step 19 core defect)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.8.0-3
-## [0.8.0-2] - 2026-10-29
-
-### 🚀 Features
-
-- RegisterCatalogRoutes logger option; validation issues keep Zod params (step 19, owner-approved)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.8.0-2
-## [0.8.0-1] - 2026-10-29
 
 ### 🚀 Features
 
@@ -461,9 +414,14 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - Skip OpenClaw steps when OpenClaw is not installed; atomic uninstall writes (#143)
 - Jeeves-pr-review and aws-ssm-remote-ops skills; skill and AGENTS content
 - Deprecate parseArgs, getArg and getChannelWorkspace; fix stale comments (#127, #144)
+- RegisterCatalogRoutes logger option; validation issues keep Zod params (step 19, owner-approved)
+- Export jeeves-server link-key functions from the root (#149)
+- Bring the runnable argument parser up to jeeves-scripts-core's (#151)
+- Add jeeves-server link-key functions (computePathKey, computeInsiderKey, computeOutsiderKeyWithExpiry)
 
 ### 🐛 Bug Fixes
 
+- *(release)* GitHub release notes and changelog use the new version tag
 - Handler results keep literal statuses in registerCatalogRoutes
 - Client wraps body-read, JSON and credential failures as status-0 errors (review #1)
 - App error-handler replies bypass the catalog response schemas (review #2)
@@ -476,16 +434,12 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - A typed body catchall checks unnamed fields (re-review #2)
 - Rule 8 lowercases only the media type (re-review #4)
 - ResolveWorkspacePath falls back to OpenClaw's default silently (step 17, owner-approved)
+- Declarations built in one run so Catalog is declared once (step 19 core defect)
+- Make fastify, fastify-type-provider-zod and zod-openapi dependencies
+- Close entry-guard gaps found in step 21 review
+- Follow-up review nits (entry table test, probe, guard wording)
 
-### 💼 Other
-
-- Add catalog, openapi and fastify entry points with optional peers
-- Rule 2 treats routes differing only in parameter names as duplicates (review #7)
-- Rule 8 keeps the type-level and runtime JSON checks in agreement (review #8)
-- Client methods take no argument when an entry has no required input (review #9)
-- One invalid-input error with field details (review #4 follow-up)
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - One function per catalog rule, shared schema helpers, DRY packed-consumer script
 - One leading-~ expansion; cover drift lines only the generated document has
@@ -493,13 +447,16 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - OpenAPI builder uses isTextContentType (review #11)
 - CatalogToolSelection derived from the exported options schema (review #6 follow-up)
 - CatalogPluginToolOptions extends CatalogToolSelection (re-review #3)
+- *(crypto)* Share one HMAC helper; document link keys in README
 
 ### 📚 Documentation
 
+- Allow narrow eslint-disable-next-line exception in tests
 - 0.8.0 README, migration guide and endpoint-catalog guide
 - Lint-exception wording consistent across review skill and instructions (review #15)
 - Endpoint-catalog guide reflects the review fixes
 - Guide covers app error replies, registration errors and rule 8 wording (re-review #4, #5)
+- Jeeves-pr-review no longer mentions Copilot
 
 ### 🧪 Testing
 
@@ -511,24 +468,31 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - Negative type assertions without @ts-expect-error (review #14)
 - App-set content type on an object error reply is kept (re-review #1)
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
-- Dependency and audit updates
-- Release v0.8.0-1
-## [0.8.0-0] - 2026-10-29
+- Add catalog, openapi and fastify entry points with optional peers
 
-### 🐛 Bug Fixes
-
-- *(release)* GitHub release notes and changelog use the new version tag
-
-### 📚 Documentation
-
-- Allow narrow eslint-disable-next-line exception in tests
-
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update copilot review instructions
-- Release v0.8.0-0
+- Dependency and audit updates
+- Merge main (0.8.0-0 release commit) into feature/135
+- Update copilot review instructions
+
+### 📦 Dependencies
+
+- *(deps)* Apply patch/minor dependency updates
+- *(deps)* Fastify ^5.12.7, knip ^6.44.0
+
+### 💼 Other
+
+- Rule 2 treats routes differing only in parameter names as duplicates (review #7)
+- Rule 8 keeps the type-level and runtime JSON checks in agreement (review #8)
+- Client methods take no argument when an entry has no required input (review #9)
+- One invalid-input error with field details (review #4 follow-up)
+- Merge main: keep main's link-key implementation (#149)
+
+main merged #149 as src/crypto.ts (same functions and output, fuller pinned-output tests); feature/135's duplicate src/linkKeys.ts, its test and README section are removed. package.json keeps feature/135's dependencies with main's dependency updates.
 ## [0.7.0] - 2026-10-14
 
 ### 🚀 Features
@@ -550,7 +514,7 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - Complete 0.7.0 spec review gaps
 - Address Copilot review on #128
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY pass, upstream-fixed, test and docs gaps
 
@@ -558,132 +522,24 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 
 - 0.7.0 guides and migration notes
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
+- *(release)* Tag-aware changelog, release notes and release name (#122, #123)
 - Update dependencies
-- Release v0.7.0
 ## [0.6.0] - 2026-09-29
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0
-## [0.6.0-10] - 2026-09-28
-
-### 🐛 Bug Fixes
-
-- *(cli)* Hide expected transient OpenClaw warnings during install; restart notice only when a change was not applied live (#117, #118)
-
-### 💼 Other
-
-- Removed stan support
-
-### ⚙️ Miscellaneous Tasks
-
-- Prettier --check . passes; silence rollup config-loader outputToFilesystem notice
-- Release v0.6.0-10
-## [0.6.0-9] - 2026-09-28
-
-### 🐛 Bug Fixes
-
-- *(config-apply)* Write the merged raw config and keep the file mode (#113, #114)
-- *(service)* System units via plain systemctl + polkit (no sudo under NoNewPrivileges); status names the unit (#115, #116)
-
-### 📚 Documentation
-
-- Config apply semantics; polkit-based service management and status detail (#113-#116)
-
-### 🎨 Styling
-
-- *(tsdoc)* Keep a code span on one line (lint 0 warnings)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-9
-## [0.6.0-8] - 2026-09-27
-
-### 🐛 Bug Fixes
-
-- *(install)* Survive gateway reload stalls during plugin installs (#112)
-
-### 📚 Documentation
-
-- *(install)* Reference openclaw/openclaw#159698; test hook grant rides the single config write (#112)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-8
-## [0.6.0-7] - 2026-09-27
-
-### 🚀 Features
-
-- *(service)* Manage existing Linux system units in place; fail fast without a user bus (#111)
-
-### 🐛 Bug Fixes
-
-- *(release)* Build after the version bump so dist inlines the published CORE_VERSION (#110)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-7
-## [0.6.0-6] - 2026-09-26
-
-### 🐛 Bug Fixes
-
-- Declare @commander-js/extra-typings as a runtime dependency and guard .d.ts imports
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-6
-## [0.6.0-5] - 2026-09-26
-
-### 🚀 Features
-
-- [**breaking**] CreatePluginToolset options argument is required
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-5
-## [0.6.0-4] - 2026-09-26
-
-### 🐛 Bug Fixes
-
-- CreatePluginToolset calls the plugin's apiUrl, defaultPort only as fallback
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-4
-## [0.6.0-3] - 2026-09-26
-
-### 🐛 Bug Fixes
-
-- Write each plugin's config before its install, then sweep
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-3
-## [0.6.0-2] - 2026-09-26
-
-### 🐛 Bug Fixes
-
-- Sweep pending plugin migrations before config writes and before each retry
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-2
-## [0.6.0-1] - 2026-09-26
-
-### 🐛 Bug Fixes
-
-- Retry config writes while freshly installed plugins converge
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.6.0-1
-## [0.6.0-0] - 2026-09-26
 
 ### 🚀 Features
 
 - [**breaking**] Static-only platform content; retire installer CLI and ComponentWriter (#108)
+
+createComponentWriter, createPluginCli, patchConfig,
+refreshPlatformContent, seedSkills, HEARTBEAT and component-version APIs,
+updateManagedSection/removeManagedSection, SECTION_IDS and related exports
+are removed; TOOLS_MARKERS is now LEGACY_TOOLS_MARKERS; parseManaged
+requires markers and no longer returns sections. See
+guides/migrating-to-v1.md.
+
+
 - *(cli)* Install and update Jeeves plugins through the OpenClaw CLI
 - *(cli)* Write plugin config in jeeves install
 - *(cli)* Batch-file config writes, idempotent installs, declared hook grants, update fills config, uninstall removes plugins
@@ -694,23 +550,42 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 - [**breaking**] Drop registryCache from the core config schema
 - [**breaking**] Drop the spec templates from core
 - [**breaking**] Drop the unused SKILLS_DIR export
+- [**breaking**] CreatePluginToolset options argument is required
+- *(service)* Manage existing Linux system units in place; fail fast without a user bus (#111)
 
 ### 🐛 Bug Fixes
 
 - *(api)* Narrow jsonpath-plus 11 unknown result in config query
 - Serialise stale lock takeover so a freshly re-taken lock is never deleted
 - Redact JSON-escaped secrets in batch file output
+- Retry config writes while freshly installed plugins converge
+- Sweep pending plugin migrations before config writes and before each retry
+- Write each plugin's config before its install, then sweep
+- CreatePluginToolset calls the plugin's apiUrl, defaultPort only as fallback
+- Declare @commander-js/extra-typings as a runtime dependency and guard .d.ts imports
+- *(release)* Build after the version bump so dist inlines the published CORE_VERSION (#110)
+- *(install)* Survive gateway reload stalls during plugin installs (#112)
+- *(config-apply)* Write the merged raw config and keep the file mode (#113, #114)
+- *(service)* System units via plain systemctl + polkit (no sudo under NoNewPrivileges); status names the unit (#115, #116)
+- *(cli)* Hide expected transient OpenClaw warnings during install; restart notice only when a change was not applied live (#117, #118)
 
-### 💼 Other
-
-- Revert "[108] feat(cli): edit keys._plugin in place with jsonc-parser"
-
-This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - [**breaking**] Make static platform content internal to the jeeves CLI
+
+renderPlatformContent, upsertPlatformSection,
+PLATFORM_SECTIONS, PLATFORM_SKILLS, PLATFORM_TEMPLATES,
+BOOTSTRAP_FILE_MAX_CHARS, PLATFORM_SECTION_BUDGETS,
+PLATFORM_CONTENT_TOTAL_BUDGET and their types are no longer exported.
+Run `jeeves install` instead.
+
+
 - [**breaking**] Remove createAsyncContentCache
+
+createAsyncContentCache and AsyncContentCacheOptions
+are no longer exported.
+
+
 - Share isRecord, getErrorCode, getErrorMessage and exit formatting
 - Drive per-plugin config, CLI options and id mapping from one descriptor table
 - Separate plan building, step description and command-line formatting
@@ -731,10 +606,8 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - Core ships no spec templates
 - Regenerate managed-content-lifecycle diagram without templates
 - Spec templates ship with the jeeves-design skill
-
-### 🎨 Styling
-
-- Apply prettier 3.9 union formatting
+- *(install)* Reference openclaw/openclaw#159698; test hook grant rides the single config write (#112)
+- Config apply semantics; polkit-based service management and status detail (#113-#116)
 
 ### 🧪 Testing
 
@@ -743,10 +616,31 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - Cover install/uninstall/status command paths (content-only, default targets, responding services, memory hygiene)
 - Remove duplicate and constant-only tests, make descriptor hook tests able to fail
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
+
+- Apply prettier 3.9 union formatting
+- *(tsdoc)* Keep a code span on one line (lint 0 warnings)
+
+### ◀️ Reverts
+
+- Revert "[108] feat(cli): edit keys._plugin in place with jsonc-parser"
+
+This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
+
+### ⚙️ Chores
 
 - Delete stale root TOOLS.md snapshot
-- Release v0.6.0-0
+- Prettier --check . passes; silence rollup config-loader outputToFilesystem notice
+
+### 📦 Dependencies
+
+- *(deps)* Update all dependencies (peer-constrained)
+- *(deps)* Approve lefthook install script in allowScripts
+- *(deps)* Approve install scripts by package name
+
+### 💼 Other
+
+- Removed stan support
 ## [0.5.12] - 2026-06-11
 
 ### 🐛 Bug Fixes
@@ -754,10 +648,9 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - *(plugin)* Run npm install in extension directory (#103)
 - *(api)* Accept explicit configPath in createConfigApplyHandler (#104)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add copilot review instructions
-- Release v0.5.12
 ## [0.5.11] - 2026-05-29
 
 ### 🚀 Features
@@ -770,41 +663,34 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - Reject Windows drive-letter paths on non-Windows platforms (closes #100)
 - Validate drive-letter paths before resolve() in initFromOptions (closes #100)
 
-### 💼 Other
-
-- Npm audit fix
-
 ### 🧪 Testing
 
 - Add substituteEnvVars immutability test
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Migrate changelog to git-cliff (closes #95)
 - Update dependencies
 - Update lefthook, fix lint from typescript-eslint 8.60
-- Release v0.5.11
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.5.10] - 2026-05-13
 
 ### 🚀 Features
 
 - Bundle generic platform skills in seedContent (#94)
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Add npm publish safety net (.npmignore + gitignore *.local)
 - Add npm-pack-check CI workflow
 - Move changelog generation to after:bump hook
 - Update major deps (eslint-plugin-simple-import-sort 13, release-it 20, typescript 6)
-- Release v0.5.10
 ## [0.5.9] - 2026-05-03
 
-### 🐛 Bug Fixes
-
-- Revert version bump (release is owner-controlled)
-- Race condition in start() during finishing cycle, remove redundant nullish coalescing
-
-### 💼 Other
+### 🚀 Features
 
 - [85,86,87,76,79,72] feat: ComponentWriter lifecycle fix, staleness removal, Handlebars migration, content updates, docs
 
@@ -820,9 +706,13 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - Remove staleness references from documentation and README
 
 Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
-- Npm audit fix
 
-### 🚜 Refactor
+### 🐛 Bug Fixes
+
+- Revert version bump (release is owner-controlled)
+- Race condition in start() during finishing cycle, remove redundant nullish coalescing
+
+### 🔨 Refactoring
 
 - Hoist workspace config load to ComponentWriter cycle (DRY)
 
@@ -830,20 +720,19 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Add restart lifecycle and devRepos schema coverage
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Bump version to 0.5.9, update deps, fix lint warnings from updated eslint rules
-- Release v0.5.9
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.5.8] - 2026-04-22
 
 ### 🐛 Bug Fixes
 
 - Resolve config apply path from registered override (#83) and downgrade transient fetch errors to concise warnings (#77)
 - Traverse full error cause chain for transient classification
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.8
 ## [0.5.7] - 2026-04-15
 
 ### 🚀 Features
@@ -853,10 +742,6 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 🐛 Bug Fixes
 
 - Use dynamic budget in HEARTBEAT alert text
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.7
 ## [0.5.6] - 2026-04-08
 
 ### 🐛 Bug Fixes
@@ -868,33 +753,26 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 💼 Other
 
 - Npm audit fix
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.6
 ## [0.5.5] - 2026-04-05
 
 ### 🐛 Bug Fixes
 
 - Preserve dist/ subdirectory in plugin install layout
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.5
 ## [0.5.4] - 2026-04-05
 
 ### 🐛 Bug Fixes
 
 - [**breaking**] Replace distDir param with importMetaUrl in createPluginCli
+
+CreatePluginCliOptions.distDir replaced by
+importMetaUrl. All plugin consumers must update their cli.ts.
+
+
 - Validate dist directory exists before copying
 
 ### 💼 Other
 
 - Npm audit fix
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.4
 ## [0.5.3] - 2026-04-05
 
 ### 🚀 Features
@@ -906,7 +784,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Complete v0.5.2 spec implementation
 - Address Gemini review feedback on PR #71
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY pass across codebase
 
@@ -917,10 +795,6 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 🧪 Testing
 
 - Add missing test coverage for utils and workspace health
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.5.3
 ## [0.5.1] - 2026-04-03
 
 ### 🚀 Features
@@ -931,17 +805,13 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Add .js extension to test import (Gemini review)
 
-### 💼 Other
-
-- Fix
-
 ### 📚 Documentation
 
 - Update skill with HEARTBEAT memory integration
 
-### ⚙️ Miscellaneous Tasks
+### 🎨 Styling
 
-- Release v0.5.1
+- Fix
 ## [0.5.0] - 2026-04-02
 
 ### 🚀 Features
@@ -959,7 +829,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Address Gemini review — env guard, absolute paths, warn on bad config, dynamic output
 - Address Gemini review — zero-budget guard, remove redundant replace
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Use semver.major() for Node version check
 - Extract heartbeat cycle and cleanup scan from ComponentWriter
@@ -968,10 +838,9 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Sync README and guides with v0.5.0 features
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Remove Phase 5 files accidentally included in Phase 4 PR
-- Release v0.5.0
 ## [0.4.7] - 2026-04-02
 
 ### 🚀 Features
@@ -981,49 +850,35 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 🧪 Testing
 
 - Fill test gaps for Phase 1 validation
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.4.7
 ## [0.4.6] - 2026-03-31
 
 ### 🐛 Bug Fixes
 
 - Call init() before descriptor.run() in start command
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.4.6
 ## [0.4.5] - 2026-03-30
 
 ### 🐛 Bug Fixes
 
 - Replace spawn recursion with descriptor.run in start command
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Remove temp scripts
 - Remove remaining temp scripts
-- Release v0.4.5
 ## [0.4.4] - 2026-03-30
 
 ### 🐛 Bug Fixes
 
 - Clean up temp files on failed atomic write + guard invalid semver in tests
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Update dependencies
-- Release v0.4.4
 ## [0.4.3] - 2026-03-29
 
 ### 🐛 Bug Fixes
 
 - Config CLI tree and config apply wire format
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.4.3
 ## [0.4.2] - 2026-03-29
 
 ### 🚀 Features
@@ -1033,10 +888,6 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 🐛 Bug Fixes
 
 - Defensive nullish coalescing in customMerge test mock
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.4.2
 ## [0.4.1] - 2026-03-29
 
 ### 🚀 Features
@@ -1051,7 +902,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Increase timeout for discoverComponents tests
 - Address Gemini review comments
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Remove dead JeevesComponent types and extract shared test helper
 
@@ -1059,10 +910,9 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Add CLI integration tests for createServiceCli
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Remove temp commit script
-- Release v0.4.1
 ## [0.4.0] - 2026-03-29
 
 ### 🚀 Features
@@ -1081,11 +931,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Export all new v0.4.0 public API from src/index.ts
 - Address Gemini review comments
 
-### 💼 Other
-
-- Npm audit fix
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY cleanup
 
@@ -1094,21 +940,20 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Orchestrator unit tests (10 cases)
 - Fill coverage gaps
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Pass all quality gates (lint, knip, typecheck)
-- Release v0.4.0
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.3.1] - 2026-03-25
 
 ### 🐛 Bug Fixes
 
 - Remove double shebang from CLI entry point
 
-### 💼 Other
-
-- Strengthen managed section content for 0.3.1
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Move ALL_MARKERS to constants/markers.ts as single source of truth
 
@@ -1116,9 +961,9 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Add TSDoc to inline type properties in PluginApi and ToolResult
 
-### ⚙️ Miscellaneous Tasks
+### 💼 Other
 
-- Release v0.3.1
+- Strengthen managed section content for 0.3.1
 ## [0.3.0] - 2026-03-22
 
 ### 🚀 Features
@@ -1129,7 +974,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Remove dead code, replace Handlebars markers with HTML comments
 
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - SOLID/DRY cleanup — extract fetchWithTimeout, remove deprecated re-export
 
@@ -1138,10 +983,9 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Close coverage gaps — fetchWithTimeout, statusCommand, template branches
 - Remove trivial tests — type-assignability checks, tautological assertions
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Remove temp script
-- Release v0.3.0
 ## [0.2.0] - 2026-03-20
 
 ### 🚀 Features
@@ -1154,11 +998,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Patch tools.alsoAllow, read component versions in platform refresh, consolidate resolveWorkspacePath
 
-### 💼 Other
-
-- Npm audit fix
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Extract shared fileOps (atomicWrite, withFileLock, constants) from managed section files
 - Extract buildServiceRows from refreshPlatformContent
@@ -1172,55 +1012,38 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Add 400 error path test for invalid JSONPath in configQuery
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ Chores
 
 - Remove stray _push.cjs helper script
-- Release v0.2.0
+
+### 💼 Other
+
+- Npm audit fix
 ## [0.1.6] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Inline CORE_VERSION at build time, add H1 titles to SOUL/AGENTS, merge Service Health into Platform table
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.6
 ## [0.1.5] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Check config workspace before resolvePath (resolvePath returns cwd, not workspace)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.5
 ## [0.1.4] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Add resolveWorkspacePath to core (fixes writer writing to system32 when gateway cwd is C:\Windows\system32)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.4
 ## [0.1.3] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Inline content files at build time via rollup md plugin (fixes empty managed sections when bundled into consumers)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.3
 ## [0.1.2] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Use package-directory for content file resolution (fixes empty managed sections)
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.2
 ## [0.1.1] - 2026-03-17
 
 ### 🚀 Features
@@ -1231,10 +1054,6 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 
 - Resolve package.json from dist/ via directory walk (fixes MODULE_NOT_FOUND when consumed as dependency)
 - Use package-directory instead of hand-rolled package.json resolution
-
-### ⚙️ Miscellaneous Tasks
-
-- Release v0.1.1
 ## [0.1.0] - 2026-03-17
 
 ### 🚀 Features
@@ -1248,33 +1067,14 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 - Read CORE_VERSION from package.json instead of hardcoding
 - Add DO NOT EDIT to markers, H1 title in section mode, fix tests to use constants
 
-### 💼 Other
-
-- Initial commit
-- Revise Genesis section and attribution wording
-
-Updated the Genesis section and improved the attribution line.
-- Refactor poem layout in soul-section.md
-
-Reformat poem for clarity and add line breaks.
-- Update README with clearer installation and identity info
-
-Rephrase installation instructions and improve clarity about Jeeves' identity and functionality.
-- Refactor OpenClaw description for clarity
-- Update documentation links in README.md
-- Updated settings
-- White background instead of transparent
-- Update project title in README with emoji
-- Change header order in README.md
-- Remove historical context from README
-
-Removed historical context about the 1930s ports from the README.
-- Update README.md
-
-### 🚜 Refactor
+### 🔨 Refactoring
 
 - Extract shared CLI defaults to cliDefaults.ts (DRY)
 - Extract sortSectionsByOrder, use CLEANUP_FLAG constant (DRY)
+- Refactor poem layout in soul-section.md
+
+Reformat poem for clarity and add line breaks.
+- Refactor OpenClaw description for clarity
 
 ### 📚 Documentation
 
@@ -1291,7 +1091,25 @@ Removed historical context about the 1930s ports from the README.
 
 - Remove trivial constant-assertion tests (ports, sections)
 
-### ⚙️ Miscellaneous Tasks
+### 🔧 Build & CI
 
 - Add top-level permissions to docs workflow (fix startup_failure)
-- Release v0.1.0
+
+### 💼 Other
+
+- Initial commit
+- Revise Genesis section and attribution wording
+
+Updated the Genesis section and improved the attribution line.
+- Update README with clearer installation and identity info
+
+Rephrase installation instructions and improve clarity about Jeeves' identity and functionality.
+- Update documentation links in README.md
+- Updated settings
+- White background instead of transparent
+- Update project title in README with emoji
+- Change header order in README.md
+- Remove historical context from README
+
+Removed historical context about the 1930s ports from the README.
+- Update README.md
