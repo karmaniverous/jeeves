@@ -42,22 +42,15 @@ const entryGuard = (): Plugin =>
 /**
  * Emit the types-only `@karmaniverous/jeeves/markdown` entry point (spec
  * 5.2): `src/md.d.ts` verbatim, since a wildcard `declare module` can't go
- * through rollup-plugin-dts, and an `index.d.ts` that references it. The
- * index is a module, which a wildcard `declare module` can't be in, so the
- * entry point can also be imported, as the shared pack check does.
+ * through rollup-plugin-dts.
  */
 const markdownTypes = (): Plugin => ({
   name: 'markdown-types',
   generateBundle() {
     this.emitFile({
       type: 'asset',
-      fileName: 'markdown/md.d.ts',
-      source: readFileSync('src/md.d.ts', 'utf8'),
-    });
-    this.emitFile({
-      type: 'asset',
       fileName: 'markdown/index.d.ts',
-      source: '/// <reference path="./md.d.ts" />\nexport {};\n',
+      source: readFileSync('src/md.d.ts', 'utf8'),
     });
   },
 });

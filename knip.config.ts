@@ -1,6 +1,6 @@
 /**
  * knip config: the shared preset from `@karmaniverous/repo-tools`, plus this
- * package's entry points and scripts.
+ * package's entry points.
  *
  * @module
  */
@@ -14,7 +14,6 @@ export default createKnipConfig({
       // Installed on the machine: NSSM runs Windows services, PlantUML
       // renders the diagrams.
       ignoreBinaries: ['nssm', 'plantuml'],
-      project: ['scripts/**/*.ts'],
     },
   },
 });
