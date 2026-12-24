@@ -27,6 +27,9 @@ describe('release-it config', () => {
   });
 
   it('builds after the version bump so dist inlines the published version', () => {
-    expect(hooks['after:bump']).toContain('npm run build');
+    // The shared preset chooses npm's flags, so any are accepted.
+    expect(hooks['after:bump']).toContainEqual(
+      expect.stringMatching(/^npm run (?:--\S+ )*build$/),
+    );
   });
 });
