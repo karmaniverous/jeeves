@@ -19,7 +19,7 @@
   "description": "Shared library and CLI for the Jeeves AI assistant platform.",
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@karmaniverous/repo-tools": "^0.4.0",
+    "@karmaniverous/repo-tools": "^0.4.2",
     "@modelcontextprotocol/client": "^2.5.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@rollup/plugin-replace": "^6.1.0",
