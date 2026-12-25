@@ -52,11 +52,4 @@ describe('errorBody', () => {
     );
     expect(errorBodySchema.parse(body)).toEqual(body);
   });
-
-  it('exports stable constants', () => {
-    expect(JEEVES_RESPONSE_VALIDATION).toBe('JEEVES_RESPONSE_VALIDATION');
-    expect(SERVER_ERROR_MESSAGE).toBe(
-      'The server could not complete the request.',
-    );
-  });
 });

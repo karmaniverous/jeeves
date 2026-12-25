@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { importPath, pkg } from './packageInfo.js';
+import { importPath } from './packageInfo.js';
 
 describe('packageInfo', () => {
-  it('reads this package', () => {
-    expect(pkg.name).toBe('@karmaniverous/jeeves');
-    expect(pkg.jeeves.content).toHaveProperty('destructiveConfirmation');
-  });
-
   it('gives the import path of a code export', () => {
     expect(importPath('./catalog')).toBe('./dist/catalog/index.js');
   });

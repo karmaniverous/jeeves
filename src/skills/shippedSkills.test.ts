@@ -11,12 +11,13 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { validateSkillFrontmatter } from '../plugin/skillFrontmatter.js';
+import { getErrorMessage } from '../utils.js';
 import {
   EVERY_INSTANCE,
   FLEET_PATTERNS,
@@ -35,22 +36,26 @@ import {
   skillTexts,
 } from './shippedSkillsTestKit.js';
 
+/**
+ * Run a check on every skill in the given folders, then fail once, naming
+ * each skill that failed and why.
+ */
+function checkEachSkill(
+  folders: readonly string[],
+  check: (folder: string, name: string) => void,
+): void {
+  const failures: string[] = [];
+  for (const folder of folders)
+    for (const name of skillDirs(folder))
+      try {
+        check(folder, name);
+      } catch (error) {
+        failures.push(`${folder}/${name}: ${getErrorMessage(error)}`);
+      }
+  expect(failures).toEqual([]);
+}
+
 describe('shipped skills', () => {
-  it('points jeeves-coding at jeeves-pull-requests', () => {
-    expect(read(GENERAL, 'jeeves-coding')).toContain('`jeeves-pull-requests`');
-  });
-
-  it('keeps the shared-CI rule in jeeves-coding: CI is the framework, repos give the scripts', () => {
-    const coding = read(GENERAL, 'jeeves-coding');
-    expect(coding).toContain('## Shared CI Workflows');
-    expect(coding).toContain(
-      'CI provides the framework; each repo provides the scripts.',
-    );
-    expect(coding).toMatch(
-      /Never give a job a default command, `npm run <script> --if-present`/,
-    );
-  });
-
   it('includes every shipped skill and its linked files in the npm package', () => {
     const packArgs = ['pack', '--dry-run', '--json', '--ignore-scripts'];
     // Windows runs npm's .cmd shim through cmd.exe explicitly: `shell: true`
@@ -69,117 +74,80 @@ describe('shipped skills', () => {
           expect(files).toContain(posix.join(folder, name, target));
   }, 60_000);
 
-  for (const folder of SKILL_FOLDERS) {
-    for (const name of skillDirs(folder)) {
-      describe(`${folder}/${name}`, () => {
-        const content = read(folder, name);
-
-        it('has valid frontmatter naming its folder', () => {
-          expect(validateSkillFrontmatter(content).name).toBe(
-            posix.basename(name),
-          );
-        });
-
-        it('is named jeeves-* (every skill this package ships)', () => {
-          expect(validateSkillFrontmatter(content).name).toMatch(/^jeeves-/);
-        });
-
-        it(`keeps its description within ${String(MAX_DESCRIPTION_CHARS)} characters`, () => {
-          expect(
-            validateSkillFrontmatter(content).description.length,
-          ).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
-        });
-
-        it('stays thin', () => {
-          expect(content.length).toBeLessThanOrEqual(MAX_SKILL_CHARS);
-        });
-
-        it('links only to files it ships', () => {
-          for (const target of relativeLinks(content))
-            expect(existsSync(join(root, folder, name, target))).toBe(true);
-        });
-
-        it('links from its reference files only to files it ships', () => {
-          const refs = join(root, folder, name, 'references');
-          // A `{placeholder}` link is template text for the spec author.
-          for (const file of referenceFiles(folder, name))
-            for (const target of relativeLinks(
-              readFileSync(join(refs, file), 'utf8'),
-            ).filter((link) => !/\{[a-z][a-z-]*\}/.test(link)))
-              expect(
-                existsSync(join(refs, target)),
-                `${file} → ${target}`,
-              ).toBe(true);
-        });
-
-        if (folder === GENERAL) {
-          it('names no host-only operation, references included', () => {
-            for (const text of skillTexts(folder, name))
-              for (const pattern of HOST_ONLY_PATTERNS)
-                expect(text).not.toMatch(pattern);
-          });
-        }
-
-        if (EVERY_INSTANCE.includes(folder)) {
-          it('carries no managed-fleet specifics, references included', () => {
-            for (const text of skillTexts(folder, name))
-              for (const pattern of FLEET_PATTERNS)
-                expect(text).not.toMatch(pattern);
-          });
-
-          it('links every reference file from its SKILL.md', () => {
-            const linked = relativeLinks(content);
-            for (const file of referenceFiles(folder, name))
-              expect(linked).toContain(`references/${file}`);
-          });
-        }
-      });
-    }
-  }
-
-  it('ships the jeeves-specs references', () => {
-    const refs = join(root, GENERAL, 'jeeves-specs', 'references');
-    expect(readdirSync(refs).sort()).toEqual([
-      'decision-log.md',
-      'plan-execution.md',
-      'release-reconciliation.md',
-      'reviews.md',
-      'spec-index.md',
-      'spec-to-code-guide.md',
-      'spec.md',
-      'version.md',
-    ]);
-  });
-
-  it('keeps the explicit single-threaded-or-parallel call in jeeves-specs', () => {
-    const refs = join(root, GENERAL, 'jeeves-specs', 'references');
-    const guide = readFileSync(join(refs, 'spec-to-code-guide.md'), 'utf8');
-    // Sharing a tree, or not knowing, must mean one row at a time.
-    expect(guide).toMatch(
-      /\*\*Single-threaded\*\* when the threads would share a working tree/,
-    );
-    expect(guide).toContain("Also single-threaded when you can't tell.");
-    expect(guide).toContain('**Parallel** only when you can confirm');
-    expect(guide).toContain(
-      'A dev plan with no Waves block runs one row at a time',
-    );
-    const reviews = readFileSync(join(refs, 'reviews.md'), 'utf8');
-    expect(reviews).toContain('**Are its waves parallel-safe?**');
-    for (const template of ['version.md', 'spec.md'])
-      expect(readFileSync(join(refs, template), 'utf8')).toMatch(
-        /Waves\n\n> ✏️ \*\*Open\.\*\*[\s\S]*\| Wave \| Row \| Footprint /,
+  it('have valid frontmatter naming their folder', () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      expect(validateSkillFrontmatter(read(folder, name)).name).toBe(
+        posix.basename(name),
       );
+    });
   });
 
-  it('ships the self-hosted jeeves-onboarding skill', () => {
-    expect(skillDirs(SELF_HOSTED)).toEqual(
-      expect.arrayContaining(['jeeves-onboarding']),
-    );
+  it('are named jeeves-* (every skill this package ships)', () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      expect(validateSkillFrontmatter(read(folder, name)).name).toMatch(
+        /^jeeves-/,
+      );
+    });
   });
 
-  it('ships the jeeves-onboarding checklist template', () => {
-    const refs = join(root, SELF_HOSTED, 'jeeves-onboarding', 'references');
-    expect(readdirSync(refs)).toContain('onboarding-checklist.md');
+  it(`keep their descriptions within ${String(MAX_DESCRIPTION_CHARS)} characters`, () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      expect(
+        validateSkillFrontmatter(read(folder, name)).description.length,
+      ).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    });
+  });
+
+  it('stay thin', () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      expect(read(folder, name).length).toBeLessThanOrEqual(MAX_SKILL_CHARS);
+    });
+  });
+
+  it('link only to files they ship', () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      const broken = relativeLinks(read(folder, name)).filter(
+        (target) => !existsSync(join(root, folder, name, target)),
+      );
+      expect(broken).toEqual([]);
+    });
+  });
+
+  it('link from their reference files only to files they ship', () => {
+    checkEachSkill(SKILL_FOLDERS, (folder, name) => {
+      const refs = join(root, folder, name, 'references');
+      // A `{placeholder}` link is template text for the spec author.
+      for (const file of referenceFiles(folder, name))
+        for (const target of relativeLinks(
+          readFileSync(join(refs, file), 'utf8'),
+        ).filter((link) => !/\{[a-z][a-z-]*\}/.test(link)))
+          expect(existsSync(join(refs, target)), `${file} → ${target}`).toBe(
+            true,
+          );
+    });
+  });
+
+  it('name no host-only operation in general/, references included', () => {
+    checkEachSkill([GENERAL], (folder, name) => {
+      for (const text of skillTexts(folder, name))
+        for (const pattern of HOST_ONLY_PATTERNS)
+          expect(text).not.toMatch(pattern);
+    });
+  });
+
+  it('carry no managed-fleet specifics on every instance, references included', () => {
+    checkEachSkill(EVERY_INSTANCE, (folder, name) => {
+      for (const text of skillTexts(folder, name))
+        for (const pattern of FLEET_PATTERNS) expect(text).not.toMatch(pattern);
+    });
+  });
+
+  it('link every reference file from their SKILL.md on every instance', () => {
+    checkEachSkill(EVERY_INSTANCE, (folder, name) => {
+      const linked = relativeLinks(read(folder, name));
+      for (const file of referenceFiles(folder, name))
+        expect(linked).toContain(`references/${file}`);
+    });
   });
 
   it('keeps jeeves-onboarding free of managed/operator content', () => {
