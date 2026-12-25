@@ -29,11 +29,23 @@ export interface DistChunk {
   content: string;
 }
 
-/** List top-level `.js` / `.mjs` chunks in the dist directory. */
+/**
+ * OpenClaw's self-update recovery program (2026.9.33 and later): one sealed
+ * file that bundles a second copy of the sources, up to 66 MB. The gateway
+ * never loads it, so it is no patch target, and its copy would make every
+ * site look duplicated.
+ */
+const RECOVERY_BUNDLE = 'package-update-activation-recovery.mjs';
+
+/**
+ * List top-level `.js` / `.mjs` chunks in the dist directory, without
+ * OpenClaw's self-update recovery bundle.
+ */
 export function listDistChunks(distDir: string): string[] {
   return fs
     .readdirSync(distDir)
     .filter((f) => f.endsWith('.js') || f.endsWith('.mjs'))
+    .filter((f) => f !== RECOVERY_BUNDLE)
     .sort();
 }
 

@@ -1,5 +1,5 @@
 /**
- * Patch OpenClaw's `toolOrder` array to insert Jeeves component tools
+ * Patch OpenClaw's core tool order to insert Jeeves component tools
  * (`watcher_search`, `watcher_scan`) above `grep`, so the model sees
  * semantic search tools before filesystem discovery tools.
  *
@@ -7,11 +7,14 @@
  * Hoisted from `jeeves-scripts-template/src/admin/patch-tool-order.ts` and
  * `lib/patch-tool-order-utils.ts` (jeeves-core 0.7.0, #121).
  *
- * - Locates the array by content across every `.js` / `.mjs` chunk; zero
- *   or multiple `toolOrder` assignments abort (fail closed).
+ * - Knows two shapes: the `toolOrder` array (OpenClaw 2026.9.6, patched
+ *   here) and the keys of the core tool summaries (2026.9.33 and later,
+ *   `summaryKeysPatch.ts`).
+ * - Locates the site by content across every `.js` / `.mjs` chunk; zero
+ *   or multiple sites abort (fail closed).
  * - Idempotent: no-ops if already patched (the tools sit immediately
  *   before the anchor, in insertion order, as this patch writes them).
- * - Reports `upstream-fixed` when OpenClaw's own `toolOrder` already puts
+ * - Reports `upstream-fixed` when OpenClaw's own order already puts
  *   every tool ahead of the anchor in some other arrangement: the patch
  *   is no longer needed and nothing is written.
  * - Safe: uninstalled tools are filtered out at prompt-build time.
@@ -25,6 +28,7 @@ import {
   type PatchLogger,
   type PatchOutcome,
 } from './distPatchIo.js';
+import { evaluateSummaryKeysPatch } from './summaryKeysPatch.js';
 import {
   allMatches,
   lineOf,
@@ -35,13 +39,13 @@ import {
 /** Patch name used in outcomes and log lines. */
 export const TOOL_ORDER_PATCH_NAME = 'tool-order';
 
-/** Cheap substring filter: only chunks containing this are evaluated. */
-export const TOOL_ORDER_PREFILTER = 'toolOrder';
-
 /** Tools to insert, in order. */
 export const TOOL_ORDER_TOOLS_TO_INSERT = ['watcher_search', 'watcher_scan'];
 
-/** Insert before this tool in the `toolOrder` array. */
+/**
+ * Insert before this tool. Also the cheap prefilter: a chunk that doesn't
+ * name it can't hold the site.
+ */
 export const TOOL_ORDER_INSERT_BEFORE = 'grep';
 
 /** Every `toolOrder = [` assignment (same shape `parseToolOrder` matches). */
@@ -139,10 +143,11 @@ function placement(
 }
 
 /**
- * Evaluate the `toolOrder` patch for one chunk: insert `toolsToInsert`
- * immediately before `insertBefore`. Exactly one `toolOrder` assignment
- * may exist; zero is not-found, several (or an unparseable array or a
- * missing anchor) is ambiguous so the caller fails closed. The tools
+ * Evaluate the tool-order patch for one chunk: insert `toolsToInsert`
+ * immediately before `insertBefore`. A chunk without a `toolOrder` array is
+ * judged by {@link evaluateSummaryKeysPatch}. Several arrays (or an
+ * unparseable array or a missing anchor) is ambiguous so the caller fails
+ * closed. The tools
  * already immediately before the anchor is already patched (idempotent);
  * all of them ahead of the anchor in another arrangement is
  * upstream-fixed; otherwise any existing copies are moved into place.
@@ -153,7 +158,9 @@ export function evaluateToolOrderPatch(
   insertBefore: string,
 ): TextPatchResult {
   const sites = allMatches(content, TOOL_ORDER_SITE);
-  if (sites.length === 0) return { status: 'not-found' };
+  if (sites.length === 0) {
+    return evaluateSummaryKeysPatch(content, toolsToInsert, insertBefore);
+  }
   if (sites.length > 1) {
     return {
       status: 'ambiguous',
@@ -208,11 +215,11 @@ export function evaluateToolOrderPatch(
 }
 
 /**
- * Run the `toolOrder` patch against a resolved OpenClaw dist directory.
+ * Run the tool-order patch against a resolved OpenClaw dist directory.
  *
  * @remarks
- * Fails loudly (a `not-found` or `error` outcome) when the `toolOrder`
- * anchor cannot be located, e.g. against an unknown OpenClaw version
+ * Fails loudly (a `not-found` or `error` outcome) when the patch
+ * site cannot be located, e.g. against an unknown OpenClaw version
  * shape (Decision 70.3). `--dry-run` writes nothing.
  *
  * @param distDir - Resolved OpenClaw dist directory.
@@ -225,7 +232,7 @@ export function runToolOrderPatch(
   dryRun: boolean,
   logger?: PatchLogger,
 ): PatchOutcome {
-  const results = findChunks(distDir, TOOL_ORDER_PREFILTER).map((c) => ({
+  const results = findChunks(distDir, TOOL_ORDER_INSERT_BEFORE).map((c) => ({
     file: c.file,
     result: evaluateToolOrderPatch(
       c.content,
