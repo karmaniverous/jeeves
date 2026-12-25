@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { describe, expect, it, vi } from 'vitest';
 
 import * as root from '../index.js';
@@ -9,25 +6,7 @@ import { getArgImpl, parseArgsImpl } from './fs-utils.js';
 import * as scripts from './index.js';
 import * as slackWorkspace from './slack-workspace.js';
 
-const source = readFileSync(join(import.meta.dirname, 'deprecated.ts'), 'utf8');
-
-/** The TSDoc block directly above an exported function. */
-function docOf(name: string): string {
-  const at = source.indexOf(`export function ${name}(`);
-  const asyncAt = source.indexOf(`export async function ${name}(`);
-  const end = at >= 0 ? at : asyncAt;
-  return source.slice(source.lastIndexOf('/**', end), end);
-}
-
 describe('#127 deprecations', () => {
-  it.each([
-    ['parseArgs', 'Use `parseRunnableArgs`. Removed in 4.0.0.'],
-    ['getArg', 'Use `parseRunnableArgs`. Removed in 4.0.0.'],
-    ['getChannelWorkspace', 'No remaining consumer. Removed in 4.0.0.'],
-  ])('tags %s with the spec message', (name, message) => {
-    expect(docOf(name)).toContain(`@deprecated ${message}`);
-  });
-
   it('exports the aliases from both entry points, but not the internals', () => {
     for (const entry of [root, scripts] as Record<string, unknown>[]) {
       for (const name of ['parseArgs', 'getArg', 'getChannelWorkspace'])

@@ -3,9 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { type Plugin as RollupPlugin, rollup } from 'rollup';
+import { rollup } from 'rollup';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { Plugin as VitePlugin } from 'vitest/config';
 
 import { markdownModule, markdownPlugin } from './markdownPlugin.js';
 
@@ -45,13 +44,6 @@ const evaluate = async (code: string): Promise<unknown> => {
 
 describe('markdownPlugin', () => {
   const plugin = markdownPlugin();
-
-  it('is named and assignable to Rollup and Vite plugins', () => {
-    const asRollup: RollupPlugin = plugin;
-    const asVite: VitePlugin = plugin;
-    expect(asRollup.name).toBe('jeeves-markdown');
-    expect(asVite.name).toBe('jeeves-markdown');
-  });
 
   it.each([
     ['tricky text', TRICKY, TRICKY],

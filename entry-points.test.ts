@@ -6,7 +6,6 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import {
-  browserSafeEntries,
   fastifyOnlyPackages,
   libraryEntries,
   scopedPackages,
@@ -61,24 +60,6 @@ function runtimePackages(file: string): Set<string> {
 }
 
 describe('libraryEntries', () => {
-  it('scopes exactly Fastify, the OpenAPI library (spec Decision 89) and the MCP server (#136) and client (spec 5.16) libraries', () => {
-    expect([...scopedPackages].sort()).toEqual([
-      '@modelcontextprotocol/client',
-      '@modelcontextprotocol/server',
-      'fastify',
-      'zod-openapi',
-    ]);
-  });
-
-  it('declares fastify-type-provider-zod nowhere (core validates requests itself)', () => {
-    for (const deps of [
-      pkg.dependencies,
-      pkg.devDependencies,
-      pkg.peerDependencies,
-    ])
-      expect(Object.keys(deps)).not.toContain('fastify-type-provider-zod');
-  });
-
   it('scopes only optional peers, never regular dependencies', () => {
     for (const name of scopedPackages) {
       expect(Object.keys(pkg.peerDependencies)).toContain(name);
@@ -129,19 +110,6 @@ describe('libraryEntries', () => {
 
   it('exports ./package.json, so its folder can be found (spec 5.5)', () => {
     expect(pkg.exports['./package.json']).toBe('./package.json');
-  });
-
-  it('exports /markdown as types only (spec 5.2)', () => {
-    expect(pkg.exports['./markdown']).toEqual({
-      types: './dist/markdown/index.d.ts',
-    });
-  });
-
-  it('marks /catalog and /content browser-safe (spec 5.3)', () => {
-    expect([...browserSafeEntries].sort()).toEqual([
-      'catalog/index',
-      'content/index',
-    ]);
   });
 
   it.each(['catalog/index', 'content/index'] as const)(

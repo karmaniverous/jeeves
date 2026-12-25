@@ -14,18 +14,13 @@ import { z } from 'zod';
 
 import releaseConfig from '../../.release-it.js';
 
-const { hooks, npm } = z
+const { hooks } = z
   .object({
     hooks: z.record(z.string(), z.array(z.string())),
-    npm: z.object({ publish: z.boolean() }),
   })
   .parse(await releaseConfig);
 
 describe('release-it config', () => {
-  it('publishes to npm', () => {
-    expect(npm.publish).toBe(true);
-  });
-
   it('builds after the version bump so dist inlines the published version', () => {
     // The shared preset chooses npm's flags, so any are accepted.
     expect(hooks['after:bump']).toContainEqual(

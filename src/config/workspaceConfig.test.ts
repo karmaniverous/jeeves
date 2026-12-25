@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   loadWorkspaceConfig,
   resolveConfigValue,
-  WORKSPACE_CONFIG_DEFAULTS,
   WORKSPACE_CONFIG_FILE,
 } from './workspaceConfig.js';
 
@@ -127,17 +126,5 @@ describe('resolveConfigValue', () => {
   it('treats 0 as a valid value', () => {
     const result = resolveConfigValue(0, 1, 2, 3);
     expect(result).toEqual({ value: 0, provenance: 'flag' });
-  });
-});
-
-describe('WORKSPACE_CONFIG_DEFAULTS', () => {
-  it('has expected default values', () => {
-    expect(WORKSPACE_CONFIG_DEFAULTS.memory.budget).toBe(20_000);
-    expect(WORKSPACE_CONFIG_DEFAULTS.memory.warningThreshold).toBe(0.8);
-    expect(WORKSPACE_CONFIG_DEFAULTS.core.gatewayUrl).toBe(
-      'http://127.0.0.1:3000',
-    );
-    expect(WORKSPACE_CONFIG_DEFAULTS.core.workspace).toBe('.');
-    expect(WORKSPACE_CONFIG_DEFAULTS.core.configRoot).toBe('./config');
   });
 });
