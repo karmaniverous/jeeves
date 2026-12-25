@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.1] - 2026-12-25
+
+### 🐛 Bug Fixes
+
+- *(patch-openclaw)* Restore the watcher-first tool order on OpenClaw 2026.9.33 and later
+- *(patch-openclaw)* Match the keys declaration only right after its own object
+
+### 🧪 Testing
+
+- Take test limits from repo-tools, and stop tests failing on a busy machine (#220) ([#220](https://github.com/karmaniverous/jeeves/pull/220))
+- Remove pointless tests and loop the shipped-skill checks
+
+### 📦 Dependencies
+
+- *(deps)* Update @karmaniverous/repo-tools to 0.3.0 (#218) ([#218](https://github.com/karmaniverous/jeeves/pull/218))
+- *(deps)* Update @karmaniverous/repo-tools to 0.3.1 (#219) ([#219](https://github.com/karmaniverous/jeeves/pull/219))
+- *(deps)* Update @karmaniverous/repo-tools to 0.4.0 (#221) ([#221](https://github.com/karmaniverous/jeeves/pull/221))
+- *(deps)* Update @karmaniverous/repo-tools to 0.4.2 (#222) ([#222](https://github.com/karmaniverous/jeeves/pull/222))
+- *(deps)* Update the MCP SDK, fastify and knip dev dependencies
+
 ## [0.18.0] - 2026-12-23
 
 ### 🚀 Features
@@ -17,11 +37,13 @@ Node 22 is no longer supported. Upgrade to Node 24.22.2 or later; the jeeves CLI
 - *(skills)* Review fixes for the hoisted skill text
 - Add John Galt Services line to README footer
 - Standardize README footer
+
 ## [0.17.2] - 2026-12-19
 
 ### 🚀 Features
 
 - *(jeeves-specs)* Run dev-plan rows in parallel waves (#213) ([#213](https://github.com/karmaniverous/jeeves/pull/213))
+
 ## [0.17.1] - 2026-12-16
 
 ### 📚 Documentation
@@ -32,6 +54,7 @@ Node 22 is no longer supported. Upgrade to Node 24.22.2 or later; the jeeves CLI
 ### 🔧 Build & CI
 
 - Remove obsolete cloud sync workflow (#210) ([#210](https://github.com/karmaniverous/jeeves/pull/210))
+
 ## [0.17.0] - 2026-12-14
 
 ### 📚 Documentation
@@ -53,6 +76,7 @@ Node 22 is no longer supported. Upgrade to Node 24.22.2 or later; the jeeves CLI
 ### 📦 Dependencies
 
 - *(deps)* Update dependencies within peer constraints
+
 ## [0.16.0] - 2026-12-10
 
 ### 🚀 Features
@@ -89,6 +113,7 @@ rewire.
 - *(skills)* Host-only guard covers jeeves config and bootstrap files
 - *(skills)* Paired tests for skillsEntries, Windows paths included
 - *(skills)* Nested skills/ exemption applies only directly under an extraDirs root
+
 ## [0.15.0] - 2026-12-08
 
 ### 🚀 Features
@@ -112,6 +137,7 @@ rewire.
 ### ⚙️ Chores
 
 - Removed cross-env
+
 ## [0.14.0] - 2026-12-07
 
 ### 🚀 Features
@@ -142,6 +168,7 @@ rewire.
 ### 📦 Dependencies
 
 - *(deps)* Patch and minor updates from ncu --peer
+
 ## [0.13.0] - 2026-12-03
 
 ### 🚀 Features
@@ -261,6 +288,7 @@ non-tool routes (jeeves-server's X-API-Key) is no longer forwarded to tools.
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.12.0] - 2026-11-29
 
 ### 🚀 Features
@@ -295,6 +323,7 @@ non-tool routes (jeeves-server's X-API-Key) is no longer forwarded to tools.
 ### 💼 Other
 
 - Updated dependencies
+
 ## [0.11.1] - 2026-11-23
 
 ### 📚 Documentation
@@ -315,6 +344,7 @@ non-tool routes (jeeves-server's X-API-Key) is no longer forwarded to tools.
 ### ⚙️ Chores
 
 - Update dev dependencies, basic-ftp override and esbuild install-script approval
+
 ## [0.11.0] - 2026-11-11
 
 ### 🚀 Features
@@ -329,6 +359,7 @@ non-tool routes (jeeves-server's X-API-Key) is no longer forwarded to tools.
 - Deliberate means own statusCode; review 5857419273
 - Re-review of 8567583
 - Final review of cafd5d2
+
 ## [0.10.0] - 2026-11-11
 
 ### 🚀 Features
@@ -349,6 +380,7 @@ the client error message change shape; formatValidationError is removed.
 ### 💼 Other
 
 - Updated dependencies
+
 ## [0.9.2] - 2026-11-10
 
 ### 🚀 Features
@@ -358,12 +390,14 @@ the client error message change shape; formatValidationError is removed.
 ### 🐛 Bug Fixes
 
 - Review 5837502032
+
 ## [0.9.1] - 2026-11-10
 
 ### 📚 Documentation
 
 - *(skills)* Add worker-thread coverage, every-mention docs and Node-switch skill rewiring checks
 - *(skills)* Say why managed blocks are refreshed after a Node switch; tighten README wording
+
 ## [0.9.0] - 2026-11-04
 
 ### 🚀 Features
@@ -397,6 +431,7 @@ RFC 850 two-digit years pick the latest century not more than 50 calendar years 
 ### ⚙️ Chores
 
 - Widen fastify peer range to ^5
+
 ## [0.8.0] - 2026-10-31
 
 ### 🚀 Features
@@ -493,6 +528,7 @@ RFC 850 two-digit years pick the latest century not more than 50 calendar years 
 - Merge main: keep main's link-key implementation (#149)
 
 main merged #149 as src/crypto.ts (same functions and output, fuller pinned-output tests); feature/135's duplicate src/linkKeys.ts, its test and README section are removed. package.json keeps feature/135's dependencies with main's dependency updates.
+
 ## [0.7.0] - 2026-10-14
 
 ### 🚀 Features
@@ -526,6 +562,7 @@ main merged #149 as src/crypto.ts (same functions and output, fuller pinned-outp
 
 - *(release)* Tag-aware changelog, release notes and release name (#122, #123)
 - Update dependencies
+
 ## [0.6.0] - 2026-09-29
 
 ### 🚀 Features
@@ -641,6 +678,7 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 ### 💼 Other
 
 - Removed stan support
+
 ## [0.5.12] - 2026-06-11
 
 ### 🐛 Bug Fixes
@@ -651,6 +689,7 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 ### ⚙️ Chores
 
 - Add copilot review instructions
+
 ## [0.5.11] - 2026-05-29
 
 ### 🚀 Features
@@ -676,6 +715,7 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.5.10] - 2026-05-13
 
 ### 🚀 Features
@@ -688,6 +728,7 @@ This reverts commit 8e1c92c6d5f4c14770861db50e3bb0ad6889749d.
 - Add npm-pack-check CI workflow
 - Move changelog generation to after:bump hook
 - Update major deps (eslint-plugin-simple-import-sort 13, release-it 20, typescript 6)
+
 ## [0.5.9] - 2026-05-03
 
 ### 🚀 Features
@@ -727,12 +768,14 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.5.8] - 2026-04-22
 
 ### 🐛 Bug Fixes
 
 - Resolve config apply path from registered override (#83) and downgrade transient fetch errors to concise warnings (#77)
 - Traverse full error cause chain for transient classification
+
 ## [0.5.7] - 2026-04-15
 
 ### 🚀 Features
@@ -742,6 +785,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 🐛 Bug Fixes
 
 - Use dynamic budget in HEARTBEAT alert text
+
 ## [0.5.6] - 2026-04-08
 
 ### 🐛 Bug Fixes
@@ -753,11 +797,13 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.5.5] - 2026-04-05
 
 ### 🐛 Bug Fixes
 
 - Preserve dist/ subdirectory in plugin install layout
+
 ## [0.5.4] - 2026-04-05
 
 ### 🐛 Bug Fixes
@@ -773,6 +819,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.5.3] - 2026-04-05
 
 ### 🚀 Features
@@ -795,6 +842,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 🧪 Testing
 
 - Add missing test coverage for utils and workspace health
+
 ## [0.5.1] - 2026-04-03
 
 ### 🚀 Features
@@ -812,6 +860,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 🎨 Styling
 
 - Fix
+
 ## [0.5.0] - 2026-04-02
 
 ### 🚀 Features
@@ -841,6 +890,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### ⚙️ Chores
 
 - Remove Phase 5 files accidentally included in Phase 4 PR
+
 ## [0.4.7] - 2026-04-02
 
 ### 🚀 Features
@@ -850,11 +900,13 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 🧪 Testing
 
 - Fill test gaps for Phase 1 validation
+
 ## [0.4.6] - 2026-03-31
 
 ### 🐛 Bug Fixes
 
 - Call init() before descriptor.run() in start command
+
 ## [0.4.5] - 2026-03-30
 
 ### 🐛 Bug Fixes
@@ -865,6 +917,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 
 - Remove temp scripts
 - Remove remaining temp scripts
+
 ## [0.4.4] - 2026-03-30
 
 ### 🐛 Bug Fixes
@@ -874,11 +927,13 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### ⚙️ Chores
 
 - Update dependencies
+
 ## [0.4.3] - 2026-03-29
 
 ### 🐛 Bug Fixes
 
 - Config CLI tree and config apply wire format
+
 ## [0.4.2] - 2026-03-29
 
 ### 🚀 Features
@@ -888,6 +943,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 🐛 Bug Fixes
 
 - Defensive nullish coalescing in customMerge test mock
+
 ## [0.4.1] - 2026-03-29
 
 ### 🚀 Features
@@ -913,6 +969,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### ⚙️ Chores
 
 - Remove temp commit script
+
 ## [0.4.0] - 2026-03-29
 
 ### 🚀 Features
@@ -947,6 +1004,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.3.1] - 2026-03-25
 
 ### 🐛 Bug Fixes
@@ -964,6 +1022,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 💼 Other
 
 - Strengthen managed section content for 0.3.1
+
 ## [0.3.0] - 2026-03-22
 
 ### 🚀 Features
@@ -986,6 +1045,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### ⚙️ Chores
 
 - Remove temp script
+
 ## [0.2.0] - 2026-03-20
 
 ### 🚀 Features
@@ -1019,31 +1079,37 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 ### 💼 Other
 
 - Npm audit fix
+
 ## [0.1.6] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Inline CORE_VERSION at build time, add H1 titles to SOUL/AGENTS, merge Service Health into Platform table
+
 ## [0.1.5] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Check config workspace before resolvePath (resolvePath returns cwd, not workspace)
+
 ## [0.1.4] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Add resolveWorkspacePath to core (fixes writer writing to system32 when gateway cwd is C:\Windows\system32)
+
 ## [0.1.3] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Inline content files at build time via rollup md plugin (fixes empty managed sections when bundled into consumers)
+
 ## [0.1.2] - 2026-03-18
 
 ### 🐛 Bug Fixes
 
 - Use package-directory for content file resolution (fixes empty managed sections)
+
 ## [0.1.1] - 2026-03-17
 
 ### 🚀 Features
@@ -1054,6 +1120,7 @@ importMetaUrl. All plugin consumers must update their cli.ts.
 
 - Resolve package.json from dist/ via directory walk (fixes MODULE_NOT_FOUND when consumed as dependency)
 - Use package-directory instead of hand-rolled package.json resolution
+
 ## [0.1.0] - 2026-03-17
 
 ### 🚀 Features
