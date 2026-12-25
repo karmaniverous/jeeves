@@ -27,7 +27,10 @@ const READABLE = [
   '',
 ].join('\n');
 
-/** From dist/system-prompt-B4Iip9aF.mjs (2026.11.34), shortened. */
+/**
+ * From dist/system-prompt-B4Iip9aF.mjs (2026.11.34), shortened, after a
+ * decoy like the object in dist/cli-backend-ChYIhG48.mjs.
+ */
 const MINIFIED =
   'const CAPABILITIES={read:`read`,grep:`read`,write:`write`};' +
   'function buildSystemPromptToolLines(e){const{visibleTools:t,availableTools:n}=e;' +
@@ -91,6 +94,14 @@ describe.each([
     );
   });
 
+  it('moves the tools ahead when they are listed after grep', () => {
+    const r = evaluate(
+      src.replace('view_image:', 'watcher_search: "",watcher_scan: "",$&'),
+    );
+    if (r.status !== 'patch') throw new Error(r.status);
+    expect(evaluate(r.content).status).toBe('already-patched');
+  });
+
   it('is ambiguous when the site appears twice in a chunk', () => {
     expect(evaluate(`${src}\n${src}`).status).toBe('ambiguous');
   });
@@ -105,9 +116,45 @@ describe('tool order from summary keys, structure', () => {
     );
   });
 
-  it('is not-found when the keys are read somewhere else', () => {
-    const src = 'const a={grep:`x`,ls:``};use(1);const o=Object.keys(a);';
+  it.each([
+    [
+      'the keys are read later',
+      'const a={grep:`x`,ls:``};use(1);const o=Object.keys(a);',
+    ],
+    [
+      'an unrelated object of the same name is read',
+      'const a={grep:`x`,ls:``};use(a);function f(a){if(!a){a={}};const k=Object.keys(a);return k}',
+    ],
+    [
+      'another object is read right after it',
+      'const a={grep:`x`,ls:``};const o=Object.keys(b);',
+    ],
+    [
+      'the object never closes',
+      'const a={grep:`x`,ls:`};const o=Object.keys(a);',
+    ],
+  ])('is not-found when %s', (_case, src) => {
     expect(evaluate(src).status).toBe('not-found');
+  });
+
+  it('is not confused by an unrelated object of the same name', () => {
+    expect(
+      evaluate(
+        `function f(){const a={grep:\`g\`,ls:\`l\`};return 1}${MINIFIED}`,
+      ).status,
+    ).toBe('patch');
+  });
+
+  it.each([
+    ['braces in strings', 'ls:"}",find:"${",'],
+    ['an escaped quote', "ls:'\\'}',"],
+    ['a nested object', 'ls:pick({a:1}),'],
+    ['a template inside a template', 'ls:`${n?`}${m}`:``}}`,'],
+  ])('finds the end of an object that holds %s', (_case, entry) => {
+    expect(
+      evaluate(`const a={grep:\`x\`,${entry}z:1};const o=Object.keys(a);`)
+        .status,
+    ).toBe('patch');
   });
 });
 

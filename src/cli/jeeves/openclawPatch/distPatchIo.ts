@@ -30,10 +30,10 @@ export interface DistChunk {
 }
 
 /**
- * OpenClaw's self-update recovery program (2026.9.33 and later): one sealed
- * file that bundles a second copy of the sources, up to 66 MB. The gateway
- * never loads it, so it is no patch target, and its copy would make every
- * site look duplicated.
+ * OpenClaw's self-update recovery program (2026.9.33 and later), one sealed
+ * file. The gateway never imports it, so it is no patch target. On 2026.9.33
+ * and 2026.9.37 it is a 66 MB bundle with a second copy of the sources, which
+ * would make every site look duplicated.
  */
 const RECOVERY_BUNDLE = 'package-update-activation-recovery.mjs';
 

@@ -43,14 +43,42 @@ interface SummariesSite {
   start: number;
 }
 
+/** The declaration that takes the order from an object; captures its name. */
+const KEYS_DECLARATION =
+  /^\s*;\s*(?:const|let|var)\s+[\w$]+\s*=\s*Object\.keys\(([\w$]+)\)/;
+
 /**
- * Whether the order is taken from the object declared as `name`: a
- * declaration set to `Object.keys(name)` directly follows a closing brace.
+ * Offset just past the brace that closes the one before `from`, skipping
+ * strings and templates (with their nested expressions); the end of `content` when unclosed.
  */
-function ordersTools(name: string, after: string): boolean {
-  return new RegExp(
-    `\\}\\s*;\\s*(?:const|let|var)\\s+[\\w$]+\\s*=\\s*Object\\.keys\\(${name.replaceAll('$', String.raw`\$`)}\\)`,
-  ).test(after);
+function endOfObject(content: string, from: number): number {
+  const open = ['{'];
+  for (let i = from; i < content.length; i++) {
+    const c = content[i];
+    const inside = open.at(-1);
+    if (c === '\\') i++;
+    else if (inside === '{') {
+      if (c === '}') {
+        open.pop();
+        if (open.length === 0) return i + 1;
+      } else if ('{"\'`'.includes(c)) open.push(c);
+    } else if (c === inside) open.pop();
+    else if (inside === '`' && content.startsWith('${', i)) {
+      open.push('{');
+      i++;
+    }
+  }
+  return content.length;
+}
+
+/**
+ * Whether the order is taken from the object declared as `name` whose
+ * entries continue at `from`: right after it closes, a declaration is set
+ * to `Object.keys(name)`.
+ */
+function ordersTools(content: string, name: string, from: number): boolean {
+  const end = endOfObject(content, from);
+  return KEYS_DECLARATION.exec(content.slice(end, end + 200))?.[1] === name;
 }
 
 /** Every summaries object in `content` that sets the tool order. */
@@ -68,7 +96,7 @@ function findSites(content: string, insertBefore: string): SummariesSite[] {
       body.length +
       entries[at].index +
       separator.length;
-    if (!ordersTools(name, content.slice(anchorIndex))) continue;
+    if (!ordersTools(content, name, anchorIndex)) continue;
     sites.push({
       keysBefore: entries.slice(0, at).map(([, , key]) => key),
       anchorIndex,
