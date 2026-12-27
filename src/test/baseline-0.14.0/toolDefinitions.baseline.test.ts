@@ -59,9 +59,11 @@ describe('0.14.0 tool definition baseline', () => {
         string,
         { description?: string }
       >;
-      return Object.fromEntries(
-        Object.entries(properties).map(([key, p]) => [key, p.description]),
+      const descriptions = Object.entries(properties).map(
+        ([key, p]) => [key, p.description] as const,
       );
+      expect(descriptions.filter(([, text]) => !text)).toEqual([]);
+      return Object.fromEntries(descriptions);
     };
     const { patch, replace } = configApplyBodySchema.shape;
     expect(described('config')).toEqual({
