@@ -18,7 +18,10 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { configQuerySchema } from '../../catalog/standardEntries.js';
+import {
+  configApplyBodySchema,
+  configQuerySchema,
+} from '../../catalog/standardEntries.js';
 import { buildOpenApiDocument } from '../../openapi/buildOpenApiDocument.js';
 import {
   checkOpenApiDrift,
@@ -43,14 +46,15 @@ describe('OpenAPI document, 0.13.0 baseline', () => {
     expect(withoutDescriptions(JSON.stringify(document))).toBe(baseline);
   });
 
-  it('carries the description of every entry and of its fields', () => {
-    const { paths } = buildOpenApiDocument(fixtureCatalog, fixtureInfo);
+  it('carries the info, and the descriptions of entries, fields and responses', () => {
+    const { info, paths } = buildOpenApiDocument(fixtureCatalog, fixtureInfo);
+    expect(info).toEqual(fixtureInfo);
     const operations = Object.values(paths ?? {}).flatMap(
       (item) =>
         Object.values(item) as {
           operationId: string;
           description?: string;
-          parameters?: { name: string; schema?: { description?: string } }[];
+          responses: Record<string, { description?: string }>;
         }[],
     );
     expect(
@@ -60,12 +64,25 @@ describe('OpenAPI document, 0.13.0 baseline', () => {
         fixtureCatalog.entries.map((e) => [e.name, e.description]),
       ),
     );
-    const path = operations
-      .find((o) => o.operationId === 'config')
-      ?.parameters?.find((p) => p.name === 'path');
-    expect(path).toHaveProperty(
-      'schema.description',
+    const responses = operations.flatMap((o) => Object.values(o.responses));
+    expect(responses.filter(({ description }) => !description)).toEqual([]);
+    const operation = (id: string) =>
+      operations.find((o) => o.operationId === id);
+    expect(operation('config')).toHaveProperty(
+      'parameters.0.schema.description',
       configQuerySchema.shape.path.unwrap().description,
+    );
+    const { patch, replace } = configApplyBodySchema.shape;
+    expect(operation('configApply')).toHaveProperty(
+      ['requestBody', 'content', 'application/json', 'schema', 'properties'],
+      expect.objectContaining({
+        patch: expect.objectContaining({
+          description: patch.description,
+        }) as unknown,
+        replace: expect.objectContaining({
+          description: replace.unwrap().description,
+        }) as unknown,
+      }),
     );
   });
 

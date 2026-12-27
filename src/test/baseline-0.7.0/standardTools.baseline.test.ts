@@ -4,10 +4,10 @@
  * @remarks
  * Captured from untouched 0.7.0 code so the 0.8.0 rebuild of the standard
  * tools on the endpoint catalog (dev-plan step 9) can be proven equal: tool
- * names and parameters (not their wording), and each tool's result and timeout for
- * every outcome. The snapshot files beside this test are the baseline. Never
- * regenerate them with `vitest -u`: a mismatch here is a regression, not a
- * stale snapshot.
+ * names and parameters, without descriptions, and each tool's result and
+ * timeout for every outcome. The JSON files beside this test are the
+ * baseline. Never regenerate them (nor with `vitest -u`): a mismatch here is
+ * a regression, not a stale snapshot.
  *
  * @module
  */

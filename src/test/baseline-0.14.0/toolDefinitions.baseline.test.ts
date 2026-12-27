@@ -19,7 +19,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { catalogToolDefinition } from '../../catalog/catalogTool.js';
-import { configQuerySchema } from '../../catalog/standardEntries.js';
+import {
+  configApplyBodySchema,
+  configQuerySchema,
+} from '../../catalog/standardEntries.js';
 import { withoutDescriptions } from '../withoutDescriptions.js';
 import {
   toolFixtureAliases,
@@ -46,13 +49,27 @@ describe('0.14.0 tool definition baseline', () => {
     expect(withoutDescriptions(JSON.stringify(definitions))).toBe(baseline);
   });
 
-  it('carries the descriptions of the fields', () => {
-    const config = catalogToolDefinition(toolFixtureCatalog.byName('config'), {
-      prefix: 'fixture',
+  it('carries the descriptions of the fields, renamed ones too', () => {
+    const described = (name: 'config' | 'configApply') => {
+      const { inputSchema } = catalogToolDefinition(
+        toolFixtureCatalog.byName(name),
+        { prefix: 'fixture', inputAliases: toolFixtureAliases[name] },
+      );
+      const properties = inputSchema.properties as Record<
+        string,
+        { description?: string }
+      >;
+      return Object.fromEntries(
+        Object.entries(properties).map(([key, p]) => [key, p.description]),
+      );
+    };
+    const { patch, replace } = configApplyBodySchema.shape;
+    expect(described('config')).toEqual({
+      path: configQuerySchema.shape.path.unwrap().description,
     });
-    expect(config.inputSchema).toHaveProperty(
-      'properties.path.description',
-      configQuerySchema.shape.path.unwrap().description,
-    );
+    expect(described('configApply')).toEqual({
+      config: patch.description,
+      replace: replace.unwrap().description,
+    });
   });
 });
