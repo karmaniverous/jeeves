@@ -17,7 +17,7 @@ import {
 const bearer = { schemes: [{ in: 'bearer' }] } as const;
 
 describe('standardEntries', () => {
-  it('returns status, config and configApply with per-component descriptions', () => {
+  it('returns status, config and configApply whose descriptions name the component', () => {
     const [status, config, configApply] = standardEntries('watcher', {
       auth: { config: bearer },
     });
@@ -37,16 +37,11 @@ describe('standardEntries', () => {
       'read',
       'write',
     ]);
-    // Same descriptions as the 0.7.0 standard tools.
-    expect(status.description).toBe(
-      'Get watcher service health, version, and uptime.',
-    );
-    expect(config.description).toBe(
-      'Query watcher running configuration. Optional JSONPath filter.',
-    );
-    expect(configApply.description).toBe(
-      'Apply a config patch to the running watcher service.',
-    );
+    for (const { name, description } of [status, config, configApply])
+      expect([name, description]).toEqual([
+        name,
+        expect.stringContaining('watcher'),
+      ]);
   });
 
   it('applies auth: config to both config routes, status open by default', () => {

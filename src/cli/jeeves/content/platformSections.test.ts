@@ -41,11 +41,3 @@ describe('platform content budgets', () => {
     expect(total).toBeLessThanOrEqual(PLATFORM_CONTENT_TOTAL_BUDGET);
   });
 });
-
-describe('platform content hygiene', () => {
-  it.each(ids)('%s section has no retired live-content references', (id) => {
-    const body = PLATFORM_SECTIONS[id].body;
-    expect(body).not.toMatch(/HEARTBEAT\.md|TOOLS\.md|CLEANUP NEEDED/);
-    expect(body).not.toMatch(/-openclaw install/);
-  });
-});

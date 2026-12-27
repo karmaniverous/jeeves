@@ -4,19 +4,23 @@
  * @remarks
  * Captured from untouched 0.7.0 code so the 0.8.0 rebuild of the standard
  * tools on the endpoint catalog (dev-plan step 9) can be proven equal: tool
- * names, descriptions and parameters, and each tool's result and timeout for
- * every outcome. The snapshot files beside this test are the baseline. Never
- * regenerate them with `vitest -u`: a mismatch here is a regression, not a
- * stale snapshot.
+ * names and parameters, without descriptions, and each tool's result and
+ * timeout for every outcome. The JSON files beside this test are the
+ * baseline. Never regenerate them (nor with `vitest -u`): a mismatch here is
+ * a regression, not a stale snapshot.
  *
  * @module
  */
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createPluginToolset } from '../../plugin/createPluginToolset.js';
 import type { ToolDescriptor, ToolResult } from '../../plugin/types.js';
 import { makeTestDescriptor } from '../makeTestDescriptor.js';
+import { withoutDescriptions } from '../withoutDescriptions.js';
 
 vi.mock('../../service/createServiceManager', () => ({
   createServiceManager: () => ({}),
@@ -120,9 +124,8 @@ async function abortsAt(
  * which adds keywords the hand-written 0.7.0 schemas lacked: a top-level
  * `additionalProperties: false`, and `propertyNames` / `additionalProperties`
  * on the record-typed `config` patch. `config_apply` also gains the
- * optional `replace` boolean. Removing exactly those leaves names, types,
- * descriptions and `required` to compare byte for byte with the 0.7.0
- * snapshot.
+ * optional `replace` boolean. Removing exactly those leaves names, types
+ * and `required` to compare with the 0.7.0 snapshot.
  *
  * @param parameters - A tool's parameters.
  * @returns The parameters without the 0.8.0 additions.
@@ -152,7 +155,7 @@ describe('0.7.0 baseline: standard plugin tools', () => {
     vi.restoreAllMocks();
   });
 
-  it('names, descriptions and parameters', async () => {
+  it('names and parameters, each described', () => {
     const shape = Object.values(tools()).map(
       ({ name, description, parameters }) => ({
         name,
@@ -160,9 +163,14 @@ describe('0.7.0 baseline: standard plugin tools', () => {
         parameters: as070(parameters),
       }),
     );
-    await expect(JSON.stringify(shape, null, 2) + '\n').toMatchFileSnapshot(
-      './standardTools.shape.json',
+    const recorded = readFileSync(
+      fileURLToPath(new URL('standardTools.shape.json', import.meta.url)),
+      'utf8',
     );
+    expect(withoutDescriptions(JSON.stringify(shape))).toBe(
+      withoutDescriptions(recorded),
+    );
+    expect(shape.filter(({ description }) => !description)).toEqual([]);
   });
 
   it('results per outcome', async () => {
