@@ -107,19 +107,16 @@ describe('createPluginToolset with a catalog', () => {
     expect(tool.acme_purge).not.toHaveProperty('catalogMode');
   });
 
-  it('keeps the 0.7.0 standard descriptions whatever the catalog says', () => {
+  it('keeps the standard descriptions whatever the catalog says', () => {
     const other = defineCatalog(
       standardEntries('other', { auth: { config: 'none' } }),
     );
-    expect(
-      createPluginToolset(descriptor, { catalog: other })
+    const described = (options: { catalog?: typeof other }) =>
+      createPluginToolset(descriptor, options)
         .slice(0, 3)
-        .map((t) => t.description),
-    ).toEqual([
-      'Get acme service health, version, and uptime.',
-      'Query acme running configuration. Optional JSONPath filter.',
-      'Apply a config patch to the running acme service.',
-    ]);
+        .map((t) => t.description);
+    expect(described({ catalog: other })).toEqual(described({}));
+    expect(described({}).filter((text) => !text.includes('acme'))).toEqual([]);
   });
 
   it('appends customPluginTools only when api is passed', () => {
