@@ -1,7 +1,7 @@
 ---
 name: jeeves-pull-requests
 description: >
-  Finish and review a PR before human review: SOLID/DRY, test adequacy, mutation checks, docs sync, gates, CI, independent subagent review, PR description.
+  Finish and review a PR before human review: SOLID/DRY, test adequacy, deleting tests, docs sync, gates, CI, independent subagent review, PR description.
 ---
 
 # Finishing and Reviewing a PR
@@ -10,7 +10,7 @@ A PR is not called ready, and no human review is requested, until every pass bel
 
 The coding rules themselves are in `jeeves-coding`; what to build is in `jeeves-specs`. This skill is the finishing procedure that proves a change meets them.
 
-Keep a notes file from the start (passes done, SHAs, tests added and removed, review id, thread outcomes). Long tasks lose older tool output; resume from the notes.
+Keep a notes file from the start (passes done, SHAs, tests added and deleted, review id, thread outcomes). Long tasks lose older tool output; resume from the notes.
 
 **Passes certify a SHA.** Any later commit (review fixes, gate fallout, a rebase, someone else's push) gets passes 1-3 again over `git diff <certified>..HEAD` before the PR is called ready.
 
@@ -36,10 +36,9 @@ Done when the findings (or "none") are in the notes.
 - **Coverage is a map, not a target.** Read the touched files' reports to find behaviour you forgot. An uncovered branch needs no excuse, and a test only if we would mind its failure. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** V8 coverage doesn't see code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the `All files` row for it: find out which changed paths really run, and judge them as above.
 - **No trivial tests.** In the same read, remove every test and assertion that is trivial under `jeeves-coding` ("No trivial tests"), and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, put the three questions to that code. Collapse copy-pasted cases into table-driven tests.
-- **Mutation check on changed logic.** For each decision whose failure we would mind, apply a small mutant (flip a condition, drop a branch, break a computation), run the relevant tests, restore the file. A survivor is a missing test (write it), equivalent code (simplify it) or a bug we wouldn't mind (leave it). Don't mutate wording or declared values, except a declaration that decides access, secrets, deletion or a live system: only a copy of the others would fail, so a kill there proves nothing.
 - Never lower an existing coverage threshold, and never write a test only to meet one. If the right set of tests falls below it, ask the owner.
 
-Done when the notes hold the tests added, each with its bug, the tests removed, any rule to propose, and mutants killed / total.
+Done when the notes hold the tests added, each with its bug and harm, the tests deleted, and any rule to propose. The independent reviewer then tries to get rid of each new test.
 
 ### 3. Docs in sync
 
@@ -66,23 +65,32 @@ Push, then wait for every check on that SHA. "Tests passed" with a failed covera
 
 Run it after the finishing passes, on a pushed head.
 
-1. **Brief a fresh reviewer.** Spawn a subagent with a clean context (never the authoring subagent, never a fork of its transcript). Give it: the repo, PR number, base and head SHAs, the governing spec section, the coding standards (`jeeves-coding`), and the severity scale **bug / should-fix / nit**. It stays read-only until the review is posted and states in the review that it didn't author the change.
+1. **Brief a fresh reviewer.** Spawn a subagent with a clean context (never the authoring subagent, never a fork of its transcript). Give it: the repo, PR number, base and head SHAs, the governing spec section, the coding standards (`jeeves-coding`), and the severity scale **bug / should-fix / nit**. It changes nothing on the branch until the review is posted and states in the review that it didn't author the change.
 2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and so is any test that doesn't earn its place. A missing test is a finding only when it names the bug that would get through and why we would mind; if a rule could catch it, ask for the rule. Also record what was checked and holds.
-3. **Post one GitHub review** with event `COMMENT` (an author can't approve or request changes on their own PR), `commit_id` = the head SHA, inline comments on the RIGHT side, and a summary with counts per severity and a "what checked out" list. Use a dry-run-first script to post it.
-4. **Fix or answer every finding.**
+3. **Try to get rid of every new test**, in a throwaway worktree:
+   1. Put the bug that the test claims to catch into the code.
+   2. Run `verify`'s other parts, without the tests. If one of them fails, the test should go.
+   3. Run the test. If it passes, it should go: it doesn't catch what it claims to.
+   4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus.
+
+   A test that should go is a should-fix finding.
+
+4. **Post one GitHub review** with event `COMMENT` (an author can't approve or request changes on their own PR), `commit_id` = the head SHA, inline comments on the RIGHT side, and a summary with counts per severity and a "what checked out" list. Use a dry-run-first script to post it.
+5. **Fix or answer every finding.**
    - A fix is its own commit. Where the bug earns a test, add one and show that it fails with the fix stashed and passes with it (record both). A fix to content or a declaration has none, with the exception in `jeeves-coding`.
    - A finding not fixed gets a technical reason.
-5. **Reply to every thread** with the fixing SHA or the reason. Resolve fixed threads; leave declined threads open with the reason.
-6. **Re-certify.** Run finishing passes 1-5 over the fixes. Commits after the review get a further independent review of `git diff <reviewed>..HEAD`.
+6. **Reply to every thread** with the fixing SHA or the reason. Resolve fixed threads; leave declined threads open with the reason.
+7. **Re-certify.** Run finishing passes 1-5 over the fixes. Commits after the review get a further independent review of `git diff <reviewed>..HEAD`.
 
 ## PR description
 
 Write it from evidence, not intent:
 
-1. A table mapping each scope item to where it lives and the test that guards it, or why it needs none, such as "No test: text only".
-2. Each finishing pass's result: SOLID/DRY findings, tests added and removed, mutants killed / total, docs changed, gate results with test counts.
-3. The independent review: link, findings fixed / answered.
-4. Anything left for the owner to decide, any rule that would replace a category of tests, and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
+1. A table mapping each scope item to where it lives and the test that guards it, with the bug it catches and the harm, or why it needs none, such as "No test: text only".
+2. Each finishing pass's result: SOLID/DRY findings, docs changed, gate results with test counts.
+3. One line on tests: how many were added, deleted, and thrown out by the review.
+4. The independent review: link, findings fixed / answered.
+5. Anything left for the owner to decide, any rule that would replace a category of tests, and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
 
 Rewrite the description whenever the pushed state changes; a stale description is wrong.
 
