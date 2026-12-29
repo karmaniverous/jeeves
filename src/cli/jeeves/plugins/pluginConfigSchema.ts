@@ -20,7 +20,8 @@
  * The per-plugin CLI options (`addPluginOptions`), their mapping into
  * config input (`pluginConfigFromOptions`) and config resolution are all
  * driven by {@link PLUGIN_CONFIG_FIELDS}; a new plugin key is one entry here
- * plus its key in {@link pluginConfigInputSchema} (a test checks they agree).
+ * plus its key in {@link pluginConfigInputSchema} and, for its option, in
+ * `pluginConfigCliOptionsSchema`.
  *
  * @module
  */

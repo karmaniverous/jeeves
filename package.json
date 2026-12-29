@@ -152,7 +152,6 @@
     "docs": "typedoc",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "generate:type-compat": "tsx scripts/generate-type-compat.ts",
     "knip": "knip",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",

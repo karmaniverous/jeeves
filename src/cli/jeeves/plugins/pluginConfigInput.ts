@@ -26,7 +26,8 @@ import {
 
 /**
  * Per-plugin CLI options (Commander camelCase), validated. One key per
- * {@link PLUGIN_OPTION_FIELDS} entry (a test checks they agree).
+ * {@link PLUGIN_OPTION_FIELDS} entry; an option without its key here is
+ * dropped.
  */
 export const pluginConfigCliOptionsSchema = z.object({
   runnerApiUrl: z.string().optional(),

@@ -1,7 +1,7 @@
 /**
  * Tests for what `jeeves update` does after plugins: how it calls the
  * shared post-plugin steps (their ordering, skipping and failure handling
- * are unit-tested in `postPluginSteps.test.ts`), the restart notice and
+ * are in `postPluginSteps.test.ts`), the restart notice and
  * the exit code. Child processes are faked.
  */
 
