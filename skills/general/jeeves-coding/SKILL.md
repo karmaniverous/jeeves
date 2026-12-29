@@ -19,7 +19,7 @@ Design-first principles (converge on the design before coding, services-first ar
 1. **Schema-first** — Runtime schema (Zod) is source of truth; TypeScript types derived via `z.infer<>`; validation centralized. Plain TypeScript `interface` declarations for config surfaces are not acceptable.
 2. **300 LOC hard limit** — If a file would exceed 300 lines, stop and decompose first. No exceptions.
 3. **Avoid `any`** — Prefer `unknown` + narrowing; if unavoidable, narrowest scope + rationale.
-4. **Adequate tests** — Write the tests the change needs and no more (see Testing). A module needs no test file of its own.
+4. **Adequate tests** — Prefer a rule, a type or a schema to a test, and write only the tests the change needs (see Testing). A module needs no test file of its own.
 
 ## Module Design
 
@@ -58,12 +58,15 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 ### Adequate coverage
 
-**Adequate coverage is the smallest set of tests that catches the bugs we would mind shipping.** It is not full coverage, and no percentage shows it. Every test has to be run, read and changed for as long as it exists, so each one has to earn its place.
+**Coverage is adequate when every bug we would really mind has a test that would catch it, and no test could go without losing that.** It is not full coverage, and no percentage shows it. Every test has to be run, read and changed for as long as it exists. Before writing or keeping one, ask in this order:
 
-- **Start from the bug, not the code.** Before writing a test, finish this sentence: "Without it, we could ship ___, and ___ would suffer." If you can't, there is no test to write.
-- **One test per bug.** Skip what the types, the linter, a library or another test already catches. Prefer the one test that runs the real path over one at each layer it passes through.
-- **Weigh the harm.** Lost data, leaked secrets, wrong access, wrong money, a step that can't be undone and a failure nobody would notice deserve a test even when unlikely. A failure that is obvious at first use and cheap to fix usually doesn't.
-- **A smaller suite is a good result.** Remove a test that no longer earns its place, and say which bug it guarded, if any, and what guards that now.
+1. **Would another part of `verify` catch the bug?** The compiler, lint, the unused-code check, the build: a bug one of them catches does NOT belong in a test. Nor does one that a library or another test already guards.
+2. **What bug would the test catch?** Say it in one sentence. If you can't, there is no test to write.
+3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, write no test, except for access, secrets, deleting data and changes to live systems: there, write it.
+
+- **Turn a category of tests into a rule.** When the same kind of test keeps coming up, ask which lint rule, stricter type, schema or generated file would make the whole category unnecessary. One rule beats many tests. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
+- **One test per behaviour**, at the level where it matters, not one per module or per layer it passes through.
+- **Look for tests to delete** in the files you touch. A smaller suite that guards the same bugs is a better one.
 
 ### No trivial tests
 
