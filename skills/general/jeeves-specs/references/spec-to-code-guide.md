@@ -123,7 +123,7 @@ Review the design with the six design-review questions until a pass finds nothin
 
 1. Confirm task scope, footprint and acceptance criteria
 2. Create the row's own branch from the current base (never stack it on another row's unmerged branch)
-3. Implement with tests
+3. Implement, with only the tests `jeeves-coding` calls for
 4. Run all quality checks (lint, typecheck, test)
 5. Commit with meaningful message referencing the task number
 6. Push immediately

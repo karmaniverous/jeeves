@@ -26,7 +26,6 @@ If every Playwright test fails with `browserType.launch: Executable doesn't exis
   - Patch `Element.prototype.matches` only for `':focus-visible'`. It returns `:focus && (keyboard || field takes text)`, where a field takes text if it is a text-type `input`, a `textarea` or `contenteditable`.
   - As described, the shim covers only `el.matches(':focus-visible')`; `querySelector`, `querySelectorAll`, `closest` and compound selectors such as `button:focus-visible` keep jsdom's behaviour. First check which forms the code under test and the tests use. Write test assertions in the `matches` form; if the code under test uses another form, extend the patch to that form rather than changing working app code.
   - Patch it via `Object.getOwnPropertyDescriptor` + `Object.defineProperty`, and call the original with `Reflect.apply`. Destructuring `proto.matches` fails lint (`unbound-method`). Restore the saved descriptor in teardown.
-  - Give the shim its own unit tests.
 - **lucide-react minors rename rendered classes** (e.g. `TriangleAlert` now renders `lucide-triangle-exclamation-point`). Derive the expected class from the imported icon component in the test, not a string literal: render that icon alone and read the `lucide-*` class from its `<svg>`.
 
 ## Done when

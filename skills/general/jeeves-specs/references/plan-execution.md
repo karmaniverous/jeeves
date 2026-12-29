@@ -9,7 +9,7 @@ Use when the developer asks you to review a merged PR against the spec and dev p
 1. **Confirm the state.** Read the PR's state, merge commit and approved head from the code host (for example GitHub). If it is still open, edit nothing: report what is ready and what the spec is waiting on. Never mark a row merged on someone's word alone.
 2. **Read the PR record.** The description, comments and reviews: the implementer's findings for the spec, the owner decisions taken on the PR (with the approval quote and date), and any follow-up issues.
 3. **Read the spec where the task touches it.** The task's row, every row it folds, the verification items naming those tasks, and the design sections those rows cite. Follow the pattern of the previous integration.
-4. **Check the code against the spec.** Read the merged diff by area, and check the merged tree equals the approved head. Done when each folded requirement maps to code and a test, and each spec sentence the PR contradicts is listed.
+4. **Check the code against the spec.** Read the merged diff by area, and check the merged tree equals the approved head. Done when each folded requirement maps to code and to the test that guards it, where it needs one, and each spec sentence the PR contradicts is listed.
 5. **Sort the findings.**
    - An approved owner decision that fills a gap the spec left open: an as-built record (step 6).
    - A spec sentence the built code now contradicts: in an open section, correct it; in a locked section of the version under development (for example a Stage 2 lock on Scope and Architecture; split layout: Scope and Design), record it in the as-built decision (step 6) and ask the developer whether to unlock the section. Leave Current Version (the index pointer in the split layout) alone: Stage 7 reconciles it.
@@ -45,7 +45,7 @@ Use when the developer approves adding a change to a version whose dev plan is a
 1. Read the design sections the change touches and the Current Version docs for the same area, so the change is additive.
 2. Add a lettered row (`7a`, next free letter) directly after the task whose code it builds on. This is an addition, not an edit; never renumber, and never touch a row in progress. Give it a line in the Waves block, with its footprint, in the earliest wave that hasn't started and that its dependencies and footprint allow.
 3. Add a decision: why now, the contract (new fields, errors, which callers must change, that others are unchanged), quoting the developer with the time and where it was said.
-4. The new row lists code, schemas, docs, skills and tests; add a verification item naming it.
+4. The new row lists code, schemas, docs, skills and any tests it needs; add a verification item naming it.
 5. Update the design prose and every list of the decisions a section carries, in open sections only. Read each target section's banner (the skill's _Edit Discipline_): where Scope or Architecture (split layout: Scope or Design) is locked, the new decision carries the change, and the section itself is edited only after the developer unlocks it (a Lock Log entry).
 6. Search the spec for the new decision number, row id and field names: each appears everywhere it should. Tell whoever is implementing the plan where the row sits and whether the current task is affected.
 
