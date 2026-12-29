@@ -14,7 +14,7 @@ Read only. Never `sessions_send`, never post or react in that channel, never wri
 
 ## Steps
 
-1. **Find the session.** `sessions_list` with `search: "<channel id>"` (the `C...` id from the channel link). The main session key is `agent:main:slack:channel:<id, lowercase>`. Note its `status` (running or idle) and `updatedAt`.
+1. **Find the session.** (Steps 1 and 2 use Slack conventions; adapt the ids to the channel provider.) `sessions_list` with `search: "<channel id>"` (the `C...` id from the channel link). The main session key is `agent:main:slack:channel:<id, lowercase>`. Note its `status` (running or idle) and `updatedAt`.
 2. **If the owner linked a message.** `message` `read` with `target: channel:<id>`, `around: <ts with a dot>` (a link ending `p1798434542090109` is `1798434542.090109`), `limit: 5`. It gives the exact order, the bot's reactions (eyes or hourglass mean acknowledged, in progress) and any report already posted.
 3. **Read the tail.** `sessions_history` with `limit: 3`, `includeTools: true`. Raise the limit only if needed; larger pages are mostly image stubs and thinking. Check:
    - `pendingInputs.total`: queued human messages it hasn't seen.
