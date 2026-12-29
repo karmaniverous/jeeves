@@ -46,7 +46,8 @@ describe('executePlan', () => {
     {
       meta: {
         harm: 'secrets',
-        catches: 'A key is given on the command line or printed in the log.',
+        catches:
+          "A key is given on the command line, or printed in the log or with OpenClaw's output.",
       },
     },
     async () => {
@@ -67,6 +68,7 @@ describe('executePlan', () => {
         ctx,
       );
       expect(fake.calls).toHaveLength(1);
+      expect(fake.calls[0].options?.redact).toEqual(['s3cr3t']);
       expect(fake.calls[0].args.slice(0, 3)).toEqual([
         'config',
         'set',

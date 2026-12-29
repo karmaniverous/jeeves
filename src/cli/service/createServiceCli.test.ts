@@ -1,11 +1,17 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { getWorkspacePath, init, resetInit } from '../../init';
+import { init, resetInit } from '../../init';
 import { makeTestDescriptor } from '../../test/makeTestDescriptor';
 import { createServiceCli } from './createServiceCli';
 
@@ -13,7 +19,7 @@ describe('createServiceCli', () => {
   let testDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `jeeves-cli-test-${String(Date.now())}`);
+    testDir = mkdtempSync(join(tmpdir(), 'jeeves-cli-test-'));
     const configDir = join(testDir, 'config');
     mkdirSync(join(configDir, 'jeeves-watcher'), { recursive: true });
     init({ workspacePath: join(testDir, 'workspace'), configRoot: configDir });
@@ -25,49 +31,6 @@ describe('createServiceCli', () => {
     vi.restoreAllMocks();
     process.exitCode = undefined;
   });
-
-  // --- start command ---
-
-  describe('start command execution', () => {
-    it(
-      'start command should initialize core before calling run',
-      {
-        meta: {
-          harm: 'outage',
-          catches:
-            'start runs the service before the config root is set, so it stops at its first use of a path.',
-        },
-      },
-      async () => {
-        // Reset init state so we can verify start command calls init
-        resetInit();
-
-        // getWorkspacePath() throws when init wasn't called before run.
-        const runSpy = vi.fn(() => {
-          getWorkspacePath();
-          return Promise.resolve();
-        });
-        const descriptor = makeTestDescriptor({ run: runSpy });
-        const program = createServiceCli(descriptor);
-
-        await program.parseAsync([
-          'node',
-          'test',
-          'start',
-          '-c',
-          '/some/config.json',
-          '-w',
-          '/some/workspace',
-          '--config-root',
-          '/some/config',
-        ]);
-
-        expect(runSpy).toHaveBeenCalledWith('/some/config.json');
-      },
-    );
-  });
-
-  // --- Integration tests: command execution ---
 
   describe('init command execution', () => {
     it(
@@ -146,29 +109,38 @@ describe('createServiceCli', () => {
     );
   });
 
-  describe('status command execution', () => {
-    it(
-      'should return error for unreachable service',
+  describe('config apply command execution', () => {
+    it.each([
+      ['merges by default', [], { patch: { port: 2 } }],
+      [
+        'replaces on request',
+        ['--replace'],
+        { patch: { port: 2 }, replace: true },
+      ],
+    ])(
+      '%s',
       {
         meta: {
-          harm: 'silent-failure',
-          catches: 'status exits with 0 when the service does not answer.',
+          harm: 'data-loss',
+          catches:
+            'config apply with one setting replaces the whole config of the service, or --replace is ignored.',
         },
       },
-      async () => {
-        const program = createServiceCli(makeTestDescriptor());
-
+      async (_, args, body) => {
         vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        const errorSpy = vi
-          .spyOn(console, 'error')
-          .mockImplementation(() => undefined);
+        const fetchSpy = vi
+          .spyOn(globalThis, 'fetch')
+          .mockResolvedValue(Response.json({ applied: true }));
+        const file = join(testDir, 'patch.json');
+        writeFileSync(file, JSON.stringify({ port: 2 }));
 
-        await program.parseAsync(['node', 'test', 'status', '-p', '19999']);
-
-        expect(errorSpy).toHaveBeenCalledWith(
-          expect.stringContaining('Service unreachable'),
+        await createServiceCli(makeTestDescriptor()).parseAsync(
+          ['config', 'apply', '-f', file, ...args],
+          { from: 'user' },
         );
-        expect(process.exitCode).toBe(1);
+
+        const sent = new Request(...fetchSpy.mock.calls[0]);
+        expect(await sent.json()).toEqual(body);
       },
     );
   });

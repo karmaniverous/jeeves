@@ -16,10 +16,7 @@ const posixFolders: SkillsFolders = {
 
 describe('foldersOf', () => {
   it.each([
-    [
-      'another package named like ours',
-      'C:\\x\\node_modules\\@karmaniverous\\jeeves-tools\\skills',
-    ],
+    ["a folder of the user's own", '/home/me/jeeves/skills/general'],
     ['a sibling folder of ours', '/pkg/skills/general-extra'],
   ])(
     'leaves %s alone',

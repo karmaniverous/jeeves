@@ -25,7 +25,10 @@ describe('isInstalledAt', () => {
     ],
     [
       'path record',
-      entry({ source: 'path', version: '1.0.0' }, '1.0.0'),
+      entry(
+        { source: 'path', resolvedName: PKG, resolvedVersion: '1.0.0' },
+        '1.0.0',
+      ),
       false,
     ],
     [

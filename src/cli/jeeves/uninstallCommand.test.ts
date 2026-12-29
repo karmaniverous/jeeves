@@ -1,5 +1,6 @@
 /**
- * Tests for `jeeves uninstall --dry-run`: it changes nothing. Child processes are faked; no OpenClaw is touched.
+ * Tests for `jeeves uninstall`: a dry run changes nothing, and a failed step
+ * is not lost. Child processes are faked; no OpenClaw is touched.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -114,6 +115,22 @@ describe('jeeves uninstall', () => {
         `[dry-run] if left as {"enabled":false}: openclaw config unset plugins.entries.${W}`,
       );
       expect(out).toContain('Dry run complete. Nothing was changed.');
+    },
+  );
+
+  it(
+    'exits non-zero when the skills step fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches: 'uninstall exits with 0 although the skills are still wired.',
+      },
+    },
+    async () => {
+      skillsMock.mockResolvedValueOnce({ exitCode: 1, changed: false });
+      await run();
+      expect(process.exitCode).toBe(1);
+      process.exitCode = undefined;
     },
   );
 });

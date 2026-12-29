@@ -126,4 +126,23 @@ describe('uninstallChange', () => {
       );
     },
   );
+
+  it(
+    "keeps the user's other skills settings",
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          "An uninstall removes the user's other settings beside the skills folders.",
+      },
+    },
+    () => {
+      expect(
+        uninstallChange({
+          folders,
+          config: { load: { extraDirs: SELF_HOSTED, watch: false } },
+        }),
+      ).toEqual({ sets: [], unsets: ['skills.load.extraDirs'] });
+    },
+  );
 });

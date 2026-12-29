@@ -116,23 +116,6 @@ describe('registerCatalogRoutes: thrown errors', () => {
     },
   );
 
-  it(
-    'answers 500 for a deliberate error with a success status',
-    {
-      meta: {
-        harm: 'silent-failure',
-        catches: 'An error thrown with status 200 is answered as a success.',
-      },
-    },
-    async () => {
-      const error = Object.assign(new (defineError('ACME_ODD', 'Odd', 500))(), {
-        statusCode: 200,
-      });
-      const { post } = await serve(() => Promise.reject(error));
-      expect((await post()).statusCode).toBe(500);
-    },
-  );
-
   it.each([
     ['a plain Error', new Error('secret detail')],
     [

@@ -22,16 +22,18 @@ afterEach(() => {
 });
 
 describe('runChecked', () => {
-  it(
-    'redacts secrets from the error message and captured output',
+  it.each(['stdout', 'stderr'] as const)(
+    'redacts secrets that a failed command prints on %s',
     {
       meta: {
         harm: 'secrets',
         catches: 'A failed openclaw command prints the key it was given.',
       },
     },
-    async () => {
-      const fake = fakeRunner({ openclaw: failed('bad value s3cr3t', 1) });
+    async (stream) => {
+      const fake = fakeRunner({
+        openclaw: { ...failed(''), [stream]: 'bad value s3cr3t' },
+      });
       const err = (await runChecked(
         fake.runner,
         'openclaw',
@@ -39,8 +41,7 @@ describe('runChecked', () => {
         { redact: ['s3cr3t'] },
       ).catch((e: unknown) => e)) as CommandFailedError;
       expect(err.message).not.toContain('s3cr3t');
-      expect(err.message).toContain('<redacted>');
-      expect(err.result.stderr).toBe('bad value <redacted>');
+      expect(err.result[stream]).toBe('bad value <redacted>');
     },
   );
 });

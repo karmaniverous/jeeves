@@ -25,9 +25,11 @@ const report = (over: Partial<PatchRunReport> = {}): PatchRunReport => ({
 });
 
 let order: string[];
+let dryRuns: (boolean | undefined)[];
 
 beforeEach(() => {
   order = [];
+  dryRuns = [];
   vi.clearAllMocks();
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -46,17 +48,34 @@ const run = (
     dryRun: opts.dryRun ?? false,
     skipPatch: opts.skipPatch ?? false,
     skillsMode: 'managed',
-    runPatches: () => {
+    runPatches: ({ dryRun }) => {
+      dryRuns.push(dryRun);
       order.push('patch');
       return patch;
     },
-    runSkills: () => {
+    runSkills: ({ dryRun }) => {
+      dryRuns.push(dryRun);
       order.push('skills');
       return Promise.resolve({ exitCode: skillsExit, changed: false });
     },
   });
 
 describe('runPostPluginSteps', () => {
+  it(
+    'passes a dry run on to both steps',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'install --dry-run or update --dry-run patches OpenClaw or changes its skills config.',
+      },
+    },
+    async () => {
+      await run({ dryRun: true });
+      expect(dryRuns).toEqual([true, true]);
+    },
+  );
+
   it(
     'skipPatch leaves out the patch',
     {

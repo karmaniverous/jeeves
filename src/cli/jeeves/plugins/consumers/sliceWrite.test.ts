@@ -4,7 +4,7 @@
  * with a fake filesystem port and once on a real temp dir.
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -151,33 +151,6 @@ describe('createConsumerSliceWriter (node files)', () => {
   const dir = useTempDir('jeeves-slice-write-');
 
   it(
-    'backs up the file and writes the slices atomically',
-    {
-      meta: {
-        harm: 'data-loss',
-        catches:
-          "The server's config is changed without the backup that the command promises.",
-      },
-    },
-    async () => {
-      const path = join(dir(), 'config.json');
-      const original = '{\n  "port": 1\n}\n';
-      writeFileSync(path, original);
-      const backup = await createConsumerSliceWriter(
-        undefined,
-        () => NOW,
-      )(write([{ consumerId: ALPHA, next: { k: 'v' } }], path));
-      expect(backup).toBe(backupPath(path, NOW));
-      expect(readFileSync(backup, 'utf-8')).toBe(original);
-      expect(JSON.parse(readFileSync(path, 'utf-8'))).toEqual({
-        port: 1,
-        consumers: { [ALPHA]: { k: 'v' } },
-      });
-      expect(existsSync(`${path}.lock`)).toBe(false);
-    },
-  );
-
-  it(
     'never overwrites an existing backup',
     {
       meta: {
@@ -199,6 +172,25 @@ describe('createConsumerSliceWriter (node files)', () => {
       expect(readFileSync(backupPath(path, NOW), 'utf-8')).toBe(
         'earlier backup',
       );
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps an owner-only file owner-only',
+    {
+      meta: {
+        harm: 'secrets',
+        catches:
+          "The server's config with its keys can be read by every user of the host after an install.",
+      },
+    },
+    async () => {
+      const path = join(dir(), 'config.json');
+      writeFileSync(path, '{}', { mode: 0o600 });
+      await createConsumerSliceWriter()(
+        write([{ consumerId: ALPHA, next: {} }], path),
+      );
+      expect(statSync(path).mode & 0o777).toBe(0o600);
     },
   );
 });

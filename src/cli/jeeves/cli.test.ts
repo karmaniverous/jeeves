@@ -96,10 +96,14 @@ describe('removeManagedBlockFromFile', () => {
           `<!-- ${LEGACY_TOOLS_MARKERS.begin} | core:0.5.12 | 2026-09-01T00:00:00Z -->`,
           '## Platform',
           `<!-- ${LEGACY_TOOLS_MARKERS.end} -->`,
+          '',
+          'More notes.',
         ].join('\n'),
       );
       expect(removeManagedBlockFromFile(file, LEGACY_TOOLS_MARKERS)).toBe(true);
-      expect(readFileSync(file, 'utf-8')).toBe('My tools notes.\n');
+      expect(readFileSync(file, 'utf-8')).toBe(
+        'My tools notes.\n\nMore notes.\n',
+      );
     },
   );
 });

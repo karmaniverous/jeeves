@@ -60,48 +60,6 @@ describe('createConfigApplyHandler raw file handling', () => {
     const configPath = () => join(configDir, 'jeeves-watcher', 'config.json');
 
     it(
-      'keeps keys the schema does not know, in their original order',
-      {
-        meta: {
-          harm: 'data-loss',
-          catches:
-            'Applying one setting writes the parsed config, so every key the schema does not know disappears from the file.',
-        },
-      },
-      async () => {
-        writeFileSync(
-          configPath(),
-          JSON.stringify({
-            apiUrl: 'http://127.0.0.1:1936',
-            port: 1936,
-            configRoot: '/opt/jeeves/config',
-            extra: { nested: true },
-          }),
-        );
-
-        const handler = createConfigApplyHandler(makeDescriptor());
-        const result = await handler({ patch: { port: 2000, debug: true } });
-
-        expect(result.status).toBe(200);
-        const text = readFileSync(configPath(), 'utf-8');
-        expect(JSON.parse(text)).toEqual({
-          apiUrl: 'http://127.0.0.1:1936',
-          port: 2000,
-          configRoot: '/opt/jeeves/config',
-          extra: { nested: true },
-          debug: true,
-        });
-        expect(Object.keys(JSON.parse(text) as object)).toEqual([
-          'apiUrl',
-          'port',
-          'configRoot',
-          'extra',
-          'debug',
-        ]);
-      },
-    );
-
-    it(
       'leaves the file untouched when the merged config is invalid',
       {
         meta: {

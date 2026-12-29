@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { redactConfig, REDACTED } from './redactConfig.js';
 
+class Api {
+  apiKey = 'k-api';
+  port = 1934;
+}
+
 const config = {
-  api: { apiKey: 'k-api', port: 1934 },
+  api: new Api(),
   keys: {
     alice: { key: 'k-alice', scopes: ['read'] },
     bob: { key: 'k-bob', scopes: ['read', 'write'] },
@@ -31,42 +36,13 @@ describe('redactConfig', () => {
     },
     () => {
       const before = JSON.stringify(config);
-      const out = redactConfig(config, { paths: [] });
+      const out = redactConfig(config, { paths: ['api.apiKey'] });
       expect(JSON.stringify(config)).toBe(before);
+      expect(out.api.apiKey).toBe(REDACTED);
       expect(out).not.toBe(config);
       expect(out.keys).not.toBe(config.keys);
       expect(out.servers).not.toBe(config.servers);
       expect(out.servers[0]).not.toBe(config.servers[0]);
-    },
-  );
-
-  it(
-    'redacts inside class instances, as JSON serialises them (review B1)',
-    {
-      meta: {
-        harm: 'secrets',
-        catches:
-          'A value inside a class instance is copied as it is, with its key readable.',
-      },
-    },
-    () => {
-      class Api {
-        apiKey = 'SECRET';
-        port = 1;
-      }
-      class Cfg {
-        api = new Api();
-      }
-      expect(
-        JSON.stringify(redactConfig(new Cfg(), { paths: ['api.apiKey'] })),
-      ).toBe(JSON.stringify({ api: { apiKey: REDACTED, port: 1 } }));
-      expect(
-        JSON.stringify(
-          redactConfig({ nested: new Cfg() }, { paths: ['nested.api.apiKey'] }),
-        ),
-      ).toBe(
-        JSON.stringify({ nested: { api: { apiKey: REDACTED, port: 1 } } }),
-      );
     },
   );
 });

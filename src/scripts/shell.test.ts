@@ -8,7 +8,22 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { runWithRetry } from './shell.js';
+import { run, runWithRetry } from './shell.js';
+
+it.skipIf(process.platform === 'win32')(
+  'run throws when the command is killed',
+  {
+    meta: {
+      harm: 'silent-failure',
+      catches: 'A command that the system killed counts as done.',
+    },
+  },
+  () => {
+    expect(() =>
+      run('node', ['-e', 'process.kill(process.pid, "SIGKILL")']),
+    ).toThrow('failed (exit null)');
+  },
+);
 
 describe('runWithRetry', () => {
   let tmpDir: string;
