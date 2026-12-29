@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.2] - 2026-12-29
+
+### 📚 Documentation
+
+- *(skills)* Say what a trivial test is, and stop asking for one
+- *(skills)* Define adequate test coverage as the smallest set needed
+- *(skills)* Put lint and types before tests
+- *(skills)* Say how to keep one source of a text
+- *(skills)* Close the gaps an independent review found
+- *(skills)* Try to get rid of each new test in review
+- *(skills)* Make the four review steps harder to misapply
+- *(skills)* Say how the tooling extends itself, with a human's approval
+- *(skills)* State the test principles without naming tools
+- *(skills)* Align the review steps with the coding skill
+- *(skills)* No coverage gates, and what takes their place
+- *(skills)* Say what to do when a coverage gate blocks a PR
+- *(skills)* Ask a human when it is unclear whether a bug matters
+- *(skills)* Keep a repo's own harms in its agent instructions
+- *(skills)* Assume no particular tool in the rules about tests
+
+### 🧪 Testing
+
+- Compare the recordings without their descriptions
+- Check that every description reaches the document and the tools
+- Notice a standard field that loses its description
+
 ## [0.18.1] - 2026-12-25
 
 ### 🐛 Bug Fixes
