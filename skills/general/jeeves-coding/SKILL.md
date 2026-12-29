@@ -19,7 +19,7 @@ Design-first principles (converge on the design before coding, services-first ar
 1. **Schema-first** — Runtime schema (Zod) is source of truth; TypeScript types derived via `z.infer<>`; validation centralized. Plain TypeScript `interface` declarations for config surfaces are not acceptable.
 2. **300 LOC hard limit** — If a file would exceed 300 lines, stop and decompose first. No exceptions.
 3. **Avoid `any`** — Prefer `unknown` + narrowing; if unavoidable, narrowest scope + rationale.
-4. **Test pairing** — Every module with logic gets a `*.test.ts`. A module that only holds content or declarations gets none.
+4. **Adequate tests** — Write the tests the change needs and no more (see Testing). A module needs no test file of its own.
 
 ## Module Design
 
@@ -54,18 +54,26 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 - **Unit tests** for pure services (no fs/process/network).
 - **Integration tests** for adapters/seams (minimal end-to-end slices).
-- Exercise happy paths AND representative error paths.
-- Table-driven cases encouraged for exhaustive coverage.
-- Keep coverage meaningful — prefer covering branches/decisions over chasing 100% lines.
+- Put similar cases in one table-driven test, with a row for each case that could break on its own, not for each possible input.
+
+### Adequate coverage
+
+**Adequate coverage is the smallest set of tests that catches the bugs we would mind shipping.** It is not full coverage, and no percentage shows it. Every test has to be run, read and changed for as long as it exists, so each one has to earn its place.
+
+- **Start from the bug, not the code.** Before writing a test, finish this sentence: "Without it, we could ship ___, and ___ would suffer." If you can't, there is no test to write.
+- **One test per bug.** Skip what the types, the linter, a library or another test already catches. Prefer the one test that runs the real path over one at each layer it passes through.
+- **Weigh the harm.** Lost data, leaked secrets, wrong access, wrong money, a step that can't be undone and a failure nobody would notice deserve a test even when unlikely. A failure that is obvious at first use and cheap to fix usually doesn't.
+- **A smaller suite is a good result.** Remove a test that no longer earns its place, and say which bug it guarded, if any, and what guards that now.
 
 ### No trivial tests
 
-**Ask of every test, and of every assertion in it: does this make someone maintain the same declarative content in two places?** If so, it is trivial: don't write it, and remove it where you find it.
+**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then it is trivial: don't write it, and remove it where you find it. Keep one copy, and generate or link the other.
 
-Declarative content is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
+Content here is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
 
-- **The second copy needn't be in the test.** A test that compares two hand-written files, such as a command table in a guide and the CLI, still makes someone edit both. Remove a copy instead: generate it, import it, or point to the source (`--help`).
+- **The second copy needn't be in the test.** A test that compares two hand-written files, such as a command table in a guide and the CLI, still makes someone edit both. Generate the table, or point to `--help`.
 - **Failing when the content changes is not a reason to keep a test.** Every copy does that. Name the bug the test would catch: it has to be code doing the wrong thing, not "someone edited the text". The diff already shows the edit.
+- **A safety rule in a prompt or skill is content too.** A test that its sentence is there doesn't show that anything obeys it. Test the code that enforces the rule, if there is any.
 - **"No test: text only" is a complete answer** for a change to content or declarations.
 
 | Trivial | Worth testing |
