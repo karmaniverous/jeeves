@@ -17,7 +17,7 @@ Ask a human, rather than deciding it yourself.
 
 - Ask **once per kind of bug**, not per test, with the questions together in the PR description. Give each a concrete example of what would break, and for whom.
 - The work doesn't wait. Until the answer comes there is no test, and the PR says so. For access, secrets, deleting data and changes to live systems it is the other way round: write the test, and the human can throw it out.
-- Keep the answer with the repo's list of harms. A yes is the approval to extend the list, and the test is then written; a no is noted beside it. Look there before you ask, so that nobody is asked twice.
+- Record the answer in the repo's own agent instructions, such as `AGENTS.md`. A yes is the approval to add the harm there, and the test is then written. A no is recorded there too, as a kind of bug the human doesn't mind. Read that list before you ask, so that nobody is asked twice.
 
 ## What a proposal says
 
@@ -43,7 +43,9 @@ The work goes on without the extension, and the PR says so. Keep a test that ear
 
 ## Where an approved extension goes
 
-1. **In the repo that needs it**, where that repo keeps its checks and rules, with the evidence and the approval beside it. The PR lists each extension separately.
-2. **In tooling that several repos share** only once several of them have added the same extension. Moving it there needs a human's approval too, and the local copies then go.
+1. **In the repo that needs it.** The PR lists each extension separately.
+   - **A rule or other check** goes where that repo keeps its checks, with the evidence and the approval beside it.
+   - **A harm** goes in the repo's agent instructions: a name, one sentence on what it means, and the bug that prompted it. A kind of bug that the human doesn't mind goes beside it in the same form.
+2. **In what several repos share** (common tooling or instructions) only once several of them have added the same extension. Moving it there needs a human's approval too, and the local copies then go.
 
 The repo's own instructions for agents say how its tooling is extended. Where they don't, ask when you make the proposal.

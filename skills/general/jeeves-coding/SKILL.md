@@ -57,7 +57,7 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 ### Adequate coverage
 
-**Coverage is adequate when the repo's automated checks together catch the bugs we would really mind, with a test only where no other check can.** It is the least we need, not full coverage. Every test has to be run, read and changed for as long as it exists. Before writing or keeping one, ask in this order:
+**Coverage is adequate when the repo's automated checks together catch the bugs we would really mind, with a test only where no other check can.** It is the least we need, not full coverage. Every test has to be run, read and changed for as long as it exists. Before writing or judging one, read the repo's agent instructions, such as `AGENTS.md`: they may add harms, and kinds of bug a human doesn't mind. Then ask in this order:
 
 1. **Would another automated check catch the bug?** The compiler, lint, the build: a bug one of them catches does NOT belong in a test. Nor does one that a library or another test guards.
 2. **What bug would the test catch?** If you can't say it in one concrete sentence, write no test.
@@ -86,10 +86,7 @@ Content is what someone wrote down, not what code works out: the wording of a sk
 - **"No test: text only" is a complete answer** for a change to content or declarations, except a declaration that decides access, secrets, deleting data or changing live systems (a policy, an auth default, redacted keys). Test what it does, such as a request with no key being refused. If only its value can be checked, check the one entry that matters.
 - **A rule over every file is not a copy.** Links resolve, no private path, a size limit: it repeats none of the text. Propose it as a lint rule or other check, or make it a test if it earns one. Comparing a document with the code is still two copies.
 
-| Trivial | Not trivial: now ask the three questions |
-| --- | --- |
-| The rendered checklist contains a sentence of its template | A value passed in reaches the output, and the branch for a missing one works. |
-| The default is 30; the list has these 12 names | What the code does at the limit, or with the setting left out |
+Not trivial, so ask the three questions: whether a value passed in reaches the output, and what the code does at a limit or with a setting left out.
 
 A copied literal is otherwise right only for a format that released versions or other systems read or wrote, such as signed links, where a change breaks them. Name them in the test. People or Claude reading a text don't count.
 
