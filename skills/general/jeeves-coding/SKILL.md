@@ -52,25 +52,26 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 ## Testing
 
-- **Unit tests** for pure services (no fs/process/network).
-- **Integration tests** for adapters/seams (minimal end-to-end slices).
+- **Unit tests** for pure services (no fs/process/network), **integration tests** for adapters/seams (minimal end-to-end slices).
 - Put similar cases in one table-driven test, with a row for each case that could break on its own, not for each possible input.
 
 ### Adequate coverage
 
-**Coverage is adequate when every bug we would really mind has a test that would catch it, and no test could go without losing that.** It is not full coverage, and no percentage shows it. Every test has to be run, read and changed for as long as it exists. Before writing or keeping one, ask in this order:
+**Coverage is adequate when `verify` as a whole catches the bugs we would really mind, with a test only where nothing else in it can.** It is the least we need, not full coverage, and no percentage shows it. Every test has to be run, read and changed for as long as it exists. Before writing or keeping one, ask in this order:
 
 1. **Would another part of `verify` catch the bug?** The compiler, lint, the unused-code check, the build: a bug one of them catches does NOT belong in a test. Nor does one that a library or another test already guards.
 2. **What bug would the test catch?** Say it in one sentence. If you can't, there is no test to write.
 3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, write no test, except for access, secrets, deleting data and changes to live systems: there, write it.
 
-- **Turn a category of tests into a rule.** When the same kind of test keeps coming up, ask what would make the whole category unnecessary: a lint rule, a stricter type, a schema, or one source with any copy generated from it. One rule beats many tests. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
+A test earns its place when nothing else catches the bug, you can name it, and we would mind it.
+
+- **Turn a category of tests into a rule.** When the same kind of test keeps coming up, ask what would make the whole category unnecessary: a lint rule, a stricter type, a schema, or one source with any copy generated from it. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
 - **One test per behaviour**, at the level where it matters, not one per module or per layer it passes through.
-- **Look for tests to delete** in the files you touch. A smaller suite that guards the same bugs is a better one.
+- **Look for tests to delete** in the files you touch. Removing many tests is worth letting a bug through now and then; removing one test is not worth a bug we would mind.
 
 ### No trivial tests
 
-**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then it is trivial: don't write it, and remove it where you find it. Keep one source instead, in this order:
+**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then it is trivial, such as a test that a phrase is in a guide or that a retired one is gone: don't write it, and remove it from the files you touch. Before removing one, list the values it happens to check, such as a name filled into a text: a value that earns a test gets one that checks the value alone. Keep one source instead, in this order:
 
 1. **Drop the second copy** and point to the source. A guide names `--help` rather than repeating the command table.
 2. **If the copy has to exist, generate it.** A script writes it from the source, as an API reference is written from the schemas, and nobody edits it by hand. One check in `verify` runs the script and fails when the result differs from the committed copy.
@@ -79,17 +80,17 @@ Never keep two hand-written copies with a test between them, such as a command t
 
 Content here is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
 
-- **Failing when the content changes is not a reason to keep a test.** Every copy does that. Name the bug the test would catch: it has to be code doing the wrong thing, not "someone edited the text". The diff already shows the edit.
+- **Failing when the content changes is not a reason to keep a test.** Every copy does that, and the diff already shows the edit. The bug has to be code doing the wrong thing.
 - **A safety rule in a prompt or skill is content too.** A test that its sentence is there doesn't show that anything obeys it. Test the code that enforces the rule, if there is any.
-- **"No test: text only" is a complete answer** for a change to content or declarations.
+- **"No test: text only" is a complete answer** for a change to content or declarations, except a declaration that decides access, secrets, deletion or a live system (a default, a policy, a list of redacted keys). Test what it does, such as a request with no key being refused. If only its value can be checked, check the one entry that matters.
+- **A rule over every file is not a copy.** Links resolve, no private path, a size limit: it repeats none of the text. Make it a lint rule or a check in `verify`; until then, keep its test. Comparing a document with the code is still two copies.
 
-| Trivial | Worth testing |
+| Trivial | Not trivial: now ask the three questions |
 | --- | --- |
 | The rendered checklist contains a sentence of its template | A value passed in reaches the output, and the branch for a missing one works. Assert the value, not the sentence around it |
 | The default is 30; the list has these 12 names | What the code does at the limit, or with the setting left out |
-| A phrase is in the guide, or a retired one is gone | Nothing about the wording. A generated copy has its one check in `verify` |
 
-A literal is right when something outside the repo already depends on it, such as links signed by an earlier release or a published wire format. Say what depends on it in the test.
+A literal is right only for a format that released versions or other systems already read or wrote, such as signed links or a wire format, where a change breaks them. Name them in the test. People or Claude reading a text don't count.
 
 ## Quality Gate Tooling
 

@@ -45,7 +45,7 @@ Use when the developer approves adding a change to a version whose dev plan is a
 1. Read the design sections the change touches and the Current Version docs for the same area, so the change is additive.
 2. Add a lettered row (`7a`, next free letter) directly after the task whose code it builds on. This is an addition, not an edit; never renumber, and never touch a row in progress. Give it a line in the Waves block, with its footprint, in the earliest wave that hasn't started and that its dependencies and footprint allow.
 3. Add a decision: why now, the contract (new fields, errors, which callers must change, that others are unchanged), quoting the developer with the time and where it was said.
-4. The new row lists code, schemas, docs, skills and tests; add a verification item naming it.
+4. The new row lists code, schemas, docs, skills and any tests it needs; add a verification item naming it.
 5. Update the design prose and every list of the decisions a section carries, in open sections only. Read each target section's banner (the skill's _Edit Discipline_): where Scope or Architecture (split layout: Scope or Design) is locked, the new decision carries the change, and the section itself is edited only after the developer unlocks it (a Lock Log entry).
 6. Search the spec for the new decision number, row id and field names: each appears everywhere it should. Tell whoever is implementing the plan where the row sits and whether the current task is affected.
 
