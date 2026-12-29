@@ -30,6 +30,26 @@ async function invoke(handler: PromptBuildHandler) {
 }
 
 describe('registerPromptContext', () => {
+  it.each([
+    ['a text', 'Rules.'],
+    ['a function', () => 'Rules.'],
+  ])(
+    'gives the agent the rules from %s',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches: "A plugin's rules never reach the agent, and nothing says so.",
+      },
+    },
+    async (_, content) => {
+      const { api, calls } = makeApi();
+      registerPromptContext(api, { content });
+      expect(await invoke(calls[0][1])).toEqual({
+        appendSystemContext: 'Rules.',
+      });
+    },
+  );
+
   it(
     'swallows and logs provider errors',
     {

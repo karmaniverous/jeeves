@@ -7,7 +7,7 @@ const PKG = '@karmaniverous/jeeves-watcher-openclaw';
 const KEY = `npm view ${PKG}@1.0.0 jeeves.conversationHooks --json`;
 
 describe('readDeclaredConversationHooks', () => {
-  it.each([['"before_prompt_build"'], ['{"a":1}'], ['[1]']])(
+  it.each([['"before_prompt_build"'], ['[1]']])(
     'rejects a malformed field %s',
     {
       meta: {

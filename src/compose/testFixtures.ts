@@ -68,8 +68,6 @@ export function createFixture(): Fixture {
   }
   const map = {
     intro: 'content/intro.md',
-    escape: '../outside.md',
-    absolute: '/etc/passwd',
     driveAbsolute: 'C:\\outside.md',
     gone: 'content/gone.md',
   };

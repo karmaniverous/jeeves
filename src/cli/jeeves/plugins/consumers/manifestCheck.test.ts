@@ -1,7 +1,7 @@
 /**
  * Tests for `checkConsumerManifest`: the installed plugin's config schema
  * (from `openclaw plugins inspect`, else its `openclaw.plugin.json`) must
- * declare each secret's plugin-config field; anything unreadable fails.
+ * be readable.
  */
 
 import { join } from 'node:path';
@@ -21,45 +21,15 @@ const ROOT = '/ext/alpha';
  *
  * @param plugin - The plugin record reported (undefined: none).
  * @param manifest - Manifest file content (undefined: unreadable).
- * @param fields - Fields to find.
  * @returns The check's promise.
  */
-function check(
-  plugin: Record<string, unknown> | undefined,
-  manifest?: string,
-  fields: string[] = ['pluginKey'],
-) {
+function check(plugin: Record<string, unknown> | undefined, manifest?: string) {
   const report = plugin ? [{ plugin: { id: ID, ...plugin } }] : [];
   const fake = fakeRunner({ [INSPECT]: ok(JSON.stringify(report)) });
-  return checkConsumerManifest(fake.runner, () => manifest, ID, fields);
+  return checkConsumerManifest(fake.runner, () => manifest, ID, ['pluginKey']);
 }
 
-const schema = { properties: { pluginKey: { type: 'string' }, other: {} } };
-
 describe('checkConsumerManifest', () => {
-  it(
-    'fails naming the fields the schema does not declare',
-    {
-      meta: {
-        harm: 'outage',
-        catches:
-          "A key is written to a field that the plugin does not declare, which makes OpenClaw's whole config invalid.",
-      },
-    },
-    async () => {
-      const result = check({ configJsonSchema: schema }, undefined, [
-        'pluginKey',
-        'aKey',
-        'bKey',
-      ]);
-      await expect(result).rejects.toThrow(
-        new ConsumerConfigError(
-          `${ID}'s openclaw.plugin.json configSchema does not declare aKey, bKey, which its jeeves.consumerConfig secrets are written to. No plugin config was written; the parent slice stays. Re-run once fixed.`,
-        ),
-      );
-    },
-  );
-
   const manifestPath = join(ROOT, 'openclaw.plugin.json');
 
   it.each<

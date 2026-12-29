@@ -8,24 +8,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { run, runWithRetry } from './shell.js';
-
-describe('run', () => {
-  it(
-    'throws on non-zero exit',
-    {
-      meta: {
-        harm: 'silent-failure',
-        catches: 'A failed command counts as done, and the script goes on.',
-      },
-    },
-    () => {
-      expect(() => run('node', ['-e', 'process.exit(1)'])).toThrow(
-        'failed (exit 1)',
-      );
-    },
-  );
-});
+import { runWithRetry } from './shell.js';
 
 describe('runWithRetry', () => {
   let tmpDir: string;

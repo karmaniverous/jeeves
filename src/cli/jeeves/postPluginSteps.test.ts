@@ -57,6 +57,20 @@ const run = (
   });
 
 describe('runPostPluginSteps', () => {
+  it(
+    'skipPatch leaves out the patch',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches: "--skip-patch still changes OpenClaw's own files.",
+      },
+    },
+    async () => {
+      await run({ skipPatch: true });
+      expect(order).toEqual(['skills']);
+    },
+  );
+
   it.each([
     ['a patch failure', report({ failed: true }), 0],
     ['a skills failure', report(), 1],

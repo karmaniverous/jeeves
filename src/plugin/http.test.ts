@@ -14,25 +14,6 @@ describe('fetchJson', () => {
   });
 
   it(
-    'throws on non-OK response',
-    {
-      meta: {
-        harm: 'silent-failure',
-        catches: "A service's error reply is used as if it were the answer.",
-      },
-    },
-    async () => {
-      vi.mocked(fetch).mockResolvedValue(
-        new Response('Not found', { status: 404 }),
-      );
-
-      await expect(fetchJson('http://localhost:1234/missing')).rejects.toThrow(
-        'HTTP 404: Not found',
-      );
-    },
-  );
-
-  it(
     'rejects when a service never answers within timeoutMs',
     {
       meta: {

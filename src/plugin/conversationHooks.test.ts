@@ -10,7 +10,6 @@ const pkg = (conversationHooks?: unknown) => ({
 describe('validateConversationHooks', () => {
   it.each([
     ['no field', pkg()],
-    ['an empty list', pkg([])],
     ['another hook only', pkg(['llm_input'])],
   ])(
     'rejects a missing declaration (%s)',

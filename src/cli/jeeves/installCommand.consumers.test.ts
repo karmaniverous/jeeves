@@ -138,6 +138,8 @@ describe('jeeves install (consumer config)', () => {
       state.fake = fakeRunner(consumerScript());
       await run('-c', cfg(), '--dry-run');
       expect(readFileSync(file(), 'utf-8')).toBe(before);
+      expect(readdirSync(paths.ws)).toEqual([]);
+      expect(readdirSync(cfg())).toEqual(['jeeves-server']);
       expect(mutations()).toEqual([]);
       expect(state.temp?.written).toEqual([]);
       const printed = out.join('\n');

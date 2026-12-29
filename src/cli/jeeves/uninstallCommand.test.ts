@@ -2,7 +2,7 @@
  * Tests for `jeeves uninstall --dry-run`: it changes nothing. Child processes are faked; no OpenClaw is touched.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Command } from '@commander-js/extra-typings';
@@ -63,6 +63,8 @@ describe('jeeves uninstall', () => {
     ws = join(dir, 'ws');
     mkdirSync(ws, { recursive: true });
     writeFileSync(join(ws, 'SOUL.md'), soul);
+    mkdirSync(join(dir, 'cfg', 'jeeves-core'), { recursive: true });
+    writeFileSync(schemaFile(), '{}');
     state.fake = fakeRunner({
       'openclaw --version': ok('OpenClaw 2026.9.6'),
       'openclaw config get plugins': [
@@ -71,6 +73,9 @@ describe('jeeves uninstall', () => {
       ],
     });
   });
+
+  const schemaFile = () =>
+    join(dir, 'cfg', 'jeeves-core', 'config.schema.json');
 
   const run = async (...args: string[]) => {
     const program = new Command().exitOverride();
@@ -100,6 +105,7 @@ describe('jeeves uninstall', () => {
         dryRun: true,
       });
       expect(readFileSync(join(ws, 'SOUL.md'), 'utf-8')).toBe(soul);
+      expect(existsSync(schemaFile())).toBe(true);
       expect(mutations()).toEqual([]);
       expect(out).toContain(
         `[dry-run] openclaw plugins uninstall ${W} --force`,

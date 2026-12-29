@@ -8,10 +8,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  DEFAULT_POST_PLUGIN_RESULT,
-  useCommandTest,
-} from './commandTestHarness.js';
+import { useCommandTest } from './commandTestHarness.js';
 import { registerInstallCommand } from './installCommand.js';
 import { fakeRunner } from './plugins/fakePorts.js';
 import type * as PluginDepsModule from './plugins/pluginDeps.js';
@@ -19,6 +16,7 @@ import { type CommandTestPorts } from './plugins/workflowTestKit.js';
 import type * as PostPluginModule from './postPluginSteps.js';
 
 const state = vi.hoisted((): CommandTestPorts => ({}));
+const postPluginSteps = vi.hoisted(() => vi.fn());
 
 vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
   const actual = await importOriginal<typeof PluginDepsModule>();
@@ -41,7 +39,7 @@ vi.mock('./plugins/pluginDeps.js', async (importOriginal) => {
 
 vi.mock('./postPluginSteps.js', async (importOriginal) => ({
   ...(await importOriginal<typeof PostPluginModule>()),
-  runPostPluginSteps: () => Promise.resolve(DEFAULT_POST_PLUGIN_RESULT),
+  runPostPluginSteps: postPluginSteps,
 }));
 
 describe('jeeves install --content-only', () => {
@@ -57,7 +55,7 @@ describe('jeeves install --content-only', () => {
       meta: {
         harm: 'unwanted-run',
         catches:
-          'install --content-only still installs plugins or changes the OpenClaw config.',
+          'install --content-only still installs plugins, patches OpenClaw or changes its config.',
       },
     },
     async () => {
@@ -67,6 +65,7 @@ describe('jeeves install --content-only', () => {
       expect(existsSync(join(paths.ws, 'SOUL.md'))).toBe(true);
       expect(existsSync(join(cfg, 'jeeves-core', 'config.json'))).toBe(true);
       expect(state.fake.calls).toEqual([]);
+      expect(postPluginSteps).not.toHaveBeenCalled();
     },
   );
 });

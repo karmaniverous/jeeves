@@ -1,6 +1,7 @@
 /**
  * Tests for `resolveConsumerConfig`: two consumers of one parent that share a
- * plugin-config field name keep their own values.
+ * plugin-config field name keep their own values, and nothing is left out
+ * without a word.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -115,6 +116,48 @@ describe('resolveConsumerConfig (sections)', () => {
       expect(out.checks).toEqual([
         { pluginId: ALPHA, fields: ['pluginKey'] },
         { pluginId: BETA, fields: ['pluginKey'] },
+      ]);
+    },
+  );
+
+  it(
+    'refuses a field the plugin does not declare',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A key under a misspelled name is ignored, and another one is generated.',
+      },
+    },
+    () => {
+      expect(() =>
+        resolveConsumerConfig(
+          [candidate(ALPHA, { key: 'pluginKey' })],
+          {},
+          undefined,
+          request({ [ALPHA]: { pluginkey: 'seed' } }),
+        ),
+      ).toThrow('declares no such secret field');
+    },
+  );
+
+  it(
+    'warns when the parent service has no config file',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          "The plugin's settings are not written because the parent service has no config, and nothing says so.",
+      },
+    },
+    () => {
+      const out = resolveConsumerConfig([candidate(ALPHA)], {}, undefined, {
+        ...request({}),
+        readTextFile: () => undefined,
+      });
+      expect(out.writes).toEqual([]);
+      expect(out.warnings).toEqual([
+        `${PATH} not found; consumers.${ALPHA} was not written.`,
       ]);
     },
   );

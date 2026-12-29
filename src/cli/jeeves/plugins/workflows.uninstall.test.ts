@@ -71,4 +71,21 @@ describe('uninstallPlugins', () => {
       expect(fake.lines().some((l) => l.includes('config unset'))).toBe(false);
     },
   );
+
+  it(
+    'fails when openclaw itself fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'uninstall takes a broken OpenClaw for one that is not installed, and reports success with the plugins still there.',
+      },
+    },
+    async () => {
+      const { deps } = setupWorkflow({ 'openclaw --version': failed('boom') });
+      await expect(uninstallPlugins(deps)).rejects.toBeInstanceOf(
+        CommandFailedError,
+      );
+    },
+  );
 });

@@ -83,6 +83,8 @@ export interface SkillsCommandPorts {
    * {@link defaultShadowSources}).
    */
   shadowSources?: readonly ShadowSource[];
+  /** Resolves OpenClaw's dist directory, throwing when none exists. */
+  resolveDist?: () => string;
 }
 
 /** Options for {@link runSkillsCommand}. */
@@ -91,8 +93,6 @@ export interface RunSkillsOptions extends SkillsCommandPorts {
   dryRun?: boolean;
   /** Explicit mode (`install` only; inferred when omitted). */
   mode?: SkillsMode;
-  /** Resolves OpenClaw's dist directory, throwing when none exists. */
-  resolveDist?: () => string;
 }
 
 /** Result of {@link runSkillsCommand}. */

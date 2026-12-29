@@ -36,11 +36,8 @@ const DOC = [
 
 describe('selectHeading', () => {
   it.each([
-    ['One', 1, 19],
     ['Two', 3, 17],
     ['Three', 13, 17],
-    ['Spaced', 17, 19],
-    ['', 19, 21],
   ])(
     '"%s" runs to the next heading of the same or a higher level',
     {

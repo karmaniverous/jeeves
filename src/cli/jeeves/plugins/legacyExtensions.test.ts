@@ -1,9 +1,12 @@
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
   findLegacyExtension,
   legacyExtensionDir,
   type LegacyFs,
+  resolveOpenClawConfigDir,
 } from './legacyExtensions.js';
 
 describe('findLegacyExtension', () => {
@@ -36,6 +39,25 @@ describe('findLegacyExtension', () => {
           pkg,
         ),
       ).toBeUndefined();
+    },
+  );
+});
+
+describe('resolveOpenClawConfigDir', () => {
+  it.each([
+    [{ OPENCLAW_STATE_DIR: '/srv/oc' }, '/srv/oc'],
+    [{ OPENCLAW_CONFIG_PATH: '/etc/oc/openclaw.json' }, '/etc/oc'],
+  ])(
+    '%j -> %s',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'With several OpenClaw installations an install deletes a plugin folder of the wrong one.',
+      },
+    },
+    (env, dir) => {
+      expect(resolveOpenClawConfigDir(env, '/home/u')).toBe(resolve(dir));
     },
   );
 });

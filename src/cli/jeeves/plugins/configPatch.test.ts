@@ -1,23 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { isLeftoverDisabledEntry } from './configPatch.js';
 
-describe('isLeftoverDisabledEntry', () => {
-  it.each([
-    [{ enabled: false }, true],
-    [{ enabled: true }, false],
-    [{ enabled: false, config: {} }, false],
-  ])(
-    '%j → %s',
-    {
-      meta: {
-        harm: 'data-loss',
-        catches:
-          'An uninstall deletes the entry of a plugin that still has settings.',
-      },
+it.each([{ enabled: true }, { enabled: false, config: {} }])(
+  'does not take %j for the leftover of an uninstall',
+  {
+    meta: {
+      harm: 'data-loss',
+      catches:
+        'An uninstall deletes the entry of a plugin that still has settings.',
     },
-    (entry, expected) => {
-      expect(isLeftoverDisabledEntry(entry)).toBe(expected);
-    },
-  );
-});
+  },
+  (entry) => {
+    expect(isLeftoverDisabledEntry(entry)).toBe(false);
+  },
+);

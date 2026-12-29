@@ -70,11 +70,64 @@ describe('withFileLock', () => {
       const old = new Date(Date.now() - 2 * STALE_MS);
       utimesSync(lockPath, old, old);
 
-      const fn = vi.fn();
-      await withFileLock(target, fn, STALE_MS);
-      expect(fn).toHaveBeenCalledTimes(1);
+      let held = false;
+      await withFileLock(
+        target,
+        () => {
+          held = existsSync(lockPath);
+        },
+        STALE_MS,
+      );
+      expect(held).toBe(true);
       expect(existsSync(lockPath)).toBe(false);
       expect(existsSync(`${lockPath}.takeover`)).toBe(false);
     },
   );
+
+  describe('while another process takes over the stale lock', () => {
+    const old = new Date(Date.now() - 2 * STALE_MS);
+    beforeEach(() => {
+      mkdirSync(`${target}.lock`);
+      utimesSync(`${target}.lock`, old, old);
+      mkdirSync(`${target}.lock.takeover`);
+    });
+
+    it(
+      'backs off',
+      {
+        meta: {
+          harm: 'data-loss',
+          catches:
+            'Two processes take over the same old lock at once, and one change is lost.',
+        },
+      },
+      async () => {
+        const fn = vi.fn();
+        await expect(withFileLock(target, fn, STALE_MS)).rejects.toMatchObject({
+          code: 'ELOCKED',
+        });
+        expect(fn).not.toHaveBeenCalled();
+      },
+    );
+
+    it(
+      'clears the takeover mark of a process that crashed',
+      {
+        meta: {
+          harm: 'outage',
+          catches:
+            'After a crash during a takeover nothing can be saved until someone deletes the mark.',
+        },
+      },
+      async () => {
+        utimesSync(`${target}.lock.takeover`, old, old);
+        const fn = vi.fn();
+        await expect(withFileLock(target, fn, STALE_MS)).rejects.toMatchObject({
+          code: 'ELOCKED',
+        });
+        await withFileLock(target, fn, STALE_MS);
+        expect(fn).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
 });

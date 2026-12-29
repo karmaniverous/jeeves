@@ -46,6 +46,21 @@ describe('getBindAddress', () => {
   );
 
   it(
+    'reads from the environment',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'Services that JEEVES_BIND_ADDRESS keeps on this machine listen on the network.',
+      },
+    },
+    () => {
+      vi.stubEnv('JEEVES_BIND_ADDRESS', '127.0.0.1');
+      expect(getBindAddress()).toBe('127.0.0.1');
+    },
+  );
+
+  it(
     'component config overrides core config',
     {
       meta: {

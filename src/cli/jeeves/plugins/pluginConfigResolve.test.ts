@@ -56,4 +56,25 @@ describe('resolvePluginConfig', () => {
       expect(res.values.every((v) => v.source === 'existing')).toBe(true);
     },
   );
+
+  it(
+    'writes a value from the --plugin-config file over the existing one',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A setting in the --plugin-config file is ignored, and the old one stays.',
+      },
+    },
+    () => {
+      const res = resolvePluginConfig(
+        withConfig({ [S]: { configRoot: '/old', apiUrl: 'http://s:1' } }),
+        [S],
+        request({ file: { server: { apiUrl: 'http://s:2' } } }),
+      );
+      expect(res.ops).toEqual([
+        { path: `plugins.entries.${S}.config.apiUrl`, value: 'http://s:2' },
+      ]);
+    },
+  );
 });

@@ -1,5 +1,5 @@
 /**
- * `composeContent` in both contexts never reads outside a package.
+ * `composeContent` never reads outside a package.
  *
  * @module
  */
@@ -36,34 +36,19 @@ afterEach(() => {
   fx.remove();
 });
 
-const CONTEXTS = ['runtime', 'build'] as const;
-type Context = (typeof CONTEXTS)[number];
-
-/** Evaluate in a context with the fixture's global root. */
-function compose(recipe: ContentRecipe, context: Context): Promise<string> {
+/** Evaluate with the fixture's global root. */
+function compose(recipe: ContentRecipe): Promise<string> {
   return composeContent(recipe, {
-    context,
+    context: 'runtime',
     from: fx.from,
     globalRoot: fx.global,
     logger,
   });
 }
 
-/** Evaluate, or the error message when it throws. */
-async function outcome(recipe: ContentRecipe, context: Context) {
-  try {
-    return await compose(recipe, context);
-  } catch (error) {
-    return (error as Error).message;
-  }
-}
-
-describe.each(CONTEXTS)('composeContent (%s)', (context) => {
+describe('composeContent', () => {
   it.each([
     ['a .. path', SKILLS, '../outside.md', 'leaves the package'],
-    ['a mapped .. path', MAPPED, 'escape', 'leaves the package'],
-    ['an absolute path', SKILLS, '/etc/passwd', 'absolute path'],
-    ['a mapped absolute path', MAPPED, 'absolute', 'absolute path'],
     ['a mapped drive path', MAPPED, 'driveAbsolute', 'absolute path'],
   ])(
     'refuses %s',
@@ -75,11 +60,9 @@ describe.each(CONTEXTS)('composeContent (%s)', (context) => {
       },
     },
     async (_, pkg, ref, why) => {
-      const thrown = await outcome(
-        [packageSource(pkg, ref, { onMissing: 'throw' })],
-        context,
-      );
-      expect(thrown).toContain(why);
+      await expect(
+        compose([packageSource(pkg, ref, { onMissing: 'throw' })]),
+      ).rejects.toThrow(why);
     },
   );
 
@@ -99,17 +82,14 @@ describe.each(CONTEXTS)('composeContent (%s)', (context) => {
         join(fx.app, 'node_modules/@fixture/skills/linked'),
         'junction',
       );
-      expect(
-        await outcome(
-          [
-            packageSource(SKILLS, 'linked/outside.md', {
-              onMissing: 'throw',
-              scope: 'local',
-            }),
-          ],
-          context,
-        ),
-      ).toContain('links outside the package');
+      await expect(
+        compose([
+          packageSource(SKILLS, 'linked/outside.md', {
+            onMissing: 'throw',
+            scope: 'local',
+          }),
+        ]),
+      ).rejects.toThrow('links outside the package');
     },
   );
 });

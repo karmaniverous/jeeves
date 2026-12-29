@@ -11,6 +11,7 @@ import { Command } from '@commander-js/extra-typings';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DRY_RUN_COMPLETE } from '../cliOutput.js';
+import type { CommandResult } from '../plugins/commandRunner.js';
 import { failed, fakeRunner, fakeTempFiles, ok } from '../plugins/fakePorts.js';
 import { registerSkillsCommand } from './skillsCli.js';
 
@@ -42,12 +43,21 @@ afterEach(() => {
   process.exitCode = undefined;
 });
 
+const MISSING = new Error('spawn openclaw ENOENT');
+const noDist = (): string => {
+  throw new Error('no dist');
+};
+
 /** Run `jeeves skills <args>` against a fake OpenClaw. */
 async function runCli(
   args: string[],
-  getResponse = ok(JSON.stringify({})),
+  getResponse: CommandResult | Error = ok(JSON.stringify({})),
+  resolveDist: () => string = noDist,
 ): Promise<{ batch: () => unknown; calls: () => string[] }> {
-  const { runner, lines } = fakeRunner({ [GET]: getResponse });
+  const { runner, lines } =
+    getResponse instanceof Error
+      ? { runner: () => Promise.reject(getResponse), lines: () => [] }
+      : fakeRunner({ [GET]: getResponse });
   const temp = fakeTempFiles();
   const program = new Command().exitOverride();
   registerSkillsCommand(program, {
@@ -57,6 +67,7 @@ async function runCli(
     error: (l) => errors.push(l),
     packageRoot: pkgRoot,
     shadowSources: [],
+    resolveDist,
   });
   await program.parseAsync([
     'node',
@@ -69,9 +80,9 @@ async function runCli(
   return { batch: temp.batch, calls: lines };
 }
 
-describe('jeeves skills install', () => {
+describe('jeeves skills', () => {
   it(
-    '--dry-run applies nothing and prints the dry-run footer',
+    'install --dry-run applies nothing and prints the dry-run footer',
     {
       meta: {
         harm: 'unwanted-run',
@@ -87,21 +98,23 @@ describe('jeeves skills install', () => {
     },
   );
 
-  it(
-    'exits non-zero when OpenClaw fails',
+  it.each([
+    ['uninstall', 'OpenClaw fails', failed('boom'), noDist],
+    ['install', 'OpenClaw is missing', MISSING, noDist],
+    ['uninstall', 'only the openclaw command is missing', MISSING, () => '/d'],
+  ])(
+    '%s exits non-zero when %s',
     {
       meta: {
         harm: 'silent-failure',
         catches:
-          'skills install exits with 0 although OpenClaw refused the change.',
+          'The command exits with 0 although it changed nothing in OpenClaw.',
       },
     },
-    async () => {
-      await runCli(['install'], failed('boom'));
+    async (action, _, response, resolveDist) => {
+      await runCli([action], response, resolveDist);
 
-      expect(errors.some((l) => l.startsWith('skills install: FAILED'))).toBe(
-        true,
-      );
+      expect(errors[0]).toContain(`skills ${action}: FAILED`);
       expect(process.exitCode).toBe(1);
     },
   );
