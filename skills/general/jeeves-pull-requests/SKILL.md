@@ -36,7 +36,7 @@ Done when the findings (or "none") are in the notes.
 - **Coverage is a map, not a target.** Read the touched files' reports to find behaviour you forgot. An uncovered branch needs no excuse, and a test only if we would mind its failure. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** Coverage tools can miss code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the report's totals for it: find out which changed paths really run, and judge them as above.
 - **No trivial tests.** In the same read, remove every test and assertion that is trivial under `jeeves-coding` ("No trivial tests"), and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, put the three questions to that code. Collapse copy-pasted cases into table-driven tests.
-- **No coverage gates.** Propose removing any you find, as `jeeves-coding` says ("Extending the tooling"). Until a human agrees, never lower, bypass or remove one, and never write a test only to meet one.
+- **No coverage gates.** Propose removing any you find, as `jeeves-coding` says ("Extending the tooling"). Until a human agrees, never lower, bypass or remove one, and never write a test only to meet one. If the right set of tests falls below it, ask and wait.
 
 Done when the notes hold the tests added, each with its bug and harm, the tests deleted, and any rule to propose. The independent reviewer then tries to get rid of each new test.
 

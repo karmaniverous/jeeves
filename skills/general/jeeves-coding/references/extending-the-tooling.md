@@ -21,7 +21,7 @@ Put the proposal to a human, and list it in the PR description.
 
 ## Removing a coverage gate
 
-A gate that fails below a coverage percentage is such an entry wherever you find one: the percentage says which code ran, not whether a bug we would mind would be caught. A coverage report on demand stays useful, for finding risky code that nothing runs. Until a human agrees, leave the gate as it is and write no test just to meet it.
+A gate that fails below a coverage percentage is such an entry wherever you find one: the percentage says which code ran, not whether a bug we would mind would be caught. A coverage report on demand stays useful, for finding risky code that nothing runs. Until a human agrees, leave the gate as it is and write no test just to meet it. If the right set of tests falls below it, ask at once and wait: the PR isn't ready while the gate fails.
 
 Say in the proposal what takes the gate's place:
 
