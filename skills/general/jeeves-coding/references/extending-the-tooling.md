@@ -1,8 +1,8 @@
 # Extending the tooling
 
-The automated checks of a repo (compiler settings, lint rules, scripts) and the list of harms a test may guard against grow and shrink with what the work shows. **A human approves each extension before it is applied.** Never add, widen or switch off one on your own judgement, and never squeeze a test into a harm that doesn't fit.
+The automated checks of a repo, whatever they are, and the list of harms a test may guard against grow and shrink with what the work shows. **A human approves each extension before it is applied.** Never add, widen or switch off one on your own judgement, and never squeeze a test into a harm that doesn't fit.
 
-A stricter type, a schema, or one source with its generated copy and the check on that copy is ordinary work and needs no such approval. Nor does a single-line lint suppression that `jeeves-coding` allows in a test.
+A stricter type, a schema, or one source with its generated copy and the check on that copy is ordinary work and needs no such approval. Nor does a suppression that `jeeves-coding` allows in a test.
 
 ## What starts a proposal
 
@@ -48,4 +48,4 @@ The work goes on without the extension, and the PR says so. Keep a test that ear
    - **A harm** goes in the repo's agent instructions: a name, one sentence on what it means, and the bug that prompted it. A kind of bug that the human doesn't mind goes beside it in the same form.
 2. **In what several repos share** (common tooling or instructions) only once several of them have added the same extension. Moving it there needs a human's approval too, and the local copies then go.
 
-The repo's own instructions for agents say how its tooling is extended. Where they don't, ask when you make the proposal.
+How a check is written, and how a test states its harm and its bug, is for the repo's own instructions to say. Where they don't, ask when you make the proposal, and state the harm and the bug in the PR. Where the repo has no agent instructions, propose starting them with the first harm, or the first kind of bug a human doesn't mind.

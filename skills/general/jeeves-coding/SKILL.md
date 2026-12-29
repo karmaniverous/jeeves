@@ -57,15 +57,15 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 ### Adequate coverage
 
-**Coverage is adequate when the repo's automated checks together catch the bugs we would really mind, with a test only where no other check can.** It is the least we need, not full coverage. Every test has to be run, read and changed for as long as it exists. Before writing or judging one, read the repo's agent instructions, such as `AGENTS.md`: they may add harms, and kinds of bug a human doesn't mind. Then ask in this order:
+**Coverage is adequate when the repo's automated checks together catch the bugs we would really mind, with a test only where no other check can.** It is the least we need, not full coverage. Every test has to be run, read and changed for as long as it exists. Before writing or judging one, read the repo's agent instructions (such as `AGENTS.md`), if any: they may add harms, and kinds of bug a human doesn't mind. Then ask in this order:
 
-1. **Would another automated check catch the bug?** The compiler, lint, the build: a bug one of them catches does NOT belong in a test. Nor does one that a library or another test guards.
+1. **Would another automated check catch the bug?** Whatever the repo has, such as a compiler or a linter: a bug it catches does NOT belong in a test. Nor does one that a library or another test guards.
 2. **What bug would the test catch?** If you can't say it in one concrete sentence, write no test.
 3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, ask a human. Until the answer comes, write one only for access, secrets, deleting data and changes to live systems.
 
 A test earns its place when nothing else catches the bug, you can name it, and we would mind it. Name the bug and the harm for each new test, or group of cases for one bug, where the repo's instructions say, or else in the PR.
 
-- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would replace them all: a lint rule, a stricter type, a schema, or one source with any copy generated from it. A new lint rule, check or category of harm needs a human's approval first. For that and for unclear harms, see [extending the tooling](references/extending-the-tooling.md).
+- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would replace them all: an automated rule, a stricter type, a schema, or one source with any copy generated from it. A new rule, check or category of harm needs a human's approval first. For that and for unclear harms, see [extending the tooling](references/extending-the-tooling.md).
 - **No coverage gates.** A percentage says which code ran, not whether a bug we would mind would be caught. Don't add one; propose removing any you find (see there).
 - **One test per behaviour**, at the level where it matters, not per module or layer.
 - **Look for tests to delete** in the files you touch. Removing many tests is worth letting a bug through now and then; removing one test is not worth a bug we would mind.
@@ -75,7 +75,7 @@ A test earns its place when nothing else catches the bug, you can name it, and w
 **Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then, unless excepted below, it is trivial, such as a test that a phrase is in a guide, or gone from it: don't write it, and remove it from the files you touch. Before removing one, list the values it happens to check, such as a name filled into a text, and check any that earns a test by itself. Keep one source instead, in this order:
 
 1. **Drop the second copy** and point to the source. A guide names `--help`, not each command.
-2. **If the copy has to exist, generate it.** A script writes it from the source, and nobody edits it by hand. One automated check runs the script and fails when the result differs from the committed copy.
+2. **If the copy has to exist, generate it.** A script writes it from the source, and nobody edits it by hand. One check runs the script and fails when the result differs from the committed copy.
 
 Never keep two hand-written copies with a test between them (a guide's command table and the CLI).
 
@@ -84,9 +84,9 @@ Content is what someone wrote down, not what code works out: the wording of a sk
 - **Failing when the content changes is not a reason to keep a test.** The diff already shows the edit. The bug has to be code doing the wrong thing.
 - **A safety rule in a prompt or skill is content too.** A test that its sentence is there doesn't show that anything obeys it. Test the code that enforces the rule.
 - **"No test: text only" is a complete answer** for a change to content or declarations, except a declaration that decides access, secrets, deleting data or changing live systems (a policy, an auth default, redacted keys). Test what it does, such as a request with no key being refused. If only its value can be checked, check the one entry that matters.
-- **A rule over every file is not a copy.** Links resolve, no private path, a size limit: it repeats none of the text. Propose it as a lint rule or other check, or make it a test if it earns one. Comparing a document with the code is still two copies.
+- **A rule over every file is not a copy.** Links resolve, no private path, a size limit: it repeats none of the text. Propose it as an automated check, or make it a test if it earns one. Comparing a document with the code is still two copies.
 
-Not trivial, so ask the three questions: whether a value passed in reaches the output, and what the code does at a limit or with a setting left out.
+These are not trivial, so put the three questions to them: a test that a value passed in reaches the output, and one of what the code does at a limit or with a setting left out.
 
 A copied literal is otherwise right only for a format that released versions or other systems read or wrote, such as signed links, where a change breaks them. Name them in the test. People or Claude reading a text don't count.
 
