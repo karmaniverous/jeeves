@@ -64,17 +64,21 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 2. **What bug would the test catch?** Say it in one sentence. If you can't, there is no test to write.
 3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, write no test, except for access, secrets, deleting data and changes to live systems: there, write it.
 
-- **Turn a category of tests into a rule.** When the same kind of test keeps coming up, ask which lint rule, stricter type, schema or generated file would make the whole category unnecessary. One rule beats many tests. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
+- **Turn a category of tests into a rule.** When the same kind of test keeps coming up, ask what would make the whole category unnecessary: a lint rule, a stricter type, a schema, or one source with any copy generated from it. One rule beats many tests. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
 - **One test per behaviour**, at the level where it matters, not one per module or per layer it passes through.
 - **Look for tests to delete** in the files you touch. A smaller suite that guards the same bugs is a better one.
 
 ### No trivial tests
 
-**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then it is trivial: don't write it, and remove it where you find it. Keep one copy, and generate or link the other.
+**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then it is trivial: don't write it, and remove it where you find it. Keep one source instead, in this order:
+
+1. **Drop the second copy** and point to the source. A guide names `--help` rather than repeating the command table.
+2. **If the copy has to exist, generate it.** A script writes it from the source, as an API reference is written from the schemas, and nobody edits it by hand. One check in `verify` runs the script and fails when the result differs from the committed copy.
+
+Never keep two hand-written copies with a test between them, such as a command table in a guide compared with the CLI: someone still has to edit both.
 
 Content here is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
 
-- **The second copy needn't be in the test.** A test that compares two hand-written files, such as a command table in a guide and the CLI, still makes someone edit both. Generate the table, or point to `--help`.
 - **Failing when the content changes is not a reason to keep a test.** Every copy does that. Name the bug the test would catch: it has to be code doing the wrong thing, not "someone edited the text". The diff already shows the edit.
 - **A safety rule in a prompt or skill is content too.** A test that its sentence is there doesn't show that anything obeys it. Test the code that enforces the rule, if there is any.
 - **"No test: text only" is a complete answer** for a change to content or declarations.
@@ -83,7 +87,7 @@ Content here is what someone wrote down rather than what code works out: the wor
 | --- | --- |
 | The rendered checklist contains a sentence of its template | A value passed in reaches the output, and the branch for a missing one works. Assert the value, not the sentence around it |
 | The default is 30; the list has these 12 names | What the code does at the limit, or with the setting left out |
-| A phrase is in the guide, or a retired one is gone | A generated file is up to date with its source, where one command refreshes it |
+| A phrase is in the guide, or a retired one is gone | Nothing about the wording. A generated copy has its one check in `verify` |
 
 A literal is right when something outside the repo already depends on it, such as links signed by an earlier release or a published wire format. Say what depends on it in the test.
 
