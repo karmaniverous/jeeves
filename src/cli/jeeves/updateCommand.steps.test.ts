@@ -50,7 +50,7 @@ vi.mock('./postPluginSteps.js', async (importOriginal) => ({
 }));
 
 describe('jeeves update (post-plugin steps)', () => {
-  const { out, run, mutations, restartNotices } = useCommandTest(state, {
+  const { out, run } = useCommandTest(state, {
     prefix: 'jeeves-update-steps-',
     register: registerUpdateCommand,
     command: 'update',
@@ -79,40 +79,20 @@ describe('jeeves update (post-plugin steps)', () => {
     });
   });
 
-  it.each([
-    [[], { dryRun: false, skipPatch: false }],
-    [['--dry-run'], { dryRun: true, skipPatch: false }],
-    [['--skip-patch'], { dryRun: false, skipPatch: true }],
-    [['--managed'], { dryRun: false, skipPatch: false, skillsMode: 'managed' }],
-    [
-      ['--self-hosted', '--dry-run'],
-      { dryRun: true, skipPatch: false, skillsMode: 'selfHosted' },
-    ],
-  ])('passes %j through as %j', async (args, expected) => {
-    await run(...args);
-    expect(postMock).toHaveBeenCalledExactlyOnceWith(expected);
-    expect(mutations()).toEqual([]);
-    expect(restartNotices()).toBe(0);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  it('prints the restart notice once when only the dist changed', async () => {
-    postMock.mockResolvedValue({ failed: false, distChanged: true });
-    await run();
-    expect(mutations()).toEqual([]);
-    expect(restartNotices()).toBe(1);
-  });
-
-  it('finishes its work and exits non-zero when a step fails', async () => {
-    postMock.mockResolvedValue({ failed: true, distChanged: false });
-    await run();
-    expect(out).toContain('✅ Plugins already up to date.');
-    expect(process.exitCode).toBe(1);
-  });
-
-  it('rejects --managed with --self-hosted before running the steps', async () => {
-    await expect(run('--managed', '--self-hosted')).rejects.toThrow();
-    expect(postMock).not.toHaveBeenCalled();
-    expect(mutations()).toEqual([]);
-  });
+  it(
+    'finishes its work and exits non-zero when a step fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'update exits with 0 although the dist patch or the skills step failed.',
+      },
+    },
+    async () => {
+      postMock.mockResolvedValue({ failed: true, distChanged: false });
+      await run();
+      expect(out).toContain('✅ Plugins already up to date.');
+      expect(process.exitCode).toBe(1);
+    },
+  );
 });

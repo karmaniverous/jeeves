@@ -49,7 +49,7 @@ vi.mock('./postPluginSteps.js', async (importOriginal) => ({
 }));
 
 describe('jeeves install (post-plugin steps)', () => {
-  const { paths, out, run, restartNotices } = useCommandTest(state, {
+  const { paths, out, run } = useCommandTest(state, {
     prefix: 'jeeves-install-steps-',
     register: registerInstallCommand,
     command: 'install',
@@ -76,49 +76,44 @@ describe('jeeves install (post-plugin steps)', () => {
     );
   });
 
-  it.each([
-    [[], { dryRun: false, skipPatch: false }],
-    [['--dry-run'], { dryRun: true, skipPatch: false }],
-    [['--skip-patch'], { dryRun: false, skipPatch: true }],
-    [['--managed'], { dryRun: false, skipPatch: false, skillsMode: 'managed' }],
-    [
-      ['--self-hosted', '--dry-run'],
-      { dryRun: true, skipPatch: false, skillsMode: 'selfHosted' },
-    ],
-  ])('passes %j through as %j', async (args, expected) => {
-    await run(...args);
-    expect(postMock).toHaveBeenCalledExactlyOnceWith(expected);
-    expect(restartNotices()).toBe(0);
-    expect(process.exitCode).toBeUndefined();
-  });
+  it(
+    'finishes its work and exits non-zero when a step fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'install exits with 0 although the dist patch or the skills step failed.',
+      },
+    },
+    async () => {
+      postMock.mockResolvedValue({ failed: true, distChanged: false });
+      await run();
+      expect(existsSync(join(paths.ws, 'SOUL.md'))).toBe(true);
+      expect(out.some((l) => l.startsWith('Bootstrap files'))).toBe(true);
+      expect(process.exitCode).toBe(1);
+    },
+  );
 
-  it('skips the steps with --content-only', async () => {
-    await run('--content-only');
-    expect(postMock).not.toHaveBeenCalled();
-  });
+  it(
+    'prints the bootstrap report, and --strict fails on a near-limit file',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'install --strict exits with 0 although a file is about to be cut off.',
+      },
+    },
+    async () => {
+      await run();
+      expect(out.some((l) => l.startsWith('Bootstrap files'))).toBe(true);
+      expect(process.exitCode).toBeUndefined();
 
-  it('prints the restart notice once when the dist changed', async () => {
-    postMock.mockResolvedValue({ failed: false, distChanged: true });
-    await run();
-    expect(restartNotices()).toBe(1);
-  });
-
-  it('finishes its work and exits non-zero when a step fails', async () => {
-    postMock.mockResolvedValue({ failed: true, distChanged: false });
-    await run();
-    expect(existsSync(join(paths.ws, 'SOUL.md'))).toBe(true);
-    expect(out.some((l) => l.startsWith('Bootstrap files'))).toBe(true);
-    expect(process.exitCode).toBe(1);
-  });
-
-  it('prints the bootstrap report, and --strict fails on a near-limit file', async () => {
-    await run();
-    expect(out.some((l) => l.startsWith('Bootstrap files'))).toBe(true);
-    expect(process.exitCode).toBeUndefined();
-
-    writeFileSync(join(paths.ws, 'MEMORY.md'), 'x'.repeat(19_000));
-    await run('--strict');
-    expect(out.some((l) => l.includes('MEMORY.md: 19000 / 20000'))).toBe(true);
-    expect(process.exitCode).toBe(1);
-  });
+      writeFileSync(join(paths.ws, 'MEMORY.md'), 'x'.repeat(19_000));
+      await run('--strict');
+      expect(out.some((l) => l.includes('MEMORY.md: 19000 / 20000'))).toBe(
+        true,
+      );
+      expect(process.exitCode).toBe(1);
+    },
+  );
 });

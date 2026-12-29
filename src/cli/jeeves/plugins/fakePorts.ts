@@ -7,11 +7,7 @@
  * @module
  */
 
-import type {
-  CommandResult,
-  CommandRunner,
-  CommandRunOptions,
-} from './commandRunner.js';
+import type { CommandResult, CommandRunner } from './commandRunner.js';
 import type { PrivateTempFiles } from './privateTempFile.js';
 
 /** A recorded call. */
@@ -20,8 +16,6 @@ export interface RecordedCall {
   command: string;
   /** Argument vector. */
   args: string[];
-  /** Run options, when given. */
-  options?: CommandRunOptions;
 }
 
 /** Scripted runner plus its call log. */
@@ -60,8 +54,8 @@ export function fakeRunner(
 ): FakeRunner {
   const calls: RecordedCall[] = [];
   const counters = new Map<string, number>();
-  const runner: CommandRunner = (command, args, options) => {
-    calls.push({ command, args: [...args], ...(options ? { options } : {}) });
+  const runner: CommandRunner = (command, args) => {
+    calls.push({ command, args: [...args] });
     const line = [command, ...args].join(' ');
     const key: string | undefined = Object.keys(script)
       .filter((k) => line.startsWith(k))
@@ -87,12 +81,10 @@ export interface FakeTempFiles {
   files: PrivateTempFiles;
   /** Files written, in order. */
   written: { path: string; content: string }[];
-  /** Directories restricted. */
-  restricted: string[];
   /** Directories removed. */
   removed: string[];
-  /** Parsed content of the n-th written batch file (default: last). */
-  batch: (n?: number) => unknown;
+  /** Parsed content of the last batch file written. */
+  batch: () => unknown;
 }
 
 /**
@@ -103,15 +95,11 @@ export interface FakeTempFiles {
  */
 export function fakeTempFiles(restrictProblem?: string): FakeTempFiles {
   const written: { path: string; content: string }[] = [];
-  const restricted: string[] = [];
   const removed: string[] = [];
   let n = 0;
   const files: PrivateTempFiles = {
     makePrivateDir: () => `/tmp/jeeves-${String(++n)}`,
-    restrictDir: (dir) => {
-      restricted.push(dir);
-      return Promise.resolve(restrictProblem);
-    },
+    restrictDir: () => Promise.resolve(restrictProblem),
     writeNewFile: (path, content) => {
       written.push({ path: path.replace(/\\/g, '/'), content });
     },
@@ -122,10 +110,9 @@ export function fakeTempFiles(restrictProblem?: string): FakeTempFiles {
   return {
     files,
     written,
-    restricted,
     removed,
-    batch: (i) => {
-      const entry = i === undefined ? written.at(-1) : written[i];
+    batch: () => {
+      const entry = written.at(-1);
       return entry ? (JSON.parse(entry.content) as unknown) : undefined;
     },
   };

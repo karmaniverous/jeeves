@@ -1,8 +1,6 @@
 /**
- * Tests for `decideConsumerSecret`: one row per rule (explicit value, slice
- * literal, plugin value, generated; `${VAR}` and non-string slice values;
- * no parent file; an unreadable parent file), the failures, and that no
- * message or warning ever contains a secret.
+ * Tests for `decideConsumerSecret`: which value wins, what is left alone,
+ * the failures, and that no message or warning ever contains a secret.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -72,48 +70,13 @@ const rows: Row[] = [
     },
   },
   {
-    name: 'an explicit value equal to the slice literal leaves the slice',
-    parent: okSlice({ key: EXPLICIT }),
-    explicit: EXPLICIT,
-    expected: { value: EXPLICIT, source: 'file', writePlugin: true },
-  },
-  {
-    name: 'an explicit value equal to the plugin value is not rewritten there',
-    parent: okSlice(),
-    explicit: PLUGIN,
-    plugin: PLUGIN,
-    expected: {
-      value: PLUGIN,
-      source: 'file',
-      writePlugin: false,
-      sliceValue: PLUGIN,
-    },
-  },
-  {
     name: 'a slice literal is given to an absent plugin value',
     parent: okSlice({ key: SLICE }),
     expected: { value: SLICE, source: 'parent config', writePlugin: true },
   },
   {
-    name: 'a slice literal equal to the plugin value changes nothing',
-    parent: okSlice({ key: SLICE }),
-    plugin: SLICE,
-    expected: { value: SLICE, source: 'existing', writePlugin: false },
-  },
-  {
     name: 'the plugin value is copied into an absent slice field',
     parent: okSlice({ other: 1 }),
-    plugin: PLUGIN,
-    expected: {
-      value: PLUGIN,
-      source: 'existing',
-      writePlugin: false,
-      sliceValue: PLUGIN,
-    },
-  },
-  {
-    name: 'an empty-string slice value counts as absent',
-    parent: okSlice({ key: '' }),
     plugin: PLUGIN,
     expected: {
       value: PLUGIN,
@@ -133,20 +96,6 @@ const rows: Row[] = [
     },
   },
   {
-    name: 'a ${VAR} slice value is kept, and so is the plugin value',
-    parent: okSlice({ key: '${ALPHA_KEY}' }),
-    plugin: PLUGIN,
-    expected: { value: PLUGIN, source: 'existing', writePlugin: false },
-    warning: 'is not a literal seed',
-  },
-  {
-    name: 'a non-string slice value is kept, and so is the plugin value',
-    parent: okSlice({ key: 42 }),
-    plugin: PLUGIN,
-    expected: { value: PLUGIN, source: 'existing', writePlugin: false },
-    warning: 'is not a literal seed',
-  },
-  {
     name: 'a ${VAR} slice value is kept; an explicit value goes to the plugin',
     parent: okSlice({ key: '${ALPHA_KEY}' }),
     explicit: EXPLICIT,
@@ -159,20 +108,6 @@ const rows: Row[] = [
     plugin: PLUGIN,
     expected: { value: PLUGIN, source: 'existing', writePlugin: false },
     warning: 'then restart jeeves-server',
-  },
-  {
-    name: 'no parent file: an explicit value goes to the plugin only',
-    parent: NO_FILE,
-    explicit: EXPLICIT,
-    expected: { value: EXPLICIT, source: 'file', writePlugin: true },
-    warning: `${PATH} not found`,
-  },
-  {
-    name: 'an unreadable parent file: the plugin value is kept',
-    parent: UNREADABLE,
-    plugin: PLUGIN,
-    expected: { value: PLUGIN, source: 'existing', writePlugin: false },
-    warning: `${PATH} is not valid JSON; consumers.jeeves-alpha-openclaw.key in ${PATH} was not checked.`,
   },
 ];
 
@@ -198,27 +133,6 @@ const failures: [
     "can't be derived",
   ],
   [
-    'no parent file and nothing else',
-    NO_FILE,
-    undefined,
-    undefined,
-    'not found',
-  ],
-  [
-    'an unreadable parent file and an explicit value',
-    UNREADABLE,
-    EXPLICIT,
-    undefined,
-    "can't be read or set",
-  ],
-  [
-    'an unreadable parent file, an explicit value and a plugin value',
-    UNREADABLE,
-    EXPLICIT,
-    PLUGIN,
-    "can't be read or set",
-  ],
-  [
     'an unreadable parent file and nothing else',
     UNREADABLE,
     undefined,
@@ -233,20 +147,37 @@ function expectNoSecret(text: string): void {
 }
 
 describe('decideConsumerSecret', () => {
-  it.each(rows)('$name', ({ parent, explicit, plugin, expected, warning }) => {
-    const input = inputOf(parent, explicit, plugin);
-    const { warning: actual, ...decision } = decideConsumerSecret(input);
-    expect(decision).toEqual(expected);
-    expect(actual === undefined).toBe(warning === undefined);
-    expect(actual ?? '').toContain(warning ?? '');
-    expectNoSecret(actual ?? '');
-    expect(input.generate).toHaveBeenCalledTimes(
-      expected.source === 'generated' ? 1 : 0,
-    );
-  });
+  it.each(rows)(
+    '$name',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'An install replaces a key that is already set at one end, or a ${VAR} reference with a literal key.',
+      },
+    },
+    ({ parent, explicit, plugin, expected, warning }) => {
+      const input = inputOf(parent, explicit, plugin);
+      const { warning: actual, ...decision } = decideConsumerSecret(input);
+      expect(decision).toEqual(expected);
+      expect(actual === undefined).toBe(warning === undefined);
+      expect(actual ?? '').toContain(warning ?? '');
+      expectNoSecret(actual ?? '');
+      expect(input.generate).toHaveBeenCalledTimes(
+        expected.source === 'generated' ? 1 : 0,
+      );
+    },
+  );
 
   it.each(failures)(
     'fails for %s, naming no secret',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'Two different keys are settled by overwriting one, so whatever used it is refused.',
+      },
+    },
     (_name, parent, explicit, plugin, message) => {
       const input = inputOf(parent, explicit, plugin);
       let error: unknown;

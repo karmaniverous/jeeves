@@ -19,10 +19,20 @@ function listenerCounts(): Record<string, number> {
 }
 
 describe('library import hygiene', () => {
-  it('registers no process signal or exit handlers', async () => {
-    const before = listenerCounts();
-    const lib = await import('./index.js');
-    expect(Object.keys(lib).length).toBeGreaterThan(0);
-    expect(listenerCounts()).toEqual(before);
-  });
+  it(
+    'registers no process signal or exit handlers',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          'Loading the package installs a signal handler, so a service no longer stops, or stops without cleaning up.',
+      },
+    },
+    async () => {
+      const before = listenerCounts();
+      const lib = await import('./index.js');
+      expect(Object.keys(lib).length).toBeGreaterThan(0);
+      expect(listenerCounts()).toEqual(before);
+    },
+  );
 });

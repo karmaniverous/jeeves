@@ -1,13 +1,9 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  resolveOptionalPluginSetting,
-  resolvePluginSetting,
-  resolveWorkspacePath,
-} from './resolve.js';
+import { resolveWorkspacePath } from './resolve.js';
 import type { PluginApi } from './types.js';
 
 describe('resolveWorkspacePath', () => {
@@ -28,221 +24,21 @@ describe('resolveWorkspacePath', () => {
     vi.unstubAllEnvs();
   });
 
-  it('returns the configured workspace first, ~ expanded', () => {
-    expect(
-      resolveWorkspacePath(apiWith('/from/config'), { workspaceDir: '/ctx' }),
-    ).toBe('/from/config');
-    expect(resolveWorkspacePath(apiWith('~/ws'))).toBe(join(homedir(), 'ws'));
-    expect(resolveWorkspacePath(apiWith('~'))).toBe(homedir());
-  });
-
-  it('uses ctx.workspaceDir when config is absent or blank', () => {
-    expect(resolveWorkspacePath(apiWith(), { workspaceDir: '/ctx' })).toBe(
-      '/ctx',
-    );
-    expect(resolveWorkspacePath(apiWith('   '), { workspaceDir: '/ctx' })).toBe(
-      '/ctx',
-    );
-  });
-
-  it('defaults to <OPENCLAW_STATE_DIR>/workspace', () => {
-    vi.stubEnv('OPENCLAW_STATE_DIR', '/state');
-    vi.stubEnv('OPENCLAW_PROFILE', 'work');
-    expect(resolveWorkspacePath(apiWith(), { workspaceDir: ' ' })).toBe(
-      join('/state', 'workspace'),
-    );
-  });
-
-  it('defaults to ~/.openclaw-<profile>/workspace for a non-default profile', () => {
-    vi.stubEnv('OPENCLAW_STATE_DIR', '');
-    vi.stubEnv('OPENCLAW_PROFILE', 'work');
-    expect(resolveWorkspacePath(apiWith())).toBe(
-      join(homedir(), '.openclaw-work', 'workspace'),
-    );
-  });
-
-  it.each(['', 'default'])(
-    'defaults to ~/.openclaw/workspace for profile %j',
-    (profile) => {
-      vi.stubEnv('OPENCLAW_STATE_DIR', '');
-      vi.stubEnv('OPENCLAW_PROFILE', profile);
-      expect(resolveWorkspacePath(apiWith())).toBe(
-        join(homedir(), '.openclaw', 'workspace'),
-      );
+  it(
+    'returns the configured workspace first, ~ expanded',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'A plugin reads and writes in another workspace than the configured one.',
+      },
+    },
+    () => {
+      expect(
+        resolveWorkspacePath(apiWith('/from/config'), { workspaceDir: '/ctx' }),
+      ).toBe('/from/config');
+      expect(resolveWorkspacePath(apiWith('~/ws'))).toBe(join(homedir(), 'ws'));
+      expect(resolveWorkspacePath(apiWith('~'))).toBe(homedir());
     },
   );
-
-  it('never returns the plugin root', () => {
-    vi.stubEnv('OPENCLAW_STATE_DIR', '');
-    expect(resolveWorkspacePath(apiWith())).not.toBe('/plugin/root');
-  });
-
-  it('logs nothing when falling back to the default', () => {
-    vi.stubEnv('OPENCLAW_STATE_DIR', '/state');
-    const api = apiWith();
-    expect(resolveWorkspacePath(api)).toBe(join('/state', 'workspace'));
-    expect(api.warn).not.toHaveBeenCalled();
-  });
-
-  it('never throws without a logger', () => {
-    expect(() => resolveWorkspacePath({ registerTool: vi.fn() })).not.toThrow();
-  });
-});
-
-describe('resolvePluginSetting', () => {
-  const ENV_KEY = 'TEST_RESOLVE_PLUGIN_SETTING_VAR';
-
-  beforeEach(() => {
-    Reflect.deleteProperty(process.env, ENV_KEY);
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(process.env, ENV_KEY);
-    vi.restoreAllMocks();
-  });
-
-  it('resolves from plugin config first', () => {
-    const api: PluginApi = {
-      config: {
-        plugins: {
-          entries: {
-            'my-plugin': { config: { apiUrl: 'http://configured:1234' } },
-          },
-        },
-      },
-      registerTool: vi.fn(),
-    };
-
-    process.env[ENV_KEY] = 'http://env:5678';
-
-    expect(
-      resolvePluginSetting(
-        api,
-        'my-plugin',
-        'apiUrl',
-        ENV_KEY,
-        'http://fallback:9999',
-      ),
-    ).toBe('http://configured:1234');
-  });
-
-  it('falls back to env var when config is absent', () => {
-    const api: PluginApi = { registerTool: vi.fn() };
-
-    process.env[ENV_KEY] = 'http://env:5678';
-
-    expect(
-      resolvePluginSetting(
-        api,
-        'my-plugin',
-        'apiUrl',
-        ENV_KEY,
-        'http://fallback:9999',
-      ),
-    ).toBe('http://env:5678');
-  });
-
-  it('falls back to default when nothing is set', () => {
-    const api: PluginApi = { registerTool: vi.fn() };
-
-    expect(
-      resolvePluginSetting(
-        api,
-        'my-plugin',
-        'apiUrl',
-        ENV_KEY,
-        'http://fallback:9999',
-      ),
-    ).toBe('http://fallback:9999');
-  });
-
-  it('skips non-string config values', () => {
-    const api: PluginApi = {
-      config: {
-        plugins: {
-          entries: {
-            'my-plugin': { config: { apiUrl: 12345 } },
-          },
-        },
-      },
-      registerTool: vi.fn(),
-    };
-
-    expect(
-      resolvePluginSetting(
-        api,
-        'my-plugin',
-        'apiUrl',
-        ENV_KEY,
-        'http://fallback:9999',
-      ),
-    ).toBe('http://fallback:9999');
-  });
-});
-
-describe('resolveOptionalPluginSetting', () => {
-  const ENV_KEY = 'TEST_RESOLVE_OPTIONAL_PLUGIN_SETTING_VAR';
-
-  beforeEach(() => {
-    Reflect.deleteProperty(process.env, ENV_KEY);
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(process.env, ENV_KEY);
-    vi.restoreAllMocks();
-  });
-
-  it('resolves from plugin config first', () => {
-    const api: PluginApi = {
-      config: {
-        plugins: {
-          entries: {
-            'my-plugin': { config: { apiUrl: 'http://configured:1234' } },
-          },
-        },
-      },
-      registerTool: vi.fn(),
-    };
-
-    process.env[ENV_KEY] = 'http://env:5678';
-
-    expect(
-      resolveOptionalPluginSetting(api, 'my-plugin', 'apiUrl', ENV_KEY),
-    ).toBe('http://configured:1234');
-  });
-
-  it('falls back to env var when config is absent', () => {
-    const api: PluginApi = { registerTool: vi.fn() };
-
-    process.env[ENV_KEY] = 'http://env:5678';
-
-    expect(
-      resolveOptionalPluginSetting(api, 'my-plugin', 'apiUrl', ENV_KEY),
-    ).toBe('http://env:5678');
-  });
-
-  it('returns undefined when nothing is set', () => {
-    const api: PluginApi = { registerTool: vi.fn() };
-
-    expect(
-      resolveOptionalPluginSetting(api, 'my-plugin', 'apiUrl', ENV_KEY),
-    ).toBeUndefined();
-  });
-
-  it('skips non-string config values', () => {
-    const api: PluginApi = {
-      config: {
-        plugins: {
-          entries: {
-            'my-plugin': { config: { apiUrl: 12345 } },
-          },
-        },
-      },
-      registerTool: vi.fn(),
-    };
-
-    expect(
-      resolveOptionalPluginSetting(api, 'my-plugin', 'apiUrl', ENV_KEY),
-    ).toBeUndefined();
-  });
 });

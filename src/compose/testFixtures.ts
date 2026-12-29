@@ -1,7 +1,7 @@
 /**
  * Test fixtures for `composeContent`: a temporary installation with a
  * global root and a local app, holding a Markdown-only content package
- * (`SKILL.md` folders, no map) and one with a `jeeves.content` map. Writes
+ * (no map) and one with a `jeeves.content` map. Writes
  * under the OS temp directory; used by tests only.
  *
  * @module
@@ -18,37 +18,6 @@ import type { ContentLogger } from './types.js';
 export const SKILLS = '@fixture/skills';
 /** Package with a `jeeves.content` map. */
 export const MAPPED = '@fixture/mapped';
-
-/** The skill file both copies of {@link SKILLS} ship, by origin. */
-export function skillText(origin: string): string {
-  return [
-    '---',
-    'name: alpha',
-    'description: Alpha.',
-    '---',
-    `# Alpha (${origin})`,
-    '',
-    'Intro.',
-    '',
-    '## Usage ##',
-    '',
-    'Use it.',
-    '',
-    '```md',
-    '# Not a heading',
-    '## Usage',
-    '```',
-    '',
-    '### Detail',
-    '',
-    'Detail text.',
-    '',
-    '## Limits',
-    '',
-    'None.',
-    '',
-  ].join('\n');
-}
 
 /** A fixture installation. */
 export interface Fixture {
@@ -92,7 +61,6 @@ export function createFixture(): Fixture {
     ['local', 'app/node_modules/@fixture/skills'],
   ] as const) {
     pkg(dir, SKILLS);
-    write(join(dir, 'skills/alpha/SKILL.md'), skillText(origin));
     write(
       join(dir, 'skills/alpha/references/notes.md'),
       `Notes (${origin}).\n`,
@@ -104,16 +72,8 @@ export function createFixture(): Fixture {
     absolute: '/etc/passwd',
     driveAbsolute: 'C:\\outside.md',
     gone: 'content/gone.md',
-    notAString: 42,
-    empty: '',
   };
   pkg('app/node_modules/@fixture/mapped', MAPPED, { jeeves: { content: map } });
-  for (const dir of ['global', 'app/node_modules']) {
-    pkg(`${dir}/@fixture/odd-map`, '@fixture/odd-map', {
-      jeeves: { content: ['a.md'] },
-    });
-    write(`${dir}/@fixture/odd-map/a.md`, 'A.\n');
-  }
   write(
     'app/node_modules/@fixture/mapped/content/intro.md',
     'Intro (local).\n',
@@ -125,7 +85,6 @@ export function createFixture(): Fixture {
   write('app/node_modules/outside.md', 'Outside.\n');
   write('global/outside.md', 'Outside.\n');
   pkg('app', 'app');
-  write('app/content/local.md', '---\ntitle: x\n---\nLocal part.\n');
   write('app/src/index.js', '');
   return {
     root,

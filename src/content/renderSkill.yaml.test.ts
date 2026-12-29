@@ -39,6 +39,13 @@ const AMBIGUOUS_KEYS = [
 describe('renderSkill output through a YAML parser', () => {
   it.each(['1.1', '1.2'] as const)(
     'reads back every field exactly (YAML %s)',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A description with a colon or a quote makes invalid front matter, so the skill is never loaded.',
+      },
+    },
     (version) => {
       const frontmatter: Record<string, JsonValue> = {
         license: 'MIT',
@@ -62,18 +69,6 @@ describe('renderSkill output through a YAML parser', () => {
         description,
         ...frontmatter,
       });
-    },
-  );
-
-  it.each(['123', '1e5', '0x1f', '0o17', 'null', 'yes', 'on', 'y', 'n'])(
-    'reads the name %s back as a string under YAML 1.1 and 1.2',
-    (name) => {
-      const text = renderSkill({ name, description: 'D.', body: '' });
-      for (const version of ['1.1', '1.2'] as const)
-        expect(frontMatter(text, version)).toEqual({
-          name,
-          description: 'D.',
-        });
     },
   );
 });

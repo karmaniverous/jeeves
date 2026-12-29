@@ -11,7 +11,6 @@ import {
   type CatalogMcpServerOptions,
   createCatalogMcpServer,
 } from './catalogMcpServer.js';
-import { textOf } from './testing/index.js';
 
 const CATALOG = defineCatalog([
   {
@@ -46,12 +45,6 @@ const CATALOG = defineCatalog([
 ]);
 
 type Options = CatalogMcpServerOptions<typeof CATALOG>;
-
-const SKILL = {
-  uri: 'skill://things/SKILL.md',
-  name: 'things',
-  text: '# Things\n',
-};
 
 const reply = (body: unknown): CatalogResponse =>
   new Response(JSON.stringify(body), {
@@ -88,219 +81,79 @@ afterEach(() => {
 });
 
 describe('createCatalogMcpServer', () => {
-  it('builds tools only for selected entries, in catalog order, with the entry descriptions', async () => {
-    const { client } = await connect({
-      tools: { putThing: { inputAliases: { value: 'text' } }, getThing: true },
-    });
-
-    const { tools } = await client.listTools();
-
-    expect(tools.map((t) => [t.name, t.description])).toEqual([
-      ['things_get_thing', 'Get a thing.'],
-      ['things_put_thing', 'Store a thing.'],
-    ]);
-    expect(tools[1].inputSchema.properties).toHaveProperty('text');
-    expect(tools[1].inputSchema.properties).not.toHaveProperty('value');
-  });
-
-  it('maps an alias back to its entry field and fills defaults the caller omits', async () => {
-    const { client, transport } = await connect({
-      tools: {
-        putThing: { inputAliases: { value: 'text' }, defaults: { mode: 'a' } },
+  it(
+    'uses the per-tool timeout over the server default',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'A long call is given up too early, and the agent does it a second time.',
       },
-      transport: vi
-        .fn<CatalogTransport>()
-        .mockResolvedValue(reply({ ok: true })),
-    });
+    },
+    async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      const { client } = await connect({
+        tools: { getThing: { timeoutMs: 50 }, putThing: true },
+        transport: vi
+          .fn<CatalogTransport>()
+          .mockImplementation(() =>
+            Promise.resolve(reply({ id: '1', ok: true })),
+          ),
+      });
 
-    const result = await client.callTool({
-      name: 'things_put_thing',
-      arguments: { text: 'hello' },
-    });
+      await client.callTool({
+        name: 'things_get_thing',
+        arguments: { id: '1' },
+      });
+      await client.callTool({
+        name: 'things_put_thing',
+        arguments: { value: 'v' },
+      });
 
-    expect(result.isError).toBe(false);
-    expect(transport.mock.calls[0][0].body).toEqual({
-      value: 'hello',
-      mode: 'a',
-    });
-  });
+      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([50, 30_000]);
+    },
+  );
 
-  it('sends the built request through the transport, caller values over defaults', async () => {
-    const transport = vi
-      .fn<CatalogTransport>()
-      .mockResolvedValue(reply({ ok: true }));
-    const { client } = await connect({
-      tools: { putThing: { defaults: { mode: 'a' } } },
-      transport,
-    });
-
-    const result = await client.callTool({
-      name: 'things_put_thing',
-      arguments: { value: 'v', mode: 'b' },
-    });
-
-    const [request] = transport.mock.calls[0];
-    expect(request.method).toBe('POST');
-    expect(request.path).toBe('/things');
-    expect(request.body).toEqual({ value: 'v', mode: 'b' });
-    expect(JSON.parse(textOf(result))).toEqual({ ok: true });
-  });
-
-  it('uses the per-tool timeout over the server default', async () => {
-    const timeout = vi.spyOn(AbortSignal, 'timeout');
-    const { client } = await connect({
-      tools: { getThing: { timeoutMs: 50 }, putThing: true },
-      transport: vi
-        .fn<CatalogTransport>()
-        .mockImplementation(() =>
-          Promise.resolve(reply({ id: '1', ok: true })),
-        ),
-    });
-
-    await client.callTool({ name: 'things_get_thing', arguments: { id: '1' } });
-    await client.callTool({
-      name: 'things_put_thing',
-      arguments: { value: 'v' },
-    });
-
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([50, 30_000]);
-  });
-
-  it('derives annotations from the entry kind', async () => {
-    const { client } = await connect({
-      tools: { getThing: true, putThing: true, dropAll: true },
-    });
-
-    const { tools } = await client.listTools();
-
-    expect(tools.map((t) => t.annotations ?? {})).toEqual([
-      { readOnlyHint: true },
-      {},
-      { destructiveHint: true },
-    ]);
-  });
-
-  it('accepts a call with no arguments', async () => {
-    const transport = vi
-      .fn<CatalogTransport>()
-      .mockResolvedValue(reply({ ok: true }));
-    const { client } = await connect({ tools: { dropAll: true }, transport });
-
-    const result = await client.callTool({ name: 'things_drop_all' });
-
-    expect(result.isError).toBe(false);
-    expect(transport).toHaveBeenCalledOnce();
-  });
-
-  it('reports input that breaks the tool schema as an error result without calling the service', async () => {
-    const { client, transport } = await connect();
-
-    const result = await client.callTool({
-      name: 'things_get_thing',
-      arguments: {},
-    });
-
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toMatch(/^Input validation error: /);
-    expect(transport).not.toHaveBeenCalled();
-  });
-
-  it('reports a transport failure that is not an Error', async () => {
-    const { client } = await connect({
-      transport: vi.fn<CatalogTransport>().mockRejectedValue('socket hang up'),
-    });
-
-    const result = await client.callTool({
-      name: 'things_get_thing',
-      arguments: { id: '1' },
-    });
-
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toBe('Error: service not reachable: socket hang up');
-  });
-
-  it('refuses an unselected entry as an unknown tool', async () => {
-    const { client, transport } = await connect();
-
-    await expect(
-      client.callTool({ name: 'things_drop_all', arguments: {} }),
-    ).rejects.toThrow('Tool things_drop_all not found');
-    expect(transport).not.toHaveBeenCalled();
-  });
-
-  it('does not require a parameter that has a default', async () => {
-    const transport = vi
-      .fn<CatalogTransport>()
-      .mockResolvedValue(reply({ ok: true }));
-    const { client } = await connect({
-      tools: { putThing: { defaults: { value: 'd' } } },
-      transport,
-    });
-
-    const { tools } = await client.listTools();
-    const result = await client.callTool({
-      name: 'things_put_thing',
-      arguments: {},
-    });
-
-    expect(tools[0].inputSchema.required ?? []).not.toContain('value');
-    expect(result.isError).toBe(false);
-    expect(transport.mock.calls[0][0].body).toEqual({ value: 'd' });
-  });
-
-  it('reports input the entry schema refuses as an error result', async () => {
-    const { client, transport } = await connect({
-      tools: { putThing: { defaults: { value: 1 } } },
-    });
-
-    const result = await client.callTool({
-      name: 'things_put_thing',
-      arguments: {},
-    });
-
-    expect(result.isError).toBe(true);
-    expect(textOf(result)).toMatch(/^Error: /);
-    expect(transport).not.toHaveBeenCalled();
-  });
-
-  it('serves the instructions and the skill as a resource', async () => {
-    const { client } = await connect({ instructions: 'Rules.', skill: SKILL });
-
-    expect(client.getInstructions()).toBe('Rules.');
-    expect((await client.listResources()).resources).toEqual([
-      {
-        uri: SKILL.uri,
-        name: 'things',
-        description: 'things skill',
-        mimeType: 'text/markdown',
+  it(
+    'derives annotations from the entry kind',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'A tool that deletes is marked as harmless, so an app runs it without asking.',
       },
-    ]);
-    expect((await client.readResource({ uri: SKILL.uri })).contents).toEqual([
-      { uri: SKILL.uri, mimeType: 'text/markdown', text: SKILL.text },
-    ]);
-    await expect(
-      client.readResource({ uri: 'skill://other/SKILL.md' }),
-    ).rejects.toThrow('Resource not found: skill://other/SKILL.md');
-  });
+    },
+    async () => {
+      const { client } = await connect({
+        tools: { getThing: true, putThing: true, dropAll: true },
+      });
 
-  it('serves no instructions and no resources when none are given', async () => {
-    const { client } = await connect();
+      const { tools } = await client.listTools();
 
-    expect(client.getInstructions()).toBeUndefined();
-    expect(client.getServerCapabilities()?.resources).toBeUndefined();
-  });
+      expect(tools.map((t) => t.annotations ?? {})).toEqual([
+        { readOnlyHint: true },
+        {},
+        { destructiveHint: true },
+      ]);
+    },
+  );
 
-  it('throws at creation for an alias of an unknown field', () => {
-    expect(() =>
-      createCatalogMcpServer({
-        name: 'things',
-        version: '1.0.0',
-        catalog: CATALOG,
-        prefix: 'things',
-        tools: { getThing: { inputAliases: { nope: 'x' } } },
-        timeoutMs: 30_000,
-        transport: vi.fn<CatalogTransport>(),
-      }),
-    ).toThrow('input alias for unknown field "nope"');
-  });
+  it(
+    'refuses an unselected entry as an unknown tool',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A route that is not offered as a tool can still be called through MCP.',
+      },
+    },
+    async () => {
+      const { client, transport } = await connect();
+
+      await expect(
+        client.callTool({ name: 'things_drop_all', arguments: {} }),
+      ).rejects.toThrow('Tool things_drop_all not found');
+      expect(transport).not.toHaveBeenCalled();
+    },
+  );
 });

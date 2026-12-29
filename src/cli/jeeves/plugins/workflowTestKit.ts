@@ -8,7 +8,6 @@
  */
 
 import type { ReadTextFile } from './consumers/parentConfig.js';
-import type { SliceFileWrite } from './consumers/sliceWrite.js';
 import {
   type FakeRunner,
   fakeRunner,
@@ -25,8 +24,6 @@ export const W = 'jeeves-watcher-openclaw';
 export const R = 'jeeves-runner-openclaw';
 /** Server plugin id. */
 export const S = 'jeeves-server-openclaw';
-/** Meta plugin id. */
-export const M = 'jeeves-meta-openclaw';
 /** Watcher package. */
 export const WPKG = `@karmaniverous/${W}`;
 /** Runner package. */
@@ -95,8 +92,6 @@ export interface WorkflowFixture {
   removed: string[];
   /** Logged lines. */
   log: string[];
-  /** Consumer slice writes performed. */
-  sliceWrites: SliceFileWrite[];
   /** Workflow deps wired to the fakes. */
   deps: PluginWorkflowDeps;
 }
@@ -106,15 +101,11 @@ export interface WorkflowFixture {
  *
  * @param script - Extra runner responses (override the standard ones).
  * @param legacyPkgs - Legacy dirs (forward-slash path → package name).
- * @param dryRun - Dry run.
- * @param files - Files the fixture's reader sees (path → content).
  * @returns The fixture.
  */
 export function setupWorkflow(
   script: Parameters<typeof fakeRunner>[0] = {},
   legacyPkgs: Record<string, string> = {},
-  dryRun = false,
-  files: Record<string, string> = {},
 ): WorkflowFixture {
   const fake = fakeRunner({ ...STANDARD_SCRIPT, ...script });
   const removed: string[] = [];
@@ -128,22 +119,18 @@ export function setupWorkflow(
   };
   const temp = fakeTempFiles();
   const log: string[] = [];
-  const sliceWrites: SliceFileWrite[] = [];
   const deps: PluginWorkflowDeps = {
     runner: fake.runner,
     fs,
     tempFiles: temp.files,
-    consumerSlices: (write) => {
-      sliceWrites.push(write);
-      return Promise.resolve(`${write.path}.bak-test`);
-    },
-    readTextFile: (p) => files[norm(p)],
+    consumerSlices: () => Promise.reject(new Error('no slice write')),
+    readTextFile: () => undefined,
     configDir: CONFIG_DIR,
     log: (l) => log.push(l),
-    dryRun,
+    dryRun: false,
     sleep: () => Promise.resolve(),
   };
-  return { fake, temp, removed, log, sliceWrites, deps };
+  return { fake, temp, removed, log, deps };
 }
 
 /** Legacy fs with no legacy plugin copies. */

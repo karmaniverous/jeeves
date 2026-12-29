@@ -23,7 +23,6 @@
     "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@rollup/plugin-replace": "^6.1.0",
-    "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",

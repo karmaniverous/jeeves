@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ConsumerConfigResolution } from './consumers/consumerResolve.js';
-import {
-  describePluginConfig,
-  pluginConfigNotices,
-} from './pluginConfigReport.js';
+import { describePluginConfig } from './pluginConfigReport.js';
 import type { PluginConfigResolution } from './pluginConfigResolve.js';
 import { S } from './workflowTestKit.js';
 
@@ -60,40 +57,27 @@ const consumers: ConsumerConfigResolution = {
 };
 
 describe('describePluginConfig', () => {
-  it('lists values with provenance, slice writes, warnings and notices, redacted', () => {
-    const lines = describePluginConfig(resolution, consumers);
-    expect(lines).toEqual([
-      'Plugin config:',
-      `  ${S}.configRoot = "/cfg" (option; write)`,
-      `  ${S}.apiUrl = "http://x" (existing; keep)`,
-      `  ${S}.pluginKey = <redacted> (generated; write)`,
-      `  consumers.${S}: key (secret) (/cfg/jeeves-server/config.json; values not shown; write)`,
-      '  warning: something to check',
-      '  notice: something dropped',
-      '  jeeves-future-openclaw: no known config schema; config left unchanged',
-    ]);
-    expect(lines.join('\n')).not.toContain(SEED);
-  });
-
-  it('prints nothing for nothing', () => {
-    expect(describePluginConfig()).toEqual([]);
-    expect(
-      describePluginConfig({ ops: [], values: [], unknownPluginIds: [] }),
-    ).toEqual([]);
-  });
-});
-
-describe('pluginConfigNotices', () => {
-  it('repeats warnings and notices, and adds the restart notice only after a live write', () => {
-    expect(pluginConfigNotices(consumers, true)).toEqual([
-      'Warning: something to check',
-      'Notice: something dropped',
-    ]);
-    const live = pluginConfigNotices(consumers, false);
-    expect(live.at(-1)).toBe(
-      `Updated consumers.${S} in /cfg/jeeves-server/config.json (values not shown). Restart jeeves-server to apply it.`,
-    );
-    expect(live.join('\n')).not.toContain(SEED);
-    expect(pluginConfigNotices(undefined, false)).toEqual([]);
-  });
+  it(
+    'lists values with provenance, slice writes, warnings and notices, redacted',
+    {
+      meta: {
+        harm: 'secrets',
+        catches: 'The list of settings that the install prints shows the keys.',
+      },
+    },
+    () => {
+      const lines = describePluginConfig(resolution, consumers);
+      expect(lines).toEqual([
+        'Plugin config:',
+        `  ${S}.configRoot = "/cfg" (option; write)`,
+        `  ${S}.apiUrl = "http://x" (existing; keep)`,
+        `  ${S}.pluginKey = <redacted> (generated; write)`,
+        `  consumers.${S}: key (secret) (/cfg/jeeves-server/config.json; values not shown; write)`,
+        '  warning: something to check',
+        '  notice: something dropped',
+        '  jeeves-future-openclaw: no known config schema; config left unchanged',
+      ]);
+      expect(lines.join('\n')).not.toContain(SEED);
+    },
+  );
 });

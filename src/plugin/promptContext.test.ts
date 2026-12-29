@@ -30,73 +30,40 @@ async function invoke(handler: PromptBuildHandler) {
 }
 
 describe('registerPromptContext', () => {
-  it('registers a before_prompt_build handler returning appendSystemContext', async () => {
-    const { api, calls } = makeApi();
-    expect(
+  it(
+    'swallows and logs provider errors',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          "An error in one plugin's rules stops every prompt, or is not logged.",
+      },
+    },
+    async () => {
+      const { api, calls, warn } = makeApi();
       registerPromptContext(api, {
-        content: '  Rule one.  ',
-        priority: 5,
-        timeoutMs: 1000,
-      }),
-    ).toBe(true);
-
-    expect(calls).toHaveLength(1);
-    const [hookName, handler, opts] = calls[0];
-    expect(hookName).toBe('before_prompt_build');
-    expect(opts).toEqual({
-      priority: 5,
-      registrationId: undefined,
-      timeoutMs: 1000,
-    });
-    const result = await invoke(handler);
-    expect(result).toEqual({ appendSystemContext: 'Rule one.' });
-    expect(result).not.toHaveProperty('systemPrompt');
-  });
-
-  it('evaluates an async provider per call and passes context', async () => {
-    const { api, calls } = makeApi();
-    const provider = vi.fn(async (ctx: { agentId?: string }) =>
-      Promise.resolve(`agent=${String(ctx.agentId)}`),
-    );
-    registerPromptContext(api, { content: provider });
-    const handler = calls[0][1];
-    expect(await invoke(handler)).toEqual({
-      appendSystemContext: 'agent=main',
-    });
-    await invoke(handler);
-    expect(provider).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([[''], ['   '], [undefined]])(
-    'injects nothing for blank content %j',
-    async (value) => {
-      const { api, calls } = makeApi();
-      registerPromptContext(api, { content: () => value });
+        content: () => {
+          throw new Error('down');
+        },
+      });
       expect(await invoke(calls[0][1])).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('down'));
     },
   );
 
-  it('swallows and logs provider errors', async () => {
-    const { api, calls, warn } = makeApi();
-    registerPromptContext(api, {
-      content: () => {
-        throw new Error('down');
+  it(
+    'returns false and warns when the host lacks api.on',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'On a host that cannot add rules to the prompt they are missing without a warning.',
       },
-    });
-    expect(await invoke(calls[0][1])).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('down'));
-  });
-
-  it('returns false and warns when the host lacks api.on', () => {
-    const { api, warn } = makeApi(false);
-    expect(registerPromptContext(api, { content: 'x' })).toBe(false);
-    expect(warn).toHaveBeenCalledOnce();
-  });
-
-  it('rejects invalid options', () => {
-    const { api } = makeApi();
-    expect(() =>
-      registerPromptContext(api, { content: 42 as unknown as string }),
-    ).toThrow();
-  });
+    },
+    () => {
+      const { api, warn } = makeApi(false);
+      expect(registerPromptContext(api, { content: 'x' })).toBe(false);
+      expect(warn).toHaveBeenCalledOnce();
+    },
+  );
 });

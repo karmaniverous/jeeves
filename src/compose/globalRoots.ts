@@ -57,7 +57,9 @@ export const processGlobalRootDeps: GlobalRootDeps = {
  * @returns npm's answer, or `undefined` when npm fails or is too slow.
  */
 export function runNpmRootGlobal(
-  spawnImpl: typeof spawn = spawn,
+  spawnImpl: (
+    ...args: Parameters<typeof spawn>
+  ) => ReturnType<typeof spawn> = spawn,
   timeoutMs = 15_000,
 ): Promise<string | undefined> {
   return new Promise((resolve) => {

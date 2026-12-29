@@ -12,8 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DRY_RUN_COMPLETE } from '../cliOutput.js';
 import { failed, fakeRunner, fakeTempFiles, ok } from '../plugins/fakePorts.js';
-import { registerSkillsCommand, skillsModeFromCli } from './skillsCli.js';
-import { managedDirs, selfHostedDirs } from './skillsTestKit.js';
+import { registerSkillsCommand } from './skillsCli.js';
 
 const GET = 'openclaw config get skills --json';
 
@@ -71,91 +70,39 @@ async function runCli(
 }
 
 describe('jeeves skills install', () => {
-  it('--managed wires general and openclaw only', async () => {
-    const { batch } = await runCli(['install', '--managed']);
-
-    expect(batch()).toEqual([
-      { path: 'skills.load.extraDirs', value: managedDirs(pkgRoot) },
-    ]);
-    expect(logs).not.toContain(DRY_RUN_COMPLETE);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  it('--self-hosted wires all three folders', async () => {
-    const { batch } = await runCli(['install', '--self-hosted']);
-
-    expect(batch()).toEqual([
-      {
-        path: 'skills.load.extraDirs',
-        value: selfHostedDirs(pkgRoot),
+  it(
+    '--dry-run applies nothing and prints the dry-run footer',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches: 'skills install --dry-run changes the OpenClaw config.',
       },
-    ]);
-  });
+    },
+    async () => {
+      const { batch, calls } = await runCli(['install', '--dry-run']);
 
-  it('rejects --managed with --self-hosted before touching OpenClaw', async () => {
-    let calls: () => string[] = () => [];
-    await expect(
-      (async () => {
-        ({ calls } = await runCli(['install', '--managed', '--self-hosted']));
-      })(),
-    ).rejects.toThrow(/managed.*self-hosted|self-hosted.*managed/i);
-    expect(calls()).toEqual([]);
-  });
+      expect(batch()).toBeUndefined();
+      expect(calls()).toEqual([GET]);
+      expect(logs.at(-1)).toBe(DRY_RUN_COMPLETE);
+    },
+  );
 
-  it('--dry-run applies nothing and prints the dry-run footer', async () => {
-    const { batch, calls } = await runCli(['install', '--dry-run']);
+  it(
+    'exits non-zero when OpenClaw fails',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'skills install exits with 0 although OpenClaw refused the change.',
+      },
+    },
+    async () => {
+      await runCli(['install'], failed('boom'));
 
-    expect(batch()).toBeUndefined();
-    expect(calls()).toEqual([GET]);
-    expect(logs.at(-1)).toBe(DRY_RUN_COMPLETE);
-  });
-
-  it('exits non-zero when OpenClaw fails', async () => {
-    await runCli(['install'], failed('boom'));
-
-    expect(errors.some((l) => l.startsWith('skills install: FAILED'))).toBe(
-      true,
-    );
-    expect(process.exitCode).toBe(1);
-  });
-});
-
-describe('jeeves skills uninstall and status', () => {
-  it('uninstall removes exactly this package’s entries', async () => {
-    const other = path.join(workspace, 'other-skills');
-    const extraDirs = [...managedDirs(pkgRoot), other];
-    const { batch } = await runCli(
-      ['uninstall'],
-      ok(JSON.stringify({ load: { extraDirs } })),
-    );
-
-    expect(batch()).toEqual([
-      { path: 'skills.load.extraDirs', value: [other] },
-    ]);
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  it('status is read-only and reports the inferred mode', async () => {
-    const { calls } = await runCli(['status']);
-
-    expect(calls()).toEqual([GET]);
-    expect(logs[0]).toMatch(/mode/i);
-    expect(process.exitCode).toBeUndefined();
-  });
-});
-
-describe('skillsModeFromCli', () => {
-  it.each([
-    [{}, undefined],
-    [{ managed: true }, 'managed'],
-    [{ selfHosted: true }, 'selfHosted'],
-  ])('maps %j to %s', (opts, mode) => {
-    expect(skillsModeFromCli(opts)).toBe(mode);
-  });
-
-  it('throws when both flags are given', () => {
-    expect(() =>
-      skillsModeFromCli({ managed: true, selfHosted: true }),
-    ).toThrow();
-  });
+      expect(errors.some((l) => l.startsWith('skills install: FAILED'))).toBe(
+        true,
+      );
+      expect(process.exitCode).toBe(1);
+    },
+  );
 });

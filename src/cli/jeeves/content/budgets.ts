@@ -9,7 +9,7 @@
  * including the owner's own content outside the Jeeves markers. The budgets
  * below cap each rendered Jeeves managed block (markers and title included)
  * at well under half of the per-file limit, leaving at least 12,500 chars per
- * file for user content. Tests enforce them.
+ * file for user content. A test enforces them.
  *
  * @module
  */
@@ -26,6 +26,3 @@ export const PLATFORM_SECTION_BUDGETS: Readonly<
   soul: 7_500,
   agents: 7_500,
 };
-
-/** Maximum chars of all rendered managed blocks combined. */
-export const PLATFORM_CONTENT_TOTAL_BUDGET = 15_000;
