@@ -11,6 +11,14 @@ A stricter type, a schema, or one source with its generated copy and the check o
 - **A bug that shipped.** The fix asks: which harm was it, and could a rule have caught it?
 - **An entry that hasn't earned its place**: a rule or a harm that catches nothing, or mostly gets worked around. Propose its removal.
 
+## When it is unclear whether we would mind a bug
+
+Ask a human, rather than deciding it yourself.
+
+- Ask **once per kind of bug**, not per test, with the questions together in the PR description. Give each a concrete example of what would break, and for whom.
+- The work doesn't wait. Until the answer comes there is no test, and the PR says so. For access, secrets, deleting data and changes to live systems it is the other way round: write the test, and the human can throw it out.
+- Keep the answer with the repo's list of harms. A yes is the approval to extend the list, and the test is then written; a no is noted beside it. Look there before you ask, so that nobody is asked twice.
+
 ## What a proposal says
 
 - The evidence: the bug itself, or the actual tests, by name. "Might be useful" isn't enough.
@@ -31,7 +39,7 @@ Say in the proposal what takes the gate's place:
 
 ## While you wait
 
-The work goes on without the extension, and the PR says so. Keep a test that earns its place until the rule replacing it is applied; leave out a test whose harm fits no category. Ask at once, and wait, only when the harm is serious enough that a human would want to hold the change for it.
+The work goes on without the extension, and the PR says so. Keep a test that earns its place until the rule replacing it is applied; leave out a test whose harm fits no category, unless it guards access, secrets, deleting data or changes to live systems. Ask at once, and wait, only when the harm is serious enough that a human would want to hold the change for it.
 
 ## Where an approved extension goes
 

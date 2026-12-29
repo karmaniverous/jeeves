@@ -73,7 +73,7 @@ Run it after the finishing passes, on a pushed head.
    3. Run the test. If it passes, it should go: it doesn't catch what it claims to. If nothing else catches that bug and we would mind it, report a missing test too.
    4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus: name the one to delete, or say why both stay.
 
-   A test that should go is a should-fix finding. Then ask the opposite: does a bug we would mind have no test, and no other check that catches it?
+   A test that should go is a should-fix finding. Then ask the opposite: does a bug we would mind have no test, and no other check that catches it? Where it is unclear whether we would mind, and the repo's list of harms has no answer, add the question to the PR's list; a test for access, secrets, deleting data or changes to live systems stays until the answer.
 
 4. **Post one GitHub review** with event `COMMENT` (an author can't approve or request changes on their own PR), `commit_id` = the head SHA, inline comments on the RIGHT side, and a summary with counts per severity and a "what checked out" list. Use a dry-run-first script to post it.
 5. **Fix or answer every finding.**
@@ -90,7 +90,7 @@ Write it from evidence, not intent:
 2. Each finishing pass's result: SOLID/DRY findings, docs changed, gate results with test counts.
 3. One line on tests: how many were added, deleted, and thrown out by the review.
 4. The independent review: link, findings fixed / answered.
-5. Anything left for the owner to decide, any extension of the tooling, proposed or approved (each listed, with its evidence), and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
+5. Anything left for the owner to decide, the questions about bugs we may or may not mind (one per kind, each with an example), any extension of the tooling, proposed or approved (each listed, with its evidence), and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
 
 Rewrite the description whenever the pushed state changes; a stale description is wrong.
 

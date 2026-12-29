@@ -60,19 +60,19 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 **Coverage is adequate when the repo's automated checks together catch the bugs we would really mind, with a test only where no other check can.** It is the least we need, not full coverage. Every test has to be run, read and changed for as long as it exists. Before writing or keeping one, ask in this order:
 
 1. **Would another automated check catch the bug?** The compiler, lint, the build: a bug one of them catches does NOT belong in a test. Nor does one that a library or another test guards.
-2. **What bug would the test catch?** Say it in one concrete sentence. If you can't, there is no test to write.
-3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, write no test, except for access, secrets, deleting data and changes to live systems.
+2. **What bug would the test catch?** If you can't say it in one concrete sentence, write no test.
+3. **Would we mind?** Lost data, leaked access, wrong money, broken upgrades and silent failures: yes. A wrong label, or anything we would find quickly and fix cheaply: no. When it is unclear, ask a human. Until the answer comes, write one only for access, secrets, deleting data and changes to live systems.
 
 A test earns its place when nothing else catches the bug, you can name it, and we would mind it. Name the bug and the harm for each new test, or group of cases for one bug, where the repo's instructions say, or else in the PR.
 
-- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would replace them all: a lint rule, a stricter type, a schema, or one source with any copy generated from it. A new lint rule, check or category of harm needs a human's approval first: see [extending the tooling](references/extending-the-tooling.md).
-- **No coverage gates.** A percentage says which code ran, not whether a bug we would mind would be caught. Don't add one; propose removing any you find, as described there.
-- **One test per behaviour**, at the level where it matters, not one per module or layer.
+- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would replace them all: a lint rule, a stricter type, a schema, or one source with any copy generated from it. A new lint rule, check or category of harm needs a human's approval first. For that and for unclear harms, see [extending the tooling](references/extending-the-tooling.md).
+- **No coverage gates.** A percentage says which code ran, not whether a bug we would mind would be caught. Don't add one; propose removing any you find (see there).
+- **One test per behaviour**, at the level where it matters, not per module or layer.
 - **Look for tests to delete** in the files you touch. Removing many tests is worth letting a bug through now and then; removing one test is not worth a bug we would mind.
 
 ### No trivial tests
 
-**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then, unless excepted below, it is trivial, such as a test that a phrase is in a guide or that a retired one is gone: don't write it, and remove it from the files you touch. Before removing one, list the values it happens to check, such as a name filled into a text, and check any that earns a test by itself. Keep one source instead, in this order:
+**Ask of every test, and of every assertion in it: does this make someone maintain the same content in two places, even part of it?** Then, unless excepted below, it is trivial, such as a test that a phrase is in a guide, or gone from it: don't write it, and remove it from the files you touch. Before removing one, list the values it happens to check, such as a name filled into a text, and check any that earns a test by itself. Keep one source instead, in this order:
 
 1. **Drop the second copy** and point to the source. A guide names `--help`, not each command.
 2. **If the copy has to exist, generate it.** A script writes it from the source, and nobody edits it by hand. One automated check runs the script and fails when the result differs from the committed copy.
