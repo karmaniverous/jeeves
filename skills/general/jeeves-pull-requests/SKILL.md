@@ -31,8 +31,8 @@ Done when the findings (or "none") are in the notes.
 
 `jeeves-coding` ("Adequate coverage") defines adequate and gives the three questions each test has to answer. Look in both directions: a bug we would really mind that nothing catches, and a test that could go.
 
-- **Every test earns its place.** Put the three questions to each test the diff adds or changes, starting with the first: would another part of `verify` catch this bug? Remove the test if so. Look for tests to delete in the touched test files too.
-- **A repeated kind of test is a missing rule.** Name what would replace the category (a lint rule, a type, a schema, or one source with any copy generated from it), and propose it as `jeeves-coding` says ("Turn a category of tests into a rule"). A bug that shipped raises the same question: could a rule have caught it?
+- **Every test earns its place.** Put the three questions to each test the diff adds or changes, starting with the first: would another automated check catch this bug? Remove the test if so. Look for tests to delete in the touched test files too.
+- **A repeated kind of test is a missing rule.** Name what would replace the category (a lint rule, a type, a schema, or one source with any copy generated from it), and make or propose it as `jeeves-coding` says ("Turn a category of tests into a rule"). A bug that shipped raises the same question: could a rule have caught it?
 - **Coverage is a map, not a target.** Read the touched files' reports to find behaviour you forgot. An uncovered branch needs no excuse, and a test only if we would mind its failure. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** V8 coverage doesn't see code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the `All files` row for it: find out which changed paths really run, and judge them as above.
 - **No trivial tests.** In the same read, remove every test and assertion that is trivial under `jeeves-coding` ("No trivial tests"), and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, put the three questions to that code. Collapse copy-pasted cases into table-driven tests.
@@ -69,7 +69,7 @@ Run it after the finishing passes, on a pushed head.
 2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and so is any test that doesn't earn its place. A missing test is a finding only when it names the bug that would get through and why we would mind; if a rule could catch it, propose the rule. A rule, check or harm added, widened or switched off without a human's approval is a bug. Also record what was checked and holds.
 3. **Try to get rid of every new test**, and of every case or assertion added to an old one for a new bug, in a throwaway worktree:
    1. Put the bug that the test claims to catch into the code, as someone could plausibly make it, with no leftovers such as an unused import. Undo it before the next test. If the PR names no bug for the test, it should go.
-   2. Run `verify`'s other parts, without the tests. If one of them fails, the test should go.
+   2. Run the repo's other checks (compiler, lint, build), without the tests. If one of them fails, the test should go.
    3. Run the test. If it passes, it should go: it doesn't catch what it claims to. If nothing else catches that bug and we would mind it, report a missing test too.
    4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus: name the one to delete, or say why both stay.
 

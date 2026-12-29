@@ -1,8 +1,8 @@
 # Extending the tooling
 
-Lint rules, other checks in `verify` and the list of harms a test may guard against grow and shrink with what the work shows. **A human approves each extension before it is applied.** Never add, widen or switch off one on your own judgement, and never squeeze a test into a harm that doesn't fit.
+The automated checks of a repo (compiler settings, lint rules, scripts) and the list of harms a test may guard against grow and shrink with what the work shows. **A human approves each extension before it is applied.** Never add, widen or switch off one on your own judgement, and never squeeze a test into a harm that doesn't fit.
 
-A stricter type, a schema or one source in the code you are changing is ordinary work and needs no such approval.
+A stricter type, a schema, or one source with its generated copy and the check on that copy is ordinary work and needs no such approval. Nor does a single-line lint suppression that `jeeves-coding` allows in a test.
 
 ## What starts a proposal
 
@@ -17,13 +17,15 @@ A stricter type, a schema or one source in the code you are changing is ordinary
 - What it adds, and which tests it removes.
 - Why the existing rules and harms don't cover it.
 
-Put the proposal to the human who owns the repo, and list it in the PR description.
+Put the proposal to a human, and list it in the PR description.
 
 ## While you wait
 
-The work goes on: open the PR without the rule and without the test, and say so there. Ask at once, and wait, only when the harm is serious enough that a human would want to hold the change for it.
+The work goes on without the extension, and the PR says so. Keep a test that earns its place until the rule replacing it is applied; leave out a test whose harm fits no category. Ask at once, and wait, only when the harm is serious enough that a human would want to hold the change for it.
 
 ## Where an approved extension goes
 
-1. **In the repo that needs it**, in its own config, such as `eslint.config.ts`, with the evidence and the approval in a comment. The PR lists each extension separately.
-2. **In the shared tooling** (such as `@karmaniverous/repo-tools`) only once several repos have added the same one. Moving it there needs a human's approval too, and the local copies then go.
+1. **In the repo that needs it**, where that repo keeps its checks and rules, with the evidence and the approval beside it. The PR lists each extension separately.
+2. **In tooling that several repos share** only once several of them have added the same extension. Moving it there needs a human's approval too, and the local copies then go.
+
+The repo's own instructions for agents say how its tooling is extended. Where they don't, ask when you make the proposal.
