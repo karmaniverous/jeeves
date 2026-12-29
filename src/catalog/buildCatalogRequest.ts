@@ -128,6 +128,21 @@ export function buildCatalogRequest<E extends CatalogEntry>(
   entry: E,
   input: CatalogInput<E>,
 ): CatalogRequest {
+  return requestFromInput(entry, input);
+}
+
+/**
+ * {@link buildCatalogRequest} for callers inside the package whose entry is
+ * only known at run time. The merged schema checks the input either way.
+ *
+ * @param entry - Catalog entry.
+ * @param input - Flat input.
+ * @returns The request.
+ */
+export function requestFromInput(
+  entry: CatalogEntry,
+  input: unknown,
+): CatalogRequest {
   const flat = (input ?? {}) as Record<string, unknown>;
   const parsed = mergedInputSchema(entry).safeParse(flat);
   if (!parsed.success) throw invalidInputError(entry.name, parsed.error.issues);

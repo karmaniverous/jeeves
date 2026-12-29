@@ -49,10 +49,11 @@ export function defineCatalog<const E extends readonly CatalogEntry[]>(
   ];
   if (violations.length > 0) throw new CatalogDefinitionError(violations);
 
-  const frozen = Object.freeze([...entries]) as unknown as E;
+  const frozen: readonly CatalogEntry[] = Object.freeze([...entries]);
   const byName = new Map(frozen.map((entry) => [entry.name, entry]));
   return Object.freeze({
-    entries: frozen,
+    // The same entries, so the tuple type still holds.
+    entries: frozen as E,
     byName: ((name: string) => {
       const entry = byName.get(name);
       if (!entry) throw new Error(`No catalog entry named "${name}"`);

@@ -10,7 +10,7 @@
 
 import { z } from 'zod';
 
-import { isQueryArray, queryArrayItem } from './queryArray.js';
+import { queryArrayItem } from './queryArray.js';
 import {
   defOf,
   isJsonContentType,
@@ -43,7 +43,8 @@ const WRAPPERS = new Set([
  * @returns True when Fastify's string (or string-array) value can satisfy it.
  */
 export function acceptsQueryString(schema: z.core.$ZodType): boolean {
-  if (isQueryArray(schema)) return acceptsQueryString(queryArrayItem(schema));
+  const item = queryArrayItem(schema);
+  if (item) return acceptsQueryString(item);
   const def = defOf(schema);
   if (WRAPPERS.has(def.type) && def.innerType)
     return acceptsQueryString(def.innerType);

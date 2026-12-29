@@ -166,10 +166,7 @@ export function serviceApi(catalog?: Catalog): ServiceApi {
     const client = createCatalogClient(catalog, {
       baseUrl: `http://127.0.0.1:${port}`,
       ...(auth ? { auth } : {}),
-    }) as unknown as Record<
-      ServiceApiEntry,
-      (input: unknown) => Promise<unknown>
-    >;
+    }) as Record<ServiceApiEntry, (input: unknown) => Promise<unknown>>;
     return client[entryName](input);
   };
   return { takesKey: (entry) => keyed.has(entry), call, failure };
