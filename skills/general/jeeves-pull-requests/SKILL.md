@@ -31,11 +31,11 @@ Done when the findings (or "none") are in the notes.
 
 - **Coverage per touched file**, read file by file rather than from the `All files` row. Aim for full branch coverage of changed logic; give a written reason for any uncovered branch. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** V8 coverage doesn't see code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the `All files` row for it: make sure each changed path, including rollback, error and branch paths, is exercised by a test that runs it in-process or asserts its observable effects.
-- **No trivial tests.** Remove tests that restate the implementation (a constant equals itself, a mock returns what it was told to). Collapse copy-pasted cases into table-driven tests.
-- **Mutation check on changed logic.** For each decision the change introduces, apply a small mutant (flip a condition, drop a branch, change a constant), run the relevant tests, restore the file. Every mutant must fail a test. A survivor is either a missing test (write it) or equivalent code (simplify it).
+- **No trivial tests.** For each test and assertion the diff adds or changes, ask the question in `jeeves-coding` ("No trivial tests"): does it make someone maintain the same declarative content in two places? Remove those that do, and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, keep a check of that code. Collapse copy-pasted cases into table-driven tests.
+- **Mutation check on changed logic.** For each decision the change introduces, apply a small mutant (flip a condition, drop a branch, break a computation), run the relevant tests, restore the file. Every mutant must fail a test. A survivor is either a missing test (write it) or equivalent code (simplify it). Don't mutate wording or declared values: only a copy of them would fail, so a kill there proves nothing.
 - Never lower an existing coverage threshold.
 
-Done when coverage per touched file and mutants killed / total are in the notes.
+Done when coverage per touched file, mutants killed / total and the trivial tests removed (or "none") are in the notes.
 
 ### 3. Docs in sync
 
@@ -63,10 +63,10 @@ Push, then wait for every check on that SHA. "Tests passed" with a failed covera
 Run it after the finishing passes, on a pushed head.
 
 1. **Brief a fresh reviewer.** Spawn a subagent with a clean context (never the authoring subagent, never a fork of its transcript). Give it: the repo, PR number, base and head SHAs, the governing spec section, the coding standards (`jeeves-coding`), and the severity scale **bug / should-fix / nit**. It stays read-only until the review is posted and states in the review that it didn't author the change.
-2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. Also record what was checked and holds.
+2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and a missing test is a finding only where behaviour is untested. Also record what was checked and holds.
 3. **Post one GitHub review** with event `COMMENT` (an author can't approve or request changes on their own PR), `commit_id` = the head SHA, inline comments on the RIGHT side, and a summary with counts per severity and a "what checked out" list. Use a dry-run-first script to post it.
 4. **Fix or answer every finding.**
-   - A fix is its own commit, with a test shown to fail with the fix stashed and pass with it (record both), plus a mutation check where logic changed.
+   - A fix is its own commit. A fix to behaviour has a test shown to fail with the fix stashed and pass with it (record both), plus a mutation check where logic changed. A fix to content or a declaration has none.
    - A finding not fixed gets a technical reason.
 5. **Reply to every thread** with the fixing SHA or the reason. Resolve fixed threads; leave declined threads open with the reason.
 6. **Re-certify.** Run finishing passes 1-5 over the fixes. Commits after the review get a further independent review of `git diff <reviewed>..HEAD`.
@@ -75,8 +75,8 @@ Run it after the finishing passes, on a pushed head.
 
 Write it from evidence, not intent:
 
-1. A table mapping each scope item to where it lives and the test that fails without it.
-2. Each finishing pass's result: SOLID/DRY findings, coverage per touched file, mutants killed / total, docs changed, gate results with test counts.
+1. A table mapping each scope item to where it lives and, for behaviour, the test that fails without it. For content and declarations write "No test: text only".
+2. Each finishing pass's result: SOLID/DRY findings, coverage per touched file, mutants killed / total, trivial tests removed, docs changed, gate results with test counts.
 3. The independent review: link, findings fixed / answered.
 4. Anything left for the owner to decide, and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
 

@@ -19,7 +19,7 @@ Design-first principles (converge on the design before coding, services-first ar
 1. **Schema-first** — Runtime schema (Zod) is source of truth; TypeScript types derived via `z.infer<>`; validation centralized. Plain TypeScript `interface` declarations for config surfaces are not acceptable.
 2. **300 LOC hard limit** — If a file would exceed 300 lines, stop and decompose first. No exceptions.
 3. **Avoid `any`** — Prefer `unknown` + narrowing; if unavoidable, narrowest scope + rationale.
-4. **Test pairing** — Every non-trivial module gets a `*.test.ts`.
+4. **Test pairing** — Every module with logic gets a `*.test.ts`. A module that only holds content or declarations gets none.
 
 ## Module Design
 
@@ -57,6 +57,24 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 - Exercise happy paths AND representative error paths.
 - Table-driven cases encouraged for exhaustive coverage.
 - Keep coverage meaningful — prefer covering branches/decisions over chasing 100% lines.
+
+### No trivial tests
+
+**Ask of every test, and of every assertion in it: does this make someone maintain the same declarative content in two places?** If so, it is trivial: don't write it, and remove it where you find it.
+
+Declarative content is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
+
+- **The second copy needn't be in the test.** A test that compares two hand-written files, such as a command table in a guide and the CLI, still makes someone edit both. Remove a copy instead: generate it, import it, or point to the source (`--help`).
+- **Failing when the content changes is not a reason to keep a test.** Every copy does that. Name the bug the test would catch: it has to be code doing the wrong thing, not "someone edited the text". The diff already shows the edit.
+- **"No test: text only" is a complete answer** for a change to content or declarations.
+
+| Trivial | Worth testing |
+| --- | --- |
+| The rendered checklist contains a sentence of its template | A value passed in reaches the output, and the branch for a missing one works. Assert the value, not the sentence around it |
+| The default is 30; the list has these 12 names | What the code does at the limit, or with the setting left out |
+| A phrase is in the guide, or a retired one is gone | A generated file is up to date with its source, where one command refreshes it |
+
+A literal is right when something outside the repo already depends on it, such as links signed by an earlier release or a published wire format. Say what depends on it in the test.
 
 ## Quality Gate Tooling
 
