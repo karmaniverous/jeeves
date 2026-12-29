@@ -32,7 +32,7 @@ Done when the findings (or "none") are in the notes.
 `jeeves-coding` ("Adequate coverage") defines adequate and gives the three questions each test has to answer. Look in both directions: a bug we would really mind that nothing catches, and a test that could go.
 
 - **Every test earns its place.** Put the three questions to each test the diff adds or changes, starting with the first: would another part of `verify` catch this bug? Remove the test if so. Look for tests to delete in the touched test files too.
-- **A repeated kind of test is a missing rule.** Name what would replace the category (a lint rule, a type, a schema, or one source with any copy generated from it), and propose it in the PR description.
+- **A repeated kind of test is a missing rule.** Name what would replace the category (a lint rule, a type, a schema, or one source with any copy generated from it), and propose it as `jeeves-coding` says ("Turn a category of tests into a rule"). A bug that shipped raises the same question: could a rule have caught it?
 - **Coverage is a map, not a target.** Read the touched files' reports to find behaviour you forgot. An uncovered branch needs no excuse, and a test only if we would mind its failure. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** V8 coverage doesn't see code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the `All files` row for it: find out which changed paths really run, and judge them as above.
 - **No trivial tests.** In the same read, remove every test and assertion that is trivial under `jeeves-coding` ("No trivial tests"), and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, put the three questions to that code. Collapse copy-pasted cases into table-driven tests.
@@ -66,7 +66,7 @@ Push, then wait for every check on that SHA. "Tests passed" with a failed covera
 Run it after the finishing passes, on a pushed head.
 
 1. **Brief a fresh reviewer.** Spawn a subagent with a clean context (never the authoring subagent, never a fork of its transcript). Give it: the repo, PR number, base and head SHAs, the governing spec section, the coding standards (`jeeves-coding`), and the severity scale **bug / should-fix / nit**. It changes nothing on the branch until the review is posted and states in the review that it didn't author the change.
-2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and so is any test that doesn't earn its place. A missing test is a finding only when it names the bug that would get through and why we would mind; if a rule could catch it, ask for the rule. Also record what was checked and holds.
+2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and so is any test that doesn't earn its place. A missing test is a finding only when it names the bug that would get through and why we would mind; if a rule could catch it, propose the rule. A rule, check or harm added, widened or switched off without a human's approval is a bug. Also record what was checked and holds.
 3. **Try to get rid of every new test**, and of every case or assertion added to an old one for a new bug, in a throwaway worktree:
    1. Put the bug that the test claims to catch into the code, as someone could plausibly make it, with no leftovers such as an unused import. Undo it before the next test. If the PR names no bug for the test, it should go.
    2. Run `verify`'s other parts, without the tests. If one of them fails, the test should go.
@@ -90,7 +90,7 @@ Write it from evidence, not intent:
 2. Each finishing pass's result: SOLID/DRY findings, docs changed, gate results with test counts.
 3. One line on tests: how many were added, deleted, and thrown out by the review.
 4. The independent review: link, findings fixed / answered.
-5. Anything left for the owner to decide, any rule that would replace a category of tests, and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
+5. Anything left for the owner to decide, any extension of the tooling, proposed or approved (each listed, with its evidence), and any test-only lint suppressions (each listed, as `jeeves-coding` requires).
 
 Rewrite the description whenever the pushed state changes; a stale description is wrong.
 

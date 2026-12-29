@@ -53,7 +53,7 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 ## Testing
 
 - **Unit tests** for pure services (no fs/process/network), **integration tests** for adapters/seams (minimal end-to-end slices).
-- Put similar cases in one table-driven test, with a row for each case that could break on its own, not for each possible input.
+- Put similar cases in one table-driven test, one row per case that could break on its own.
 
 ### Adequate coverage
 
@@ -65,7 +65,7 @@ Building or changing a Jeeves platform component (a `<c>-core`, service, SDK, Op
 
 A test earns its place when nothing else catches the bug, you can name it, and we would mind it. Give the bug and the harm for each new test, or group of cases for one bug, in the PR.
 
-- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would make them all unnecessary: a lint rule, a stricter type, a schema, or one source with any copy generated from it. If it is small and belongs to your change, make it instead of the tests; otherwise propose it to the owner.
+- **Turn a category of tests into a rule.** When a kind of test keeps coming up, ask what would make them all unnecessary: a lint rule, a stricter type, a schema, or one source with any copy generated from it. A new lint rule, check or category of harm needs a human's approval before you apply it: see [extending the tooling](references/extending-the-tooling.md).
 - **One test per behaviour**, at the level where it matters, not one per module or per layer it passes through.
 - **Look for tests to delete** in the files you touch. Removing many tests is worth letting a bug through now and then; removing one test is not worth a bug we would mind.
 
@@ -80,7 +80,7 @@ Never keep two hand-written copies with a test between them (a guide's command t
 
 Content here is what someone wrote down rather than what code works out: the wording of a skill, guide, template, message or description, and declared constants, defaults, lists and settings.
 
-- **Failing when the content changes is not a reason to keep a test.** Every copy does that, and the diff already shows the edit. The bug has to be code doing the wrong thing.
+- **Failing when the content changes is not a reason to keep a test.** The diff already shows the edit. The bug has to be code doing the wrong thing.
 - **A safety rule in a prompt or skill is content too.** A test that its sentence is there doesn't show that anything obeys it. Test the code that enforces the rule.
 - **"No test: text only" is a complete answer** for a change to content or declarations, except a declaration that decides access, secrets, deleting data or changing live systems (a policy, an auth default, redacted keys). Test what it does, such as a request with no key being refused. If only its value can be checked, check the one entry that matters.
 - **A rule over every file is not a copy.** Links resolve, no private path, a size limit: it repeats none of the text. Make it a lint rule or a check in `verify`, or a test if it earns one. Comparing a document with the code is still two copies.
