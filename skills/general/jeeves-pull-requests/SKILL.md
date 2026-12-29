@@ -36,7 +36,7 @@ Done when the findings (or "none") are in the notes.
 - **Coverage is a map, not a target.** Read the touched files' reports to find behaviour you forgot. An uncovered branch needs no excuse, and a test only if we would mind its failure. An uncovered fallback arm is often dead code: tighten the types instead of testing it.
 - **Code in worker threads or child processes.** Coverage tools can miss code that only runs in a worker thread or a child process, so a touched file can read low (or its gaps hide) while its tests pass. Don't trust the report's totals for it: find out which changed paths really run, and judge them as above.
 - **No trivial tests.** In the same read, remove every test and assertion that is trivial under `jeeves-coding` ("No trivial tests"), and those where a mock returns what it was told to. When removing an older test, first break the code that builds the value it checks: if nothing else fails, put the three questions to that code. Collapse copy-pasted cases into table-driven tests.
-- Never lower an existing coverage threshold, and never write a test only to meet one. If the right set of tests falls below it, ask the owner.
+- **No coverage gates.** Propose removing any you find, as `jeeves-coding` says ("Extending the tooling"). Until a human agrees, never lower, bypass or remove one, and never write a test only to meet one.
 
 Done when the notes hold the tests added, each with its bug and harm, the tests deleted, and any rule to propose. The independent reviewer then tries to get rid of each new test.
 
@@ -59,7 +59,7 @@ The repo's lint, typecheck, tests, build, and any dead-code, docs or audit scrip
 
 ### 5. CI green on the pushed head
 
-Push, then wait for every check on that SHA. "Tests passed" with a failed coverage threshold is red.
+Push, then wait for every check on that SHA.
 
 ## Independent review
 
@@ -73,7 +73,7 @@ Run it after the finishing passes, on a pushed head.
    3. Run the test. If it passes, it should go: it doesn't catch what it claims to. If nothing else catches that bug and we would mind it, report a missing test too.
    4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus: name the one to delete, or say why both stay.
 
-   A test that should go is a should-fix finding.
+   A test that should go is a should-fix finding. Then ask the opposite: does a bug we would mind have no test, and no other check that catches it?
 
 4. **Post one GitHub review** with event `COMMENT` (an author can't approve or request changes on their own PR), `commit_id` = the head SHA, inline comments on the RIGHT side, and a summary with counts per severity and a "what checked out" list. Use a dry-run-first script to post it.
 5. **Fix or answer every finding.**

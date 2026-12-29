@@ -19,6 +19,16 @@ A stricter type, a schema, or one source with its generated copy and the check o
 
 Put the proposal to a human, and list it in the PR description.
 
+## Removing a coverage gate
+
+A gate that fails below a coverage percentage is such an entry wherever you find one: the percentage says which code ran, not whether a bug we would mind would be caught. A coverage report on demand stays useful, for finding risky code that nothing runs. Until a human agrees, leave the gate as it is and write no test just to meet it.
+
+Say in the proposal what takes the gate's place:
+
+- The automated checks catch whatever they can, and no test repeats them.
+- Every test names the harm it prevents and the bug it catches.
+- The reviewer tries to delete each new test, and asks whether a bug we would mind has no test.
+
 ## While you wait
 
 The work goes on without the extension, and the PR says so. Keep a test that earns its place until the rule replacing it is applied; leave out a test whose harm fits no category. Ask at once, and wait, only when the harm is serious enough that a human would want to hold the change for it.
