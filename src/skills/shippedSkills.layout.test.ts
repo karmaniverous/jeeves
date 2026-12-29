@@ -94,6 +94,7 @@ describe('shipped skills layout', () => {
       expect.arrayContaining([
         'jeeves-cli',
         'jeeves-session-model-verification',
+        'jeeves-session-status-peek',
       ]),
     );
   });
