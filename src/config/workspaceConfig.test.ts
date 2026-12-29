@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,8 +14,7 @@ describe('loadWorkspaceConfig', () => {
   let testDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `jeeves-wsc-test-${String(Date.now())}`);
-    mkdirSync(testDir, { recursive: true });
+    testDir = mkdtempSync(join(tmpdir(), 'jeeves-wsc-test-'));
   });
 
   afterEach(() => {

@@ -1,4 +1,10 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,7 +40,7 @@ describe('createConfigApplyHandler', () => {
   let configDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `jeeves-ca-test-${String(Date.now())}`);
+    testDir = mkdtempSync(join(tmpdir(), 'jeeves-ca-test-'));
     configDir = join(testDir, 'config');
     mkdirSync(join(configDir, 'jeeves-watcher'), { recursive: true });
     init({ workspacePath: join(testDir, 'workspace'), configRoot: configDir });

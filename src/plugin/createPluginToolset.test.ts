@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,7 +33,7 @@ describe('createPluginToolset', () => {
   let testDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `jeeves-pts-test-${String(Date.now())}`);
+    testDir = mkdtempSync(join(tmpdir(), 'jeeves-pts-test-'));
     const configDir = join(testDir, 'config');
     mkdirSync(join(configDir, 'jeeves-watcher'), { recursive: true });
     init({ workspacePath: join(testDir, 'workspace'), configRoot: configDir });

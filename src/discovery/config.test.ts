@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,8 +10,7 @@ describe('config', () => {
   let testDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `jeeves-cfg-test-${String(Date.now())}`);
-    mkdirSync(testDir, { recursive: true });
+    testDir = mkdtempSync(join(tmpdir(), 'jeeves-cfg-test-'));
   });
 
   afterEach(() => {
