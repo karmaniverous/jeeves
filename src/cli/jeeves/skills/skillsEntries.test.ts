@@ -16,7 +16,10 @@ const posixFolders: SkillsFolders = {
 
 describe('foldersOf', () => {
   it.each([
-    ["a folder of the user's own", '/home/me/jeeves/skills/general'],
+    [
+      "a folder of the user's own",
+      '/home/me/@karmaniverous/jeeves/skills/general',
+    ],
     ['a sibling folder of ours', '/pkg/skills/general-extra'],
   ])(
     'leaves %s alone',
@@ -24,7 +27,7 @@ describe('foldersOf', () => {
       meta: {
         harm: 'data-loss',
         catches:
-          'A skills folder of the user or of another package is taken for ours and removed from the config.',
+          'A skills folder of the user is taken for ours and removed from the config.',
       },
     },
     (_case, entry) => {

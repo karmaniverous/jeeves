@@ -1,5 +1,5 @@
 /**
- * Raw-file behaviour of the config apply handler: unknown keys, defaults,
+ * Raw-file behaviour of the config apply handler: an invalid result,
  * unreadable files and file modes (#113, #114).
  */
 import {
@@ -56,7 +56,7 @@ describe('createConfigApplyHandler raw file handling', () => {
     rmSync(testDir, { recursive: true, force: true });
   });
 
-  describe('writes the merged raw config, not the parsed one (#113)', () => {
+  describe('checks the merged config before it writes', () => {
     const configPath = () => join(configDir, 'jeeves-watcher', 'config.json');
 
     it(

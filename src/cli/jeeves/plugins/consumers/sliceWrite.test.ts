@@ -176,21 +176,23 @@ describe('createConsumerSliceWriter (node files)', () => {
   );
 
   it.skipIf(process.platform === 'win32')(
-    'keeps an owner-only file owner-only',
+    'keeps an owner-only file owner-only, and its backup',
     {
       meta: {
         harm: 'secrets',
         catches:
-          "The server's config with its keys can be read by every user of the host after an install.",
+          "The server's config with its keys, or its backup, can be read by every user of the host after an install.",
       },
     },
     async () => {
       const path = join(dir(), 'config.json');
       writeFileSync(path, '{}', { mode: 0o600 });
-      await createConsumerSliceWriter()(
+      const backup = await createConsumerSliceWriter()(
         write([{ consumerId: ALPHA, next: {} }], path),
       );
-      expect(statSync(path).mode & 0o777).toBe(0o600);
+      expect([path, backup].map((file) => statSync(file).mode & 0o777)).toEqual(
+        [0o600, 0o600],
+      );
     },
   );
 });
