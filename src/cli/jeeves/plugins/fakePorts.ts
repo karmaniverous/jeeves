@@ -87,12 +87,10 @@ export interface FakeTempFiles {
   files: PrivateTempFiles;
   /** Files written, in order. */
   written: { path: string; content: string }[];
-  /** Directories restricted. */
-  restricted: string[];
   /** Directories removed. */
   removed: string[];
-  /** Parsed content of the n-th written batch file (default: last). */
-  batch: (n?: number) => unknown;
+  /** Parsed content of the last batch file written. */
+  batch: () => unknown;
 }
 
 /**
@@ -103,15 +101,11 @@ export interface FakeTempFiles {
  */
 export function fakeTempFiles(restrictProblem?: string): FakeTempFiles {
   const written: { path: string; content: string }[] = [];
-  const restricted: string[] = [];
   const removed: string[] = [];
   let n = 0;
   const files: PrivateTempFiles = {
     makePrivateDir: () => `/tmp/jeeves-${String(++n)}`,
-    restrictDir: (dir) => {
-      restricted.push(dir);
-      return Promise.resolve(restrictProblem);
-    },
+    restrictDir: () => Promise.resolve(restrictProblem),
     writeNewFile: (path, content) => {
       written.push({ path: path.replace(/\\/g, '/'), content });
     },
@@ -122,10 +116,9 @@ export function fakeTempFiles(restrictProblem?: string): FakeTempFiles {
   return {
     files,
     written,
-    restricted,
     removed,
-    batch: (i) => {
-      const entry = i === undefined ? written.at(-1) : written[i];
+    batch: () => {
+      const entry = written.at(-1);
       return entry ? (JSON.parse(entry.content) as unknown) : undefined;
     },
   };

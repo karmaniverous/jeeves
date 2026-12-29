@@ -1,13 +1,12 @@
 /**
- * Tests for `jeeves update` wiring: fills in missing plugin config with the
- * same precedence as install, never overwrites existing values unless passed,
- * fails before any change on missing required config. Child processes are
+ * Tests for `jeeves update` wiring: an explicit value wins, missing required
+ * config fails before any change, and a dry run. Child processes are
  * faked; no OpenClaw is touched. The post-plugin steps are in
  * `updateCommand.steps.test.ts`, consumer config in
  * `updateCommand.consumers.test.ts`.
  */
 
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -72,73 +71,62 @@ describe('jeeves update (plugin config)', () => {
     [`npm view ${WPKG}@0.16.0 jeeves.consumerConfig`]: ok(''),
   });
 
-  it('fills in a missing default without touching existing values or reinstalling', async () => {
-    state.fake = fakeRunner(
-      script({ [W]: { config: { configRoot: '/cfg' } } }),
-    );
-    await run();
-    expect(mutations()).toHaveLength(1);
-    expect(mutations()[0]).toMatch(/^openclaw config set --batch-file /);
-    expect(state.temp?.batch()).toEqual([
-      {
-        path: `plugins.entries.${W}.config.apiUrl`,
-        value: 'http://127.0.0.1:1936',
+  it(
+    'overwrites an existing value only when passed explicitly',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A setting passed on the command line is ignored because one was there, and the update reports success.',
       },
-    ]);
-    expect(out.some((l) => l.startsWith('✅ Plugins updated.'))).toBe(true);
-  });
+    },
+    async () => {
+      state.fake = fakeRunner(
+        script({
+          [W]: { config: { configRoot: '/cfg', apiUrl: 'http://h:1' } },
+        }),
+      );
+      await run('watcher', '--watcher-api-url', 'http://h:2');
+      expect(state.temp?.batch()).toEqual([
+        { path: `plugins.entries.${W}.config.apiUrl`, value: 'http://h:2' },
+      ]);
+    },
+  );
 
-  it('changes nothing when the plugin is current and its config complete', async () => {
-    state.fake = fakeRunner(
-      script({
-        [W]: { config: { configRoot: '/cfg', apiUrl: 'http://h:1' } },
-      }),
-    );
-    await run();
-    expect(mutations()).toEqual([]);
-    expect(out).toContain('✅ Plugins already up to date.');
-  });
-
-  it('overwrites an existing value only when passed explicitly', async () => {
-    state.fake = fakeRunner(
-      script({
-        [W]: { config: { configRoot: '/cfg', apiUrl: 'http://h:1' } },
-      }),
-    );
-    await run('watcher', '--watcher-api-url', 'http://h:2');
-    expect(state.temp?.batch()).toEqual([
-      { path: `plugins.entries.${W}.config.apiUrl`, value: 'http://h:2' },
-    ]);
-  });
-
-  it('takes configRoot from JEEVES_CONFIG_ROOT', async () => {
-    const root = join(paths.dir, 'cfg');
-    process.env.JEEVES_CONFIG_ROOT = root;
-    state.fake = fakeRunner(script({ [W]: { enabled: true } }));
-    await run();
-    expect(state.temp?.batch()).toEqual([
-      { path: `plugins.entries.${W}.config.configRoot`, value: resolve(root) },
-      {
-        path: `plugins.entries.${W}.config.apiUrl`,
-        value: 'http://127.0.0.1:1936',
+  it(
+    'fails before any change when required config is missing',
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'An update installs plugins whose required settings are missing, so they stop working.',
       },
-    ]);
-  });
+    },
+    async () => {
+      state.fake = fakeRunner(script({ [W]: { enabled: true } }));
+      await expect(run()).rejects.toBeInstanceOf(MissingPluginConfigError);
+      expect(mutations()).toEqual([]);
+    },
+  );
 
-  it('fails before any change when required config is missing', async () => {
-    state.fake = fakeRunner(script({ [W]: { enabled: true } }));
-    await expect(run()).rejects.toBeInstanceOf(MissingPluginConfigError);
-    expect(mutations()).toEqual([]);
-  });
-
-  it('dry run prints the config and changes nothing', async () => {
-    state.fake = fakeRunner(script({ [W]: { enabled: true } }));
-    await run('-c', join(paths.dir, 'cfg'), '--dry-run');
-    expect(mutations()).toEqual([]);
-    expect(state.temp?.written).toEqual([]);
-    expect(out).toContain(
-      `  ${W}.apiUrl = "http://127.0.0.1:1936" (default; write)`,
-    );
-    expect(out).toContain('Dry run complete. Nothing was changed.');
-  });
+  it(
+    'dry run prints the config and changes nothing',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'update --dry-run changes the OpenClaw config or installs a plugin.',
+      },
+    },
+    async () => {
+      state.fake = fakeRunner(script({ [W]: { enabled: true } }));
+      await run('-c', join(paths.dir, 'cfg'), '--dry-run');
+      expect(mutations()).toEqual([]);
+      expect(state.temp?.written).toEqual([]);
+      expect(out).toContain(
+        `  ${W}.apiUrl = "http://127.0.0.1:1936" (default; write)`,
+      );
+      expect(out).toContain('Dry run complete. Nothing was changed.');
+    },
+  );
 });

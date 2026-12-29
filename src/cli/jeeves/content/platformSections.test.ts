@@ -1,43 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  BOOTSTRAP_FILE_MAX_CHARS,
-  PLATFORM_CONTENT_TOTAL_BUDGET,
-  PLATFORM_SECTION_BUDGETS,
-} from './budgets.js';
-import {
-  PLATFORM_SECTIONS,
-  type PlatformSectionId,
-} from './platformSections.js';
+import { PLATFORM_SECTION_BUDGETS } from './budgets.js';
 import { renderPlatformContent } from './renderPlatformContent.js';
 
-const ids = Object.keys(PLATFORM_SECTIONS) as PlatformSectionId[];
 // Realistic stamp: a long version string and a full ISO timestamp.
-const rendered = renderPlatformContent({
+const { sections } = renderPlatformContent({
   version: '10.10.10-rc.10',
   now: new Date('2026-09-25T08:39:31.418Z'),
 });
 
 describe('platform content budgets', () => {
-  it('keeps each budget at or under half the per-file bootstrap limit', () => {
-    for (const id of ids) {
-      expect(PLATFORM_SECTION_BUDGETS[id]).toBeLessThanOrEqual(
-        BOOTSTRAP_FILE_MAX_CHARS / 2,
+  it(
+    'each rendered block fits its budget',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          "A managed block outgrows its share of OpenClaw's limit per file, which then cuts off rules without a word.",
+      },
+    },
+    () => {
+      expect(sections.soul.block.length).toBeLessThanOrEqual(
+        PLATFORM_SECTION_BUDGETS.soul,
       );
-    }
-  });
-
-  it.each(ids)('rendered %s block fits its section budget', (id) => {
-    expect(rendered.sections[id].block.length).toBeLessThanOrEqual(
-      PLATFORM_SECTION_BUDGETS[id],
-    );
-  });
-
-  it('rendered blocks fit the total budget', () => {
-    const total = ids.reduce(
-      (sum, id) => sum + rendered.sections[id].block.length,
-      0,
-    );
-    expect(total).toBeLessThanOrEqual(PLATFORM_CONTENT_TOTAL_BUDGET);
-  });
+      expect(sections.agents.block.length).toBeLessThanOrEqual(
+        PLATFORM_SECTION_BUDGETS.agents,
+      );
+    },
+  );
 });

@@ -16,7 +16,6 @@ import { afterEach, beforeEach } from 'vitest';
 
 import { useConsoleCapture, useUnsetEnv } from '../../test/cliHarness.js';
 import { useTempDir } from '../../test/tempDir.js';
-import { RESTART_NOTICE } from './cliOutput.js';
 import type { CommandResult } from './plugins/commandRunner.js';
 import { fakeTempFiles, ok } from './plugins/fakePorts.js';
 import {
@@ -95,16 +94,11 @@ export function useCommandTest(
     paths,
     out,
     run,
-    /** The single `config set --batch-file` batch written, if any. */
-    batch: (): unknown => state.temp?.batch(),
     /** OpenClaw calls that change something (installs and config sets). */
     mutations: (): string[] =>
       (state.fake?.lines() ?? []).filter((l) =>
         / plugins install | config set /.test(` ${l} `),
       ),
-    /** How many output lines carry the restart notice. */
-    restartNotices: (): number =>
-      out.filter((l) => l.includes(RESTART_NOTICE)).length,
   };
 }
 
@@ -114,14 +108,12 @@ export function useCommandTest(
  *
  * @param entries - `plugins.entries` (default none).
  * @param installed - Whether `SPKG@0.14.0` is already installed.
- * @param hooks - The package's `jeeves.conversationHooks` output.
  * @param consumerConfig - Its `jeeves.consumerConfig` output (default none).
  * @returns A script for `fakeRunner`.
  */
 export const serverPluginScript = (
   entries?: Record<string, unknown>,
   installed = false,
-  hooks = '',
   consumerConfig = '',
 ): Record<string, CommandResult> => ({
   'openclaw --version': ok('OpenClaw 2026.9.6'),
@@ -132,7 +124,7 @@ export const serverPluginScript = (
     installed ? JSON.stringify([npmRecord(S, SPKG, '0.14.0')]) : '[]',
   ),
   [`npm view ${SPKG}`]: ok('"0.14.0"'),
-  [`npm view ${SPKG}@0.14.0 jeeves.conversationHooks`]: ok(hooks),
+  [`npm view ${SPKG}@0.14.0 jeeves.conversationHooks`]: ok(''),
   [`npm view ${SPKG}@0.14.0 jeeves.consumerConfig`]: ok(consumerConfig),
 });
 
@@ -194,7 +186,7 @@ export const consumerScript = (
   declaration: unknown = SERVER_DECLARATION,
   manifestFields: readonly string[] = ['configRoot', 'apiUrl', 'pluginKey'],
 ): Record<string, CommandResult> => ({
-  ...serverPluginScript(entries, false, '', JSON.stringify(declaration)),
+  ...serverPluginScript(entries, false, JSON.stringify(declaration)),
   'openclaw plugins inspect --all --json': ok(
     JSON.stringify([
       {

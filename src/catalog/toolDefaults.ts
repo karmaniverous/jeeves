@@ -64,9 +64,9 @@ type AnyDef = { type: string } & Partial<
 
 const walkDef = (schema: Schema): AnyDef => defOf(schema);
 const objectDef = (schema: Schema): ObjectDef =>
-  defOf(schema) as unknown as ObjectDef;
+  defOf(schema) as AnyDef & ObjectDef;
 const unionDef = (schema: Schema): UnionDef =>
-  defOf(schema) as unknown as UnionDef;
+  defOf(schema) as AnyDef & UnionDef;
 const innerOf = (schema: Schema): Schema =>
   (defOf(schema) as { innerType: Schema }).innerType;
 

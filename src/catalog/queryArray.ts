@@ -6,8 +6,11 @@
 
 import { z } from 'zod';
 
-/** Schemas built by {@link queryArray}, so rule 6 can recognise them. */
-const queryArrays = z.registry();
+/**
+ * Item schemas of the codecs built by {@link queryArray}, so rule 6 can
+ * recognise the codecs.
+ */
+const queryArrayItems = new WeakMap<z.core.$ZodType, z.core.$ZodType>();
 
 /**
  * A query field holding a list. Fastify delivers a repeated key as an array
@@ -28,29 +31,20 @@ export function queryArray<T extends z.ZodType>(item: T) {
   const schema = z.codec(z.union([list, item]), list, {
     decode: (value) =>
       (Array.isArray(value) ? value : [value]) as z.input<typeof list>,
-    encode: (value) => value as never,
+    encode: (value: unknown) => value as z.output<typeof list>,
   });
-  queryArrays.add(schema);
+  queryArrayItems.set(schema, item);
   return schema;
-}
-
-/**
- * Whether a schema was built by {@link queryArray}.
- *
- * @param schema - Schema to test.
- * @returns True for a `queryArray` codec.
- */
-export function isQueryArray(schema: z.core.$ZodType): boolean {
-  return queryArrays.has(schema);
 }
 
 /**
  * The item schema of a {@link queryArray} codec.
  *
- * @param schema - A `queryArray` codec.
- * @returns Its item schema.
+ * @param schema - Schema to test.
+ * @returns Its item schema, or undefined for any other schema.
  */
-export function queryArrayItem(schema: z.core.$ZodType): z.core.$ZodType {
-  const out = (schema._zod.def as unknown as { out: z.core.$ZodType }).out;
-  return (out._zod.def as unknown as { element: z.core.$ZodType }).element;
+export function queryArrayItem(
+  schema: z.core.$ZodType,
+): z.core.$ZodType | undefined {
+  return queryArrayItems.get(schema);
 }

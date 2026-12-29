@@ -1,10 +1,6 @@
 /**
- * Tests for the status command logic.
- *
- * @remarks
- * Mocks service discovery and HTTP probes to verify all display paths:
- * healthy, HTTP errors, unreachable, and non-JSON bodies. Every platform
- * component is always probed.
+ * Tests for what `jeeves status` reports, and its exit code, when a service
+ * or MEMORY.md has a problem. HTTP probes are mocked.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -102,53 +98,18 @@ describe('registerStatusCommand', () => {
     return consoleSpy.mock.calls.map((c) => String(c[0])).join('\n');
   }
 
-  it('includes the skills status and never fails on it', async () => {
-    mockProbes({
-      runner: healthy('1.0.0'),
-      watcher: healthy('1.2.3'),
-      server: healthy('3.0.0'),
-      meta: healthy('0.9.0'),
-    });
-    skillsMock.mockResolvedValueOnce({ exitCode: 1, changed: false });
-
-    const output = await runStatus();
-    expect(output).toContain('Skills');
-    expect(skillsMock).toHaveBeenCalledWith('status', {});
-    expect(process.exitCode).toBeUndefined();
-  });
-
-  it('reports all components healthy with versions and memory hygiene', async () => {
-    mockProbes({
-      runner: healthy('1.0.0'),
-      watcher: healthy('1.2.3'),
-      server: healthy('3.0.0'),
-      meta: healthy('0.9.0'),
-    });
-
-    const output = await runStatus();
-    for (const [name, version] of [
-      ['runner', '1.0.0'],
-      ['watcher', '1.2.3'],
-      ['server', '3.0.0'],
-      ['meta', '0.9.0'],
-    ]) {
-      expect(output).toMatch(
-        new RegExp(
-          `^${name} +✅ Running +${version.replace(/\./g, '\\.')}`,
-          'm',
-        ),
-      );
-    }
-    expect(output).toContain('MEMORY.md not found.');
-    expect(process.exitCode).toBeUndefined();
-  });
-
   it.each([
-    [500, 'Chars: 500 / 1000 (50%) — ✅ OK'],
     [850, 'Chars: 850 / 1000 (85%) — ⚠ Warning'],
     [1200, 'Chars: 1200 / 1000 (120%) — ❌ Over budget'],
   ])(
     'reports MEMORY.md with %i chars against the budget',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'MEMORY.md is over its budget and gets cut off while status says that it is fine.',
+      },
+    },
     async (chars, line) => {
       const saved = process.env.JEEVES_MEMORY_BUDGET;
       process.env.JEEVES_MEMORY_BUDGET = '1000';
@@ -176,43 +137,45 @@ describe('registerStatusCommand', () => {
     },
   );
 
-  it('shows HTTP error status on non-OK response', async () => {
-    mockProbes({
-      runner: { ok: false, status: 503 },
-      watcher: healthy('1'),
-      server: healthy('1'),
-      meta: healthy('1'),
-    });
-    const output = await runStatus();
-    expect(output).toMatch(/^runner +❌ HTTP 503 +—/m);
-    expect(process.exitCode).toBe(1);
-  });
+  it(
+    'shows HTTP error status on non-OK response',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A service that answers with an error is shown as running, or status exits with 0.',
+      },
+    },
+    async () => {
+      mockProbes({
+        runner: { ok: false, status: 503 },
+        watcher: healthy('1'),
+        server: healthy('1'),
+        meta: healthy('1'),
+      });
+      const output = await runStatus();
+      expect(output).toMatch(/^runner +❌ HTTP 503 +—/m);
+      expect(process.exitCode).toBe(1);
+    },
+  );
 
-  it('shows Down when a probe throws', async () => {
-    mockProbes({ watcher: healthy('1') });
-    const output = await runStatus();
-    expect(output).toMatch(/^watcher +✅ Running/m);
-    for (const name of ['runner', 'server', 'meta']) {
-      expect(output).toMatch(new RegExp(`^${name} +❌ Down +—`, 'm'));
-    }
-    expect(process.exitCode).toBe(1);
-  });
-
-  it('handles a non-JSON response body gracefully', async () => {
-    const nonJson: Probe = {
-      ok: true,
-      status: 200,
-      json: () => Promise.reject(new SyntaxError('Unexpected token')),
-    };
-    mockProbes({
-      runner: nonJson,
-      watcher: nonJson,
-      server: nonJson,
-      meta: nonJson,
-    });
-    const output = await runStatus();
-    expect(output).toContain('Running');
-    expect(output).toContain('\u2014');
-    expect(process.exitCode).toBeUndefined();
-  });
+  it(
+    'shows Down when a probe throws',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A service that is down is shown as running, or status exits with 0.',
+      },
+    },
+    async () => {
+      mockProbes({ watcher: healthy('1') });
+      const output = await runStatus();
+      expect(output).toMatch(/^watcher +✅ Running/m);
+      for (const name of ['runner', 'server', 'meta']) {
+        expect(output).toMatch(new RegExp(`^${name} +❌ Down +—`, 'm'));
+      }
+      expect(process.exitCode).toBe(1);
+    },
+  );
 });

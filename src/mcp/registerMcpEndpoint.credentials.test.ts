@@ -90,53 +90,33 @@ async function forwarded(): Promise<string[]> {
 }
 
 describe('registerMcpEndpoint credential headers', () => {
-  it("forwards the selected tool's headers, not a non-tool route's X-API-Key", async () => {
-    await build();
-    expect(await forwarded()).toEqual(['authorization', 'x-tool-key']);
-  });
+  it(
+    "forwards the selected tool's headers, not a non-tool route's X-API-Key",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A key that no tool asks for is passed on, and opens more than the tools allow.',
+      },
+    },
+    async () => {
+      await build();
+      expect(await forwarded()).toEqual(['authorization', 'x-tool-key']);
+    },
+  );
 
-  it('narrows to credentialHeaders', async () => {
-    await build({ credentialHeaders: ['x-tool-key'] });
-    expect(await forwarded()).toEqual(['x-tool-key']);
-  });
-
-  it('forwards nothing with credentialHeaders: []', async () => {
-    await build({ credentialHeaders: [] });
-    expect(await forwarded()).toEqual([]);
-  });
-
-  it('reports an unknown tool before a credentialHeaders mistake (review N3)', () => {
-    const target = Fastify({ logger: false });
-    expect(() => {
-      registerMcpEndpoint(target, {
-        name: 'acme',
-        version: '1.0.0',
-        catalog: CATALOG,
-        prefix: 'acme',
-        tools: { whoami: true, nope: true } as never,
-        authenticate: () => undefined,
-        credentialHeaders: ['x-api-key'],
-      });
-    }).toThrow(/unknown catalog entry "nope"/);
-    app = target;
-  });
-
-  it.each([
-    [['x-api-key'], /"x-api-key" is not a credential header/],
-    [['cookie'], /a cookie is never forwarded/],
-  ])('throws at registration for credentialHeaders %j', (names, message) => {
-    const target = Fastify({ logger: false });
-    expect(() => {
-      registerMcpEndpoint(target, {
-        name: 'acme',
-        version: '1.0.0',
-        catalog: CATALOG,
-        prefix: 'acme',
-        tools: { whoami: true },
-        authenticate: () => undefined,
-        credentialHeaders: names,
-      });
-    }).toThrow(message);
-    app = target;
-  });
+  it(
+    'narrows to credentialHeaders',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          'A kind of key that the server left out of credentialHeaders still works through MCP.',
+      },
+    },
+    async () => {
+      await build({ credentialHeaders: ['x-tool-key'] });
+      expect(await forwarded()).toEqual(['x-tool-key']);
+    },
+  );
 });

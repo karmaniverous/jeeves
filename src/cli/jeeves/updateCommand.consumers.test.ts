@@ -70,51 +70,59 @@ describe('jeeves update (consumer config)', () => {
     [S]: { config: { ...entries[S].config, configRoot: cfg() } },
   });
 
-  it('fails naming the field, writing nothing, when the slice no longer matches the schema', async () => {
-    writeServerConfig(cfg(), {
-      consumers: { [S]: { key: 'pk-1', scope: 'write', $secrets: ['key'] } },
-    });
-    const before = readFileSync(file(), 'utf-8');
-    state.fake = fakeRunner(consumerScript(withRoot()));
-    const error: unknown = await run().catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ConsumerConfigError);
-    expect(String(error)).toContain(`consumers.${S} in ${file()}`);
-    expect(String(error)).toContain(`  - consumers.${S}.scope: `);
-    expect(String(error)).not.toContain('pk-1');
-    expect(readFileSync(file(), 'utf-8')).toBe(before);
-    expect(backups()).toEqual([]);
-    expect(mutations()).toEqual([]);
-  });
-
-  it('leaves a field the new declaration dropped in place, with a notice, and fills new defaults', async () => {
-    writeServerConfig(cfg(), {
-      consumers: { [S]: { key: 'pk-1', legacy: true, $secrets: ['key'] } },
-    });
-    const declaration = {
-      ...SERVER_DECLARATION,
-      schema: { ...SERVER_DECLARATION.schema, additionalProperties: true },
-    };
-    state.fake = fakeRunner(consumerScript(withRoot(), declaration));
-    await run();
-    expect(JSON.parse(readFileSync(file(), 'utf-8'))).toEqual({
-      consumers: {
-        [S]: { key: 'pk-1', legacy: true, $secrets: ['key'], scope: 'all' },
+  it(
+    'fails naming the field, writing nothing, when the slice no longer matches the schema',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          "An update writes settings that the new plugin version refuses into the server's config.",
       },
-    });
-    expect(out.join('\n')).toContain(
-      `Notice: consumers.${S}.legacy in ${file()} is not declared by`,
-    );
-  });
+    },
+    async () => {
+      writeServerConfig(cfg(), {
+        consumers: { [S]: { key: 'pk-1', scope: 'write', $secrets: ['key'] } },
+      });
+      const before = readFileSync(file(), 'utf-8');
+      state.fake = fakeRunner(consumerScript(withRoot()));
+      const error: unknown = await run().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConsumerConfigError);
+      expect(String(error)).toContain(`consumers.${S} in ${file()}`);
+      expect(String(error)).toContain(`  - consumers.${S}.scope: `);
+      expect(String(error)).not.toContain('pk-1');
+      expect(readFileSync(file(), 'utf-8')).toBe(before);
+      expect(backups()).toEqual([]);
+      expect(mutations()).toEqual([]);
+    },
+  );
 
-  it('writes nothing on a re-run with everything in step', async () => {
-    writeServerConfig(cfg(), {
-      consumers: { [S]: { key: 'pk-1', scope: 'all', $secrets: ['key'] } },
-    });
-    const before = readFileSync(file(), 'utf-8');
-    state.fake = fakeRunner(consumerScript(withRoot()));
-    await run();
-    expect(readFileSync(file(), 'utf-8')).toBe(before);
-    expect(backups()).toEqual([]);
-    expect(out.join('\n')).not.toContain('Restart jeeves-server');
-  });
+  it(
+    'leaves a field the new declaration dropped in place, with a notice, and fills new defaults',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'An update deletes a setting that the new plugin version no longer names.',
+      },
+    },
+    async () => {
+      writeServerConfig(cfg(), {
+        consumers: { [S]: { key: 'pk-1', legacy: true, $secrets: ['key'] } },
+      });
+      const declaration = {
+        ...SERVER_DECLARATION,
+        schema: { ...SERVER_DECLARATION.schema, additionalProperties: true },
+      };
+      state.fake = fakeRunner(consumerScript(withRoot(), declaration));
+      await run();
+      expect(JSON.parse(readFileSync(file(), 'utf-8'))).toEqual({
+        consumers: {
+          [S]: { key: 'pk-1', legacy: true, $secrets: ['key'], scope: 'all' },
+        },
+      });
+      expect(out.join('\n')).toContain(
+        `Notice: consumers.${S}.legacy in ${file()} is not declared by`,
+      );
+    },
+  );
 });

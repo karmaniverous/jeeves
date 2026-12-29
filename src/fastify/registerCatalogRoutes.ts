@@ -150,10 +150,7 @@ export async function registerCatalogRoutes<C extends Catalog>(
   options: RegisterCatalogRoutesOptions = {},
 ): Promise<void> {
   const mode = options.responseValidation ?? 'strict';
-  const byName = handlers as unknown as Record<
-    string,
-    CatalogHandler<CatalogEntry>
-  >;
+  const byName = handlers as Record<string, CatalogHandler<CatalogEntry>>;
 
   // A promise-returning plugin whose body runs in the executor, so a
   // registration error (e.g. a duplicate route) rejects this promise instead
@@ -243,15 +240,16 @@ export async function registerCatalogRoutes<C extends Catalog>(
               ? { bodyLimit: entry.bodyLimit }
               : {}),
             handler: async (request: FastifyRequest, reply: FastifyReply) => {
-              const input = {
-                params: request.params,
-                query: request.query,
+              const input: RequestInput<CatalogEntry> = {
+                params: request.params as RequestInput<CatalogEntry>['params'],
+                query: request.query as RequestInput<CatalogEntry>['query'],
                 // A bodiless request skips parsing: a binary entry still
                 // gets a (empty) Buffer, as its type says.
-                body:
-                  request.body ??
-                  (entry.requestContentType ? Buffer.alloc(0) : {}),
-              } as RequestInput<CatalogEntry>;
+                body: (request.body ??
+                  (entry.requestContentType
+                    ? Buffer.alloc(0)
+                    : {})) as RequestInput<CatalogEntry>['body'],
+              };
               return send(
                 entry,
                 await handler(input, request),

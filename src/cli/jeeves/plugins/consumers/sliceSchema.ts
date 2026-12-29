@@ -14,8 +14,7 @@
  * `maximum`: `number` or `integer`; `items`, `minItems`, `maxItems`:
  * `array`; `properties`, `required`, `additionalProperties`: `object`), and
  * `minItems`/`maxItems` need `items`: Zod 4.6.7 silently drops those
- * constraints otherwise, so they are refused rather than lost. Each keyword
- * has a test, so a Zod change fails jeeves' CI instead of reaching a user.
+ * constraints otherwise, so they are refused rather than lost.
  *
  * @module
  */

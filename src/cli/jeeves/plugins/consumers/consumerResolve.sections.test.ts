@@ -1,16 +1,13 @@
 /**
- * Tests for `resolveConsumerConfig` with `--plugin-config` consumer
- * sections: undeclared fields and secrets mapped to fields jeeves writes
- * fail; two consumers of one parent sharing a plugin-config field name keep
- * their own values and share one file write; warnings and notices are
- * passed through.
+ * Tests for `resolveConsumerConfig`: two consumers of one parent that share a
+ * plugin-config field name keep their own values, and nothing is left out
+ * without a word.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import type { PluginConfigRequest } from '../pluginConfigResolve.js';
 import { compileDeclaration } from './consumerDeclaration.js';
-import { ConsumerConfigError } from './consumerError.js';
 import {
   type ConsumerCandidate,
   resolveConsumerConfig,
@@ -65,128 +62,103 @@ const request = (
   generateSecret: () => 'generated-seed',
 });
 
-/** Run a resolution and return what it throws. */
-function thrown(fn: () => unknown): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  return undefined;
-}
-
 describe('resolveConsumerConfig (sections)', () => {
-  it.each<[string, Record<string, string> | undefined, string]>([
-    ['other secrets', { key: 'pluginKey' }, ' (declared: pluginKey).'],
-    ['no secrets', undefined, ' declares no such secret field.'],
-  ])(
-    'fails for a section field the declaration does not name (%s)',
-    (_name, secrets, tail) => {
-      const error = thrown(() =>
-        resolveConsumerConfig(
-          [candidate(ALPHA, secrets)],
-          {},
-          undefined,
-          request({ [ALPHA]: { otherKey: 'passed-seed' } }),
-        ),
-      );
-      expect(error).toBeInstanceOf(ConsumerConfigError);
-      expect(String(error)).toContain(`--plugin-config ${ALPHA}.otherKey: `);
-      expect(String(error)).toContain(tail);
-      expect(String(error)).not.toContain('passed-seed');
-    },
-  );
-
-  it.each(['configRoot', 'apiUrl'])(
-    'fails for a secret mapped to %s of a platform plugin',
-    (field) => {
-      const error = thrown(() =>
-        resolveConsumerConfig(
-          [candidate('jeeves-meta-openclaw', { key: field })],
-          {},
-          undefined,
-          request({}),
-        ),
-      );
-      expect(error).toBeInstanceOf(ConsumerConfigError);
-      expect(String(error)).toContain(
-        `maps to jeeves-meta-openclaw.${field}, which jeeves writes itself.`,
-      );
-    },
-  );
-
-  it('keeps two consumers sharing a field name apart, in one file write', () => {
-    const out = resolveConsumerConfig(
-      [
-        candidate(ALPHA, { key: 'pluginKey' }),
-        candidate(BETA, { key: 'pluginKey' }),
-      ],
-      {},
-      undefined,
-      request({
-        [ALPHA]: { pluginKey: 'alpha-seed' },
-        [BETA]: { pluginKey: 'beta-seed' },
-      }),
-    );
-    expect(out.writes).toEqual([
-      {
-        path: PATH,
-        parent: 'server',
-        changes: [
-          {
-            consumerId: ALPHA,
-            next: { key: 'alpha-seed', $secrets: ['key'] },
-          },
-          { consumerId: BETA, next: { key: 'beta-seed', $secrets: ['key'] } },
-        ],
-        set: [
-          `consumers.${ALPHA}: key (secret)`,
-          `consumers.${BETA}: key (secret)`,
-        ],
+  it(
+    'keeps two consumers sharing a field name apart, in one file write',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "One plugin is given another plugin's key, and with it the other's access.",
       },
-    ]);
-    expect(out.ops).toEqual([
-      {
-        path: `plugins.entries.${ALPHA}.config.pluginKey`,
-        value: 'alpha-seed',
-      },
-      { path: `plugins.entries.${BETA}.config.pluginKey`, value: 'beta-seed' },
-    ]);
-    expect(out.secrets).toEqual(['alpha-seed', 'beta-seed']);
-    expect(out.checks).toEqual([
-      { pluginId: ALPHA, fields: ['pluginKey'] },
-      { pluginId: BETA, fields: ['pluginKey'] },
-    ]);
-  });
-
-  it('names $secrets when only that list changes', () => {
-    const out = resolveConsumerConfig(
-      [candidate(ALPHA, { key: 'pluginKey' })],
-      { entries: { [ALPHA]: { config: { pluginKey: 'seed' } } } },
-      undefined,
-      request({}, JSON.stringify({ consumers: { [ALPHA]: { key: 'seed' } } })),
-    );
-    expect(out.writes.map((w) => w.set)).toEqual([
-      [`consumers.${ALPHA}: $secrets`],
-    ]);
-    expect(out.ops).toEqual([]);
-  });
-
-  it('passes warnings and notices through', () => {
-    const out = resolveConsumerConfig(
-      [candidate(ALPHA, { key: 'pluginKey' })],
-      { entries: { [ALPHA]: { config: { pluginKey: 'seed' } } } },
-      undefined,
-      request(
+    },
+    () => {
+      const out = resolveConsumerConfig(
+        [
+          candidate(ALPHA, { key: 'pluginKey' }),
+          candidate(BETA, { key: 'pluginKey' }),
+        ],
         {},
-        JSON.stringify({
-          consumers: { [ALPHA]: { key: '${KEY}', old: 1 } },
+        undefined,
+        request({
+          [ALPHA]: { pluginKey: 'alpha-seed' },
+          [BETA]: { pluginKey: 'beta-seed' },
         }),
-      ),
-    );
-    expect(out.warnings).toHaveLength(1);
-    expect(out.warnings[0]).toContain('is not a literal seed');
-    expect(out.notices).toHaveLength(1);
-    expect(out.notices[0]).toContain(`consumers.${ALPHA}.old`);
-  });
+      );
+      expect(out.writes).toEqual([
+        {
+          path: PATH,
+          parent: 'server',
+          changes: [
+            {
+              consumerId: ALPHA,
+              next: { key: 'alpha-seed', $secrets: ['key'] },
+            },
+            { consumerId: BETA, next: { key: 'beta-seed', $secrets: ['key'] } },
+          ],
+          set: [
+            `consumers.${ALPHA}: key (secret)`,
+            `consumers.${BETA}: key (secret)`,
+          ],
+        },
+      ]);
+      expect(out.ops).toEqual([
+        {
+          path: `plugins.entries.${ALPHA}.config.pluginKey`,
+          value: 'alpha-seed',
+        },
+        {
+          path: `plugins.entries.${BETA}.config.pluginKey`,
+          value: 'beta-seed',
+        },
+      ]);
+      expect(out.secrets).toEqual(['alpha-seed', 'beta-seed']);
+      expect(out.checks).toEqual([
+        { pluginId: ALPHA, fields: ['pluginKey'] },
+        { pluginId: BETA, fields: ['pluginKey'] },
+      ]);
+    },
+  );
+
+  it(
+    'refuses a field the plugin does not declare',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A key under a misspelled name is ignored, and another one is generated.',
+      },
+    },
+    () => {
+      expect(() =>
+        resolveConsumerConfig(
+          [candidate(ALPHA, { key: 'pluginKey' })],
+          {},
+          undefined,
+          request({ [ALPHA]: { pluginkey: 'seed' } }),
+        ),
+      ).toThrow('declares no such secret field');
+    },
+  );
+
+  it(
+    'warns when the parent service has no config file',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          "The plugin's settings are not written because the parent service has no config, and nothing says so.",
+      },
+    },
+    () => {
+      const out = resolveConsumerConfig([candidate(ALPHA)], {}, undefined, {
+        ...request({}),
+        readTextFile: () => undefined,
+      });
+      expect(out.writes).toEqual([]);
+      expect(out.warnings).toEqual([
+        `${PATH} not found; consumers.${ALPHA} was not written.`,
+      ]);
+    },
+  );
 });

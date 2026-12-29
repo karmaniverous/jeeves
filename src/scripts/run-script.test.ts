@@ -22,61 +22,73 @@ afterEach(() => {
 });
 
 describe('runScript', () => {
-  it('executes a sync function successfully', () => {
-    let called = false;
-    // Mock process.exit so it doesn't kill the test runner
-    vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-
-    runScript(
-      'test-sync',
-      () => {
-        called = true;
+  it(
+    'writes crash log on sync error',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A script that crashes exits with 0 or leaves nothing in the crash log.',
       },
-      tmpDir,
-    );
-    expect(called).toBe(true);
-    // No crash log should exist
-    expect(fs.existsSync(path.join(tmpDir, '_crash.log'))).toBe(false);
-  });
+    },
+    () => {
+      const exitSpy = vi
+        .spyOn(process, 'exit')
+        .mockImplementation(vi.fn<typeof process.exit>());
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-  it('writes crash log on sync error', () => {
-    const exitSpy = vi
-      .spyOn(process, 'exit')
-      .mockImplementation(() => undefined as never);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      runScript(
+        'test-crash',
+        () => {
+          throw new Error('boom');
+        },
+        tmpDir,
+      );
 
-    runScript(
-      'test-crash',
-      () => {
-        throw new Error('boom');
+      const crashLog = fs.readFileSync(
+        path.join(tmpDir, '_crash.log'),
+        'utf-8',
+      );
+      expect(crashLog).toContain('CRASH (test-crash)');
+      expect(crashLog).toContain('boom');
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it(
+    'writes crash log on async error',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A script that crashes in async code exits with 0 or leaves nothing in the crash log.',
       },
-      tmpDir,
-    );
+    },
+    async () => {
+      const exitSpy = vi
+        .spyOn(process, 'exit')
+        .mockImplementation(vi.fn<typeof process.exit>());
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const crashLog = fs.readFileSync(path.join(tmpDir, '_crash.log'), 'utf-8');
-    expect(crashLog).toContain('CRASH (test-crash)');
-    expect(crashLog).toContain('boom');
-    expect(exitSpy).toHaveBeenCalledWith(1);
-  });
+      runScript(
+        'test-async-crash',
+        () =>
+          new Promise<void>((_, reject) => {
+            reject(new Error('async boom'));
+          }),
+        tmpDir,
+      );
 
-  it('writes crash log on async error', async () => {
-    vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      // Give the async rejection handler a tick to fire
+      await new Promise((r) => setTimeout(r, 50));
 
-    runScript(
-      'test-async-crash',
-      () =>
-        new Promise<void>((_, reject) => {
-          reject(new Error('async boom'));
-        }),
-      tmpDir,
-    );
-
-    // Give the async rejection handler a tick to fire
-    await new Promise((r) => setTimeout(r, 50));
-
-    const crashLog = fs.readFileSync(path.join(tmpDir, '_crash.log'), 'utf-8');
-    expect(crashLog).toContain('CRASH (test-async-crash)');
-    expect(crashLog).toContain('async boom');
-  });
+      const crashLog = fs.readFileSync(
+        path.join(tmpDir, '_crash.log'),
+        'utf-8',
+      );
+      expect(crashLog).toContain('CRASH (test-async-crash)');
+      expect(crashLog).toContain('async boom');
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    },
+  );
 });

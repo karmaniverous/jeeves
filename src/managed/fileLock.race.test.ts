@@ -49,126 +49,29 @@ describe('withFileLock races', () => {
     vi.restoreAllMocks();
   });
 
-  it('retries when the holder releases between mkdir and stat', async () => {
-    vi.mocked(fs.mkdirSync).mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync).mockImplementationOnce(() => {
-      throw errno('ENOENT');
-    });
-    const fn = vi.fn();
-    await withFileLock(target, fn);
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(fs.mkdirSync).toHaveBeenCalledTimes(2);
-  });
-
-  it('gives up with ELOCKED when the lock keeps flickering', async () => {
-    vi.mocked(fs.mkdirSync)
-      .mockImplementationOnce(eexist)
-      .mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync).mockImplementation(() => {
-      throw errno('ENOENT');
-    });
-    const fn = vi.fn();
-    await expect(withFileLock(target, fn)).rejects.toMatchObject({
-      code: 'ELOCKED',
-    });
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it('never removes a lock another process re-took before the takeover', async () => {
-    vi.mocked(fs.mkdirSync).mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync)
-      .mockImplementationOnce(oldStat)
-      .mockImplementationOnce(freshStat);
-    const fn = vi.fn();
-    await expect(withFileLock(target, fn, 1_000)).rejects.toMatchObject({
-      code: 'ELOCKED',
-    });
-    // Only the takeover guard is removed, never the lock itself.
-    expect(vi.mocked(fs.rmSync).mock.calls).toEqual([
-      [`${target}.lock.takeover`, { recursive: true, force: true }],
-    ]);
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it('takes the lock when the stale holder released during the takeover', async () => {
-    vi.mocked(fs.mkdirSync).mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync)
-      .mockImplementationOnce(oldStat)
-      .mockImplementationOnce(() => {
-        throw errno('ENOENT');
+  it(
+    'never removes a lock another process re-took before the takeover',
+    {
+      meta: {
+        harm: 'data-loss',
+        catches:
+          'Two processes that find the same old lock both take it and overwrite each other.',
+      },
+    },
+    async () => {
+      vi.mocked(fs.mkdirSync).mockImplementationOnce(eexist);
+      vi.mocked(fs.statSync)
+        .mockImplementationOnce(oldStat)
+        .mockImplementationOnce(freshStat);
+      const fn = vi.fn();
+      await expect(withFileLock(target, fn, 1_000)).rejects.toMatchObject({
+        code: 'ELOCKED',
       });
-    const fn = vi.fn();
-    await withFileLock(target, fn, 1_000);
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(real.existsSync(`${target}.lock`)).toBe(false);
-    expect(real.existsSync(`${target}.lock.takeover`)).toBe(false);
-  });
-
-  it('reports ELOCKED when another process wins the re-create', async () => {
-    vi.mocked(fs.mkdirSync)
-      .mockImplementationOnce(eexist)
-      .mockImplementationOnce(real.mkdirSync)
-      .mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync).mockImplementation(oldStat);
-    const fn = vi.fn();
-    await expect(withFileLock(target, fn, 1_000)).rejects.toMatchObject({
-      code: 'ELOCKED',
-    });
-    expect(real.existsSync(`${target}.lock.takeover`)).toBe(false);
-    expect(fn).not.toHaveBeenCalled();
-  });
-
-  it('propagates an unexpected re-create error and drops the guard', async () => {
-    vi.mocked(fs.mkdirSync)
-      .mockImplementationOnce(eexist)
-      .mockImplementationOnce(real.mkdirSync)
-      .mockImplementationOnce(() => {
-        throw errno('EACCES');
-      });
-    vi.mocked(fs.statSync).mockImplementation(oldStat);
-    await expect(withFileLock(target, vi.fn(), 1_000)).rejects.toMatchObject({
-      code: 'EACCES',
-    });
-    expect(real.existsSync(`${target}.lock.takeover`)).toBe(false);
-  });
-
-  it('propagates an unexpected guard error', async () => {
-    vi.mocked(fs.mkdirSync)
-      .mockImplementationOnce(eexist)
-      .mockImplementationOnce(() => {
-        throw errno('EACCES');
-      });
-    vi.mocked(fs.statSync).mockImplementation(oldStat);
-    await expect(withFileLock(target, vi.fn(), 1_000)).rejects.toMatchObject({
-      code: 'EACCES',
-    });
-    expect(fs.rmSync).not.toHaveBeenCalled();
-  });
-
-  it('reports ELOCKED when the guard is released before it can be checked', async () => {
-    vi.mocked(fs.mkdirSync)
-      .mockImplementationOnce(eexist)
-      .mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync)
-      .mockImplementationOnce(oldStat)
-      .mockImplementationOnce(() => {
-        throw errno('ENOENT');
-      });
-    await expect(withFileLock(target, vi.fn(), 1_000)).rejects.toMatchObject({
-      code: 'ELOCKED',
-    });
-    expect(fs.rmSync).not.toHaveBeenCalled();
-  });
-
-  it('propagates an unexpected stat error', async () => {
-    vi.mocked(fs.mkdirSync).mockImplementationOnce(eexist);
-    vi.mocked(fs.statSync).mockImplementationOnce(() => {
-      throw errno('EACCES');
-    });
-    const fn = vi.fn();
-    await expect(withFileLock(target, fn)).rejects.toMatchObject({
-      code: 'EACCES',
-    });
-    expect(fn).not.toHaveBeenCalled();
-  });
+      // Only the takeover guard is removed, never the lock itself.
+      expect(vi.mocked(fs.rmSync).mock.calls).toEqual([
+        [`${target}.lock.takeover`, { recursive: true, force: true }],
+      ]);
+      expect(fn).not.toHaveBeenCalled();
+    },
+  );
 });

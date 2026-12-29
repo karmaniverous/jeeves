@@ -86,10 +86,10 @@ export function standardHandlers(
       asResult(
         await sources.config({ path: (query as { path?: string }).path }),
       ),
-    configApply: async ({ body }, request) =>
+    configApply: async ({ body }: { body: unknown }, request) =>
       asResult(
         await sources.configApply(
-          body as unknown as Parameters<ConfigApplyHandler>[0],
+          body as Parameters<ConfigApplyHandler>[0],
           options.logger ?? request.log,
         ),
       ),

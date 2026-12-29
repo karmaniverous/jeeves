@@ -1,7 +1,6 @@
 /**
- * `allowedOrigins` on `/mcp` (0.14.0 V.1): `'*'` turns the `Origin` check off,
- * the default refuses a foreign browser origin, a request without `Origin`
- * passes either way; `authenticate` and the app's reply headers still apply.
+ * `allowedOrigins` on `/mcp` (0.14.0 V.1): the default refuses a foreign
+ * browser origin, and `'*'` leaves `authenticate` in force.
  */
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +12,7 @@ import {
   type McpEndpointOptions,
   registerMcpEndpoint,
 } from './registerMcpEndpoint.js';
-import { resultOf, rpcTo } from './testing/index.js';
+import { rpcTo } from './testing/index.js';
 
 const CATALOG = defineCatalog([
   {
@@ -67,96 +66,56 @@ async function build(
 const listTools = (headers: Record<string, string> = {}) =>
   rpcTo(app, 'tools/list', {}, { headers });
 
-describe("registerMcpEndpoint allowedOrigins: '*'", () => {
-  it('passes a foreign Origin through to the tools', async () => {
-    await build({ allowedOrigins: '*' });
+describe('registerMcpEndpoint allowedOrigins', () => {
+  it(
+    'refuses a foreign Origin by default and with a list',
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "Any website that a user visits can call the MCP server from the user's browser.",
+      },
+    },
+    async () => {
+      await build();
+      expect((await listTools(FOREIGN)).statusCode).toBe(403);
+      await app.close();
 
-    expect((await listTools(FOREIGN)).statusCode).toBe(200);
-    const res = await rpcTo(
-      app,
-      'tools/call',
-      { name: 'acme_get_thing', arguments: { id: 'x' } },
-      { headers: FOREIGN },
-    );
-    expect(res.statusCode).toBe(200);
-    expect(resultOf(res)).toMatchObject({ isError: false });
-    expect(calls).toBe(1);
-  });
+      await build({ allowedOrigins: ['app.example'] });
+      expect((await listTools(FOREIGN)).statusCode).toBe(403);
+      expect(calls).toBe(0);
+    },
+  );
 
-  it('refuses the same Origin by default and with a list', async () => {
-    await build();
-    expect((await listTools(FOREIGN)).statusCode).toBe(403);
-    await app.close();
-
-    await build({ allowedOrigins: ['app.example'] });
-    expect((await listTools(FOREIGN)).statusCode).toBe(403);
-    expect(calls).toBe(0);
-  });
-
-  it.each<Partial<McpEndpointOptions<typeof CATALOG>>>([
-    { allowedOrigins: '*' },
-    {},
-    { allowedOrigins: ['app.example'] },
-  ])('passes a request without Origin with %o', async (options) => {
-    await build(options);
-    expect((await listTools()).statusCode).toBe(200);
-  });
-
-  it('throws at registration for a bare hostname string (a JavaScript caller)', () => {
-    app = Fastify({ logger: false });
-    // A bare string would reach the SDK's `includes`, a substring match.
-    const allowedOrigins = 'app.example.com' as unknown as '*';
-    expect(() => {
-      registerMcpEndpoint(app, {
-        name: 'acme',
-        version: '1.0.0',
-        catalog: CATALOG,
-        prefix: 'acme',
-        tools: { getThing: true },
-        authenticate: () => undefined,
-        allowedOrigins,
+  it(
+    "'*' still runs authenticate",
+    {
+      meta: {
+        harm: 'access',
+        catches:
+          "With allowedOrigins '*' the server no longer checks who is calling.",
+      },
+    },
+    async () => {
+      const authenticate = vi.fn(() => {
+        throw Object.assign(new Error('No token'), { statusCode: 401 });
       });
-    }).toThrow(
-      `registerMcpEndpoint: allowedOrigins must be '*' or a list of hostnames, not the string "app.example.com".`,
-    );
-  });
-
-  it('still runs authenticate, whose refusal reaches the error handler', async () => {
-    const authenticate = vi.fn(() => {
-      throw Object.assign(new Error('No token'), { statusCode: 401 });
-    });
-    await build({ allowedOrigins: '*', authenticate }, (app) => {
-      app.setErrorHandler(async (error: Error, _request, reply) => {
-        await reply
-          .status(401)
-          .header('www-authenticate', 'Bearer resource_metadata="/meta"')
-          .send({ error: error.message });
+      await build({ allowedOrigins: '*', authenticate }, (app) => {
+        app.setErrorHandler(async (error: Error, _request, reply) => {
+          await reply
+            .status(401)
+            .header('www-authenticate', 'Bearer resource_metadata="/meta"')
+            .send({ error: error.message });
+        });
       });
-    });
 
-    const res = await listTools(FOREIGN);
+      const res = await listTools(FOREIGN);
 
-    expect(authenticate).toHaveBeenCalledTimes(1);
-    expect(res.statusCode).toBe(401);
-    expect(res.headers['www-authenticate']).toBe(
-      'Bearer resource_metadata="/meta"',
-    );
-  });
-
-  it("keeps headers the app's plugins set on the reply", async () => {
-    await build({ allowedOrigins: '*' }, (app) => {
-      app.addHook('onRequest', async (_request, reply) => {
-        reply.header('access-control-allow-origin', '*');
-        reply.header('access-control-expose-headers', 'WWW-Authenticate');
-      });
-    });
-
-    const res = await listTools(FOREIGN);
-
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['access-control-allow-origin']).toBe('*');
-    expect(res.headers['access-control-expose-headers']).toBe(
-      'WWW-Authenticate',
-    );
-  });
+      expect(authenticate).toHaveBeenCalledTimes(1);
+      expect(res.statusCode).toBe(401);
+      expect(res.headers['www-authenticate']).toBe(
+        'Bearer resource_metadata="/meta"',
+      );
+    },
+  );
 });

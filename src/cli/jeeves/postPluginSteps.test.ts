@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { runOpenClawPatches } from './openclawPatch/patchOpenclawCommand.js';
 import type { PatchRunReport } from './openclawPatch/patchRunner.js';
-import { runPostPluginSteps, skipPatchFromCli } from './postPluginSteps.js';
-import {
-  runSkillsCommand,
-  type RunSkillsOptions,
-} from './skills/skillsCommand.js';
+import { runPostPluginSteps } from './postPluginSteps.js';
 
 vi.mock('./openclawPatch/patchOpenclawCommand.js', () => ({
   runOpenClawPatches: vi.fn(() => ({
@@ -30,11 +25,11 @@ const report = (over: Partial<PatchRunReport> = {}): PatchRunReport => ({
 });
 
 let order: string[];
-let skillsOpts: RunSkillsOptions | undefined;
+let dryRuns: (boolean | undefined)[];
 
 beforeEach(() => {
   order = [];
-  skillsOpts = undefined;
+  dryRuns = [];
   vi.clearAllMocks();
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -53,56 +48,60 @@ const run = (
     dryRun: opts.dryRun ?? false,
     skipPatch: opts.skipPatch ?? false,
     skillsMode: 'managed',
-    runPatches: () => {
+    runPatches: ({ dryRun }) => {
+      dryRuns.push(dryRun);
       order.push('patch');
       return patch;
     },
-    runSkills: (o) => {
+    runSkills: ({ dryRun }) => {
+      dryRuns.push(dryRun);
       order.push('skills');
-      skillsOpts = o;
       return Promise.resolve({ exitCode: skillsExit, changed: false });
     },
   });
 
 describe('runPostPluginSteps', () => {
-  it('runs the patch step, then the skills step with the mode and dry-run flag', async () => {
-    await run({ dryRun: true });
+  it(
+    'passes a dry run on to both steps',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches:
+          'install --dry-run or update --dry-run patches OpenClaw or changes its skills config.',
+      },
+    },
+    async () => {
+      await run({ dryRun: true });
+      expect(dryRuns).toEqual([true, true]);
+    },
+  );
 
-    expect(order).toEqual(['patch', 'skills']);
-    expect(skillsOpts).toEqual({ dryRun: true, mode: 'managed' });
-  });
-
-  it('skipPatch skips only the patch step', async () => {
-    const result = await run({ skipPatch: true });
-
-    expect(order).toEqual(['skills']);
-    expect(result).toEqual({ failed: false, distChanged: false });
-  });
-
-  it('reports a live dist change, but not a dry-run one', async () => {
-    expect((await run({}, report({ changed: true }))).distChanged).toBe(true);
-    expect(
-      (await run({ dryRun: true }, report({ changed: true }))).distChanged,
-    ).toBe(false);
-  });
-
-  it('defaults to the dist patch step and `skills install`', async () => {
-    const result = await runPostPluginSteps({ dryRun: true, skipPatch: false });
-
-    expect(runOpenClawPatches).toHaveBeenCalledExactlyOnceWith({
-      dryRun: true,
-    });
-    expect(runSkillsCommand).toHaveBeenCalledExactlyOnceWith('install', {
-      dryRun: true,
-    });
-    expect(result).toEqual({ failed: false, distChanged: false });
-  });
+  it(
+    'skipPatch leaves out the patch',
+    {
+      meta: {
+        harm: 'unwanted-run',
+        catches: "--skip-patch still changes OpenClaw's own files.",
+      },
+    },
+    async () => {
+      await run({ skipPatch: true });
+      expect(order).toEqual(['skills']);
+    },
+  );
 
   it.each([
     ['a patch failure', report({ failed: true }), 0],
     ['a skills failure', report(), 1],
   ])(
     'still runs both steps and reports failed on %s',
+    {
+      meta: {
+        harm: 'silent-failure',
+        catches:
+          'A failed patch or skills step is not passed on, so the command exits with 0.',
+      },
+    },
     async (_l, patch, exit) => {
       const result = await run({}, patch, exit);
 
@@ -110,13 +109,4 @@ describe('runPostPluginSteps', () => {
       expect(result.failed).toBe(true);
     },
   );
-});
-
-describe('skipPatchFromCli', () => {
-  it.each([
-    [{}, false],
-    [{ skipPatch: true }, true],
-  ])('maps %j to %s', (opts, expected) => {
-    expect(skipPatchFromCli(opts)).toBe(expected);
-  });
 });

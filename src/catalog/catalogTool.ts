@@ -13,9 +13,9 @@ import { z } from 'zod';
 import { fail, ok } from '../plugin/results.js';
 import type { ToolResult } from '../plugin/types.js';
 import {
-  buildCatalogRequest,
   type CatalogRequest,
   mergedInputSchema,
+  requestFromInput,
 } from './buildCatalogRequest.js';
 import { invalidInputError } from './clientError.js';
 import type { CatalogResponse } from './httpTransport.js';
@@ -253,10 +253,7 @@ export function toolInputToRequest(
   const encoded = z.safeEncode(merged, filled.value as typeof input);
   if (!encoded.success)
     throw invalidInputError(entry.name, encoded.error.issues);
-  return buildCatalogRequest(
-    entry,
-    stripPaths(encoded.data, filled.filled) as never,
-  );
+  return requestFromInput(entry, stripPaths(encoded.data, filled.filled));
 }
 
 /**

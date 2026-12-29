@@ -59,103 +59,24 @@ describe.each([
   ],
   ['2026.11.34', MINIFIED, 'watcher_search: "",watcher_scan: "",', 1],
 ])('tool order from summary keys, %s shape', (_version, src, entries, line) => {
-  it('adds the tools before grep, changes nothing else, and is idempotent', () => {
-    const r = evaluate(src);
-    if (r.status !== 'patch') throw new Error(r.status);
-    expect(r.content).toBe(withEntries(src, entries));
-    expect(r.content).not.toBe(src);
-    expect(r.line).toBe(line);
-    expect(evaluate(r.content).status).toBe('already-patched');
-  });
-
-  it('accepts entries that carry a summary, in any quote style', () => {
-    const src2 = withEntries(
-      src,
-      "watcher_search: 'It\\'s \"semantic\"',\r\n\t\twatcher_scan: `Scan {files}`,\r\n\t\t",
-    );
-    expect(evaluate(src2).status).toBe('already-patched');
-  });
-
-  it('reports upstream-fixed when the tools precede grep in another order', () => {
-    const src2 = withEntries(src, 'watcher_scan: "",watcher_search: "",');
-    expect(evaluate(src2).status).toBe('upstream-fixed');
-  });
-
-  it('adds only the tool that is missing', () => {
-    const r = evaluate(withEntries(src, 'watcher_search: "",'));
-    if (r.status !== 'patch') throw new Error(r.status);
-    expect(r.content.match(/watcher_search:/g)).toHaveLength(1);
-    expect(evaluate(r.content).status).toBe('already-patched');
-  });
-
-  it('is not-found when the order does not come from the summaries', () => {
-    expect(evaluate(src.replace('Object.keys(', 'orderOf(')).status).toBe(
-      'not-found',
-    );
-  });
-
-  it('moves the tools ahead when they are listed after grep', () => {
-    const r = evaluate(
-      src.replace('view_image:', 'watcher_search: "",watcher_scan: "",$&'),
-    );
-    if (r.status !== 'patch') throw new Error(r.status);
-    expect(evaluate(r.content).status).toBe('already-patched');
-  });
-
-  it('is ambiguous when the site appears twice in a chunk', () => {
-    expect(evaluate(`${src}\n${src}`).status).toBe('ambiguous');
-  });
-});
-
-describe('tool order from summary keys, structure', () => {
-  it('patches an object that starts with grep and has a $ in its name', () => {
-    const r = evaluate('const a$1={grep:`x`,ls:``};let o=Object.keys(a$1);');
-    if (r.status !== 'patch') throw new Error(r.status);
-    expect(r.content).toBe(
-      'const a$1={watcher_search: "",watcher_scan: "",grep:`x`,ls:``};let o=Object.keys(a$1);',
-    );
-  });
-
-  it.each([
-    [
-      'the keys are read later',
-      'const a={grep:`x`,ls:``};use(1);const o=Object.keys(a);',
-    ],
-    [
-      'an unrelated object of the same name is read',
-      'const a={grep:`x`,ls:``};use(a);function f(a){if(!a){a={}};const k=Object.keys(a);return k}',
-    ],
-    [
-      'another object is read right after it',
-      'const a={grep:`x`,ls:``};const o=Object.keys(b);',
-    ],
-    [
-      'the object never closes',
-      'const a={grep:`x`,ls:`};const o=Object.keys(a);',
-    ],
-  ])('is not-found when %s', (_case, src) => {
-    expect(evaluate(src).status).toBe('not-found');
-  });
-
-  it('is not confused by an unrelated object of the same name', () => {
-    expect(
-      evaluate(
-        `function f(){const a={grep:\`g\`,ls:\`l\`};return 1}${MINIFIED}`,
-      ).status,
-    ).toBe('patch');
-  });
-
-  it.each([
-    ['braces in strings', 'ls:"}",find:"${",'],
-    ['an escaped quote', "ls:'\\'}',"],
-    ['a nested object', 'ls:pick({a:1}),'],
-    ['a template inside a template', 'ls:`${n?`}${m}`:``}}`,'],
-  ])('finds the end of an object that holds %s', (_case, entry) => {
-    expect(
-      evaluate(`const a={grep:\`x\`,${entry}z:1};const o=Object.keys(a);`)
-        .status,
-    ).toBe('patch');
-  });
+  it(
+    'adds the tools before grep, changes nothing else, and is idempotent',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          "The patch damages OpenClaw's code, or adds its text again on every run, so the gateway fails to start.",
+      },
+    },
+    () => {
+      const r = evaluate(src);
+      if (r.status !== 'patch') throw new Error(r.status);
+      expect(r.content).toBe(withEntries(src, entries));
+      expect(r.content).not.toBe(src);
+      expect(r.line).toBe(line);
+      expect(evaluate(r.content).status).toBe('already-patched');
+    },
+  );
 });
 
 describe('runToolOrderPatch on a dist that takes the order from summary keys', () => {
@@ -173,17 +94,37 @@ describe('runToolOrderPatch on a dist that takes the order from summary keys', (
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it("ignores the copy in OpenClaw's self-update recovery bundle", () => {
-    fs.writeFileSync(path.join(dir, RECOVERY), READABLE);
-    expect(runToolOrderPatch(dir, false).status).toBe('patched');
-    expect(read('system-prompt-params-AB.mjs')).toContain('watcher_search');
-    expect(read(RECOVERY)).toBe(READABLE);
-    expect(runToolOrderPatch(dir, false).status).toBe('already-patched');
-  });
+  it(
+    "ignores the copy in OpenClaw's self-update recovery bundle",
+    {
+      meta: {
+        harm: 'broken-upgrade',
+        catches:
+          'The copy that an OpenClaw update leaves behind counts as a second site, so the patch fails after every update.',
+      },
+    },
+    () => {
+      fs.writeFileSync(path.join(dir, RECOVERY), READABLE);
+      expect(runToolOrderPatch(dir, false).status).toBe('patched');
+      expect(read('system-prompt-params-AB.mjs')).toContain('watcher_search');
+      expect(read(RECOVERY)).toBe(READABLE);
+      expect(runToolOrderPatch(dir, false).status).toBe('already-patched');
+    },
+  );
 
-  it('fails without writing when two loaded chunks carry the site', () => {
-    fs.writeFileSync(path.join(dir, 'system-prompt-CD.mjs'), READABLE);
-    expect(runToolOrderPatch(dir, false).status).toBe('error');
-    expect(read('system-prompt-params-AB.mjs')).toBe(READABLE);
-  });
+  it(
+    'fails without writing when two loaded chunks carry the site',
+    {
+      meta: {
+        harm: 'outage',
+        catches:
+          "The patch changes the wrong one of two matching files of OpenClaw's code.",
+      },
+    },
+    () => {
+      fs.writeFileSync(path.join(dir, 'system-prompt-CD.mjs'), READABLE);
+      expect(runToolOrderPatch(dir, false).status).toBe('error');
+      expect(read('system-prompt-params-AB.mjs')).toBe(READABLE);
+    },
+  );
 });

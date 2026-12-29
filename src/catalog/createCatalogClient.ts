@@ -9,9 +9,9 @@ import type { z } from 'zod';
 import { DEFAULT_FETCH_TIMEOUT_MS } from '../plugin/http.js';
 import type { PluginApiUrlResolver } from '../plugin/pluginApiUrl.js';
 import {
-  buildCatalogRequest,
   type CatalogInput,
   type CatalogRequest,
+  requestFromInput,
 } from './buildCatalogRequest.js';
 import {
   attachCredential,
@@ -141,14 +141,14 @@ export function createCatalogClient<C extends Catalog>(
         throw new TypeError(
           `${entry.name}: body must be a Uint8Array or Blob (binary request body)`,
         );
-      request = buildCatalogRequest(entry, rest as never);
+      request = requestFromInput(entry, rest);
       const data =
         rawInput instanceof Blob
           ? new Uint8Array(await rawInput.arrayBuffer())
           : rawInput;
       request.rawBody = { contentType: entry.requestContentType, data };
     } else {
-      request = buildCatalogRequest(entry, input as never);
+      request = requestFromInput(entry, input);
     }
     try {
       await attachCredential(entry, request, credential);
