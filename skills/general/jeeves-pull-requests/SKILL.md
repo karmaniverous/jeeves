@@ -67,11 +67,11 @@ Run it after the finishing passes, on a pushed head.
 
 1. **Brief a fresh reviewer.** Spawn a subagent with a clean context (never the authoring subagent, never a fork of its transcript). Give it: the repo, PR number, base and head SHAs, the governing spec section, the coding standards (`jeeves-coding`), and the severity scale **bug / should-fix / nit**. It changes nothing on the branch until the review is posted and states in the review that it didn't author the change.
 2. **Review the whole diff** (`git diff origin/main...HEAD`) and the code it relies on, against the spec line by line. Each finding: severity, `path:line` at the head SHA, what is wrong and why. A trivial test is a should-fix, and so is any test that doesn't earn its place. A missing test is a finding only when it names the bug that would get through and why we would mind; if a rule could catch it, ask for the rule. Also record what was checked and holds.
-3. **Try to get rid of every new test**, in a throwaway worktree:
-   1. Put the bug that the test claims to catch into the code.
+3. **Try to get rid of every new test**, and of every case or assertion added to an old one for a new bug, in a throwaway worktree:
+   1. Put the bug that the test claims to catch into the code, as someone could plausibly make it, with no leftovers such as an unused import. Undo it before the next test. If the PR names no bug for the test, it should go.
    2. Run `verify`'s other parts, without the tests. If one of them fails, the test should go.
-   3. Run the test. If it passes, it should go: it doesn't catch what it claims to.
-   4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus.
+   3. Run the test. If it passes, it should go: it doesn't catch what it claims to. If nothing else catches that bug and we would mind it, report a missing test too.
+   4. Run the other tests that reach that code. If one of them fails too, one of the two is probably surplus: name the one to delete, or say why both stay.
 
    A test that should go is a should-fix finding.
 
